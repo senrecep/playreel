@@ -25,6 +25,13 @@ still pass. It downloads nothing, and the build is one HTML file of about 0.9 MB
 On an M3 Pro it ran at 60 frames per second at 2560x1440, with WebGPU and with WebGL 2. Phones and weaker machines
 were not measured. `keepUp()` lowers the resolution when frames take too long.
 
+A cloud sandbox or a CI server often has no graphics hardware at all. There one picture takes a second or much longer, and the full
+test run passes its time limit. Fewer effects hardly help. Test the rules with `npm run bot`, and the picture with the short run:
+
+```
+npm run play -- -g "starts|fits" --workers=1 --timeout=600000
+```
+
 Press T in the running game. Every number in `LOOK` has a slider there, so the person can set the light and send you
 "Copy changes".
 

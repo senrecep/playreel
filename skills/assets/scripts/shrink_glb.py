@@ -10,6 +10,7 @@ import bpy
 src, out, size, quality = (sys.argv[sys.argv.index("--") + 1:] + ["80"])[:4]
 size = int(size)
 bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.context.scene.render.fps = 30  # At the 24 of an empty scene, clips lose their last frames.
 bpy.ops.import_scene.gltf(filepath=os.path.abspath(src))
 for image in bpy.data.images:
     w, h = image.size

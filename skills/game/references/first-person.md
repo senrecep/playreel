@@ -16,6 +16,9 @@ cp "<this skill>/templates/first-person/"*.ts src/
 | `viewmodel.ts` | The gun leads and both hands follow. Aim, recoil, reload and walk need no clips |
 | `hold.ts` | Closes the fingers around a gun with code, for arms that have no clip |
 
+The coin game no longer fits then. Steps 1 to 3 below replace what is in `sim.ts`, `main.ts`, `hud.ts`, `tests/bot.ts` and `tests/play.spec.ts`,
+and until then `npm run typecheck` and the tests fail.
+
 In Godot the same viewmodel is `first-person/viewmodel.gd` in `playreel:godot`.
 
 Get the art in one approval: `realistic-guns`, `gun-sounds`, `mesh2motion-clips` (only `rifle-idle` and `rifle-fire`) and one soldier of
@@ -67,7 +70,7 @@ export const points = (off: number, r: number) => Math.max(1, 10 - Math.floor((o
 
 ## Look and controls
 
-`input.ts` does all of this. Give it the canvas and the pause of the harness:
+`input.ts` does all of this. Give it the canvas and the pause of the harness. These lines go below `renderer` in `main.ts`:
 
 ```ts
 let harness: ReturnType<typeof createHarness>;
@@ -78,7 +81,8 @@ harness = createHarness(sim, read, auditHud);
 - An iframe without `allow="pointer-lock"` refuses the lock, and claude.ai artifacts and many portals are such iframes. So the game
   must also be playable by dragging and with keys. Say on the screen which one is active: `controls.locked` tells it.
 - While the player drags, a press that moved less than 4 pixels is a shot. Space fires too.
-- The click that starts, goes on after a pause or takes the lock must not fire. In the rules, let the click that starts the round only start it.
+- The click that starts, goes on after a pause or takes the lock must not fire. In the rules, ignore `fire` for the
+  first 0.3 s of a round, because the click that starts it may end a few steps later.
 - A press can be shorter than one step. Keep it until a step has read it, or fast clicks get lost.
 - Escape always ends the lock, so it only pauses and never goes on. The end of the lock pauses too. Ask for a click or P to go on.
   A new request for the lock in the first second after Escape fails in Chrome.

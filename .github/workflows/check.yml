@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   DO_NOT_TRACK: 1
   HYPERFRAMES_NO_TELEMETRY: 1
@@ -61,7 +65,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        view: [three, cinematic]
+        include:
+          - view: three
+          - view: cinematic # without a graphics card one picture takes seconds, so only the short run
+            play: -- -g "starts|fits" --workers=1 --timeout=600000
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -78,7 +85,7 @@ jobs:
       - run: npm install && npm rm phaser && npm install -E three@0.187.0 && npm install -D -E @types/three@0.187.0
       - run: npx playwright install --with-deps chromium
       - run: npm run typecheck
-      - run: npm run play
+      - run: npm run play ${{ matrix.play }}
 
   rules:
     runs-on: ubuntu-latest
