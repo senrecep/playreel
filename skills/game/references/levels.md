@@ -49,7 +49,8 @@ create(): void {
 ```
 
 - In Tiled, embed the tileset and save as JSON without compression. Phaser does not read external tilesets and skips compressed layers.
-- For three.js and Godot use the same rows of letters and place a box or a tile for each. That was not run here.
+- For three.js and Godot use the same rows of letters and place a box or a tile for each. In three.js that ran with 15x13 letters, drawn as one
+  `InstancedMesh`. Godot was not tried. Let a test check that the outer wall has no hole.
 
 `generate()` learns from a small example which 3x3 pieces fit together. The idea is from WaveFunctionCollapse by mxgmn (MIT). It knows nothing
 about a way through, so always run `longestWay()` and drop what fails. Measured with the example of rooms and corridors: 100 of 100 maps were

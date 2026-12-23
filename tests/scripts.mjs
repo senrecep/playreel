@@ -118,7 +118,7 @@ const tests = {
   },
   'every page that a page names exists'() {
     const pages = readdirSync(join(root, 'skills'), { recursive: true }).filter((f) => f.endsWith('.md') && !/node_modules|\.omc/.test(f));
-    const known = new Set([...pages.map((f) => basename(f)), 'README.md', 'CREDITS.md', 'LICENSE.md', 'facts.md', 'NOTES.md']);   // the last five are files of a project
+    const known = new Set([...pages.map((f) => basename(f)), 'README.md', 'CREDITS.md', 'LICENSE.md', 'facts.md', 'NOTES.md', 'CLAUDE.md', 'AGENTS.md', 'wall-of-shame.md', 'CATALOG.md']);   // files of a project or of another repository
     for (const page of pages) {
       for (const [, name] of readFileSync(join(root, 'skills', page), 'utf8').matchAll(/`(?:[^`\s]*\/)?([\w-]+\.md)`/g)) assert.ok(known.has(name), `${page} names ${name}`);
     }

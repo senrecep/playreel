@@ -25,7 +25,9 @@ Work on this after the rules are fun with circles. The numbers are starting valu
 | Enemy defeated | 40 ms | 0.4 | 25 | |
 | Explosion, defeat of the player | 90 ms | 0.7 | 40 | A ring that opens |
 
-`effects.ts` in the 3D templates holds bursts, trails and shake. It draws all bursts in one draw call.
+`effects.ts` in the 3D templates holds bursts, trails and shake. It draws all bursts in one draw call. It has room for 256 shards, so for large
+bursts pass a higher number to `createEffects`: shards per hit, times hits per second, times life. It has no smoke. For that take `three.quarks`
+from `tool-list.md` in `playreel:playreel`. In first person make shards smaller below 4 m, or a hit on a near wall fills the picture with them.
 
 - **Shake** adds up, stops at 1 and falls by 1.4 per second. The movement is the square of that number times the reach: 12 pixels
   in 2D, 0.15 m behind a person, 0.3 m above a field. Apply it after the camera has its place for this frame.

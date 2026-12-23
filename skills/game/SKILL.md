@@ -86,8 +86,10 @@ For a game through the eyes of the player read `references/first-person.md`. It 
 | Rain, snow, fog, night, another hour of the day | `references/weather.md` |
 | Hands and a gun in view, aiming, a shooting range | `references/first-person.md` |
 | Enemies that see and shoot, weapon numbers | `references/enemies.md` |
+| Enemies that find their way around walls | "Around walls" in `references/enemies.md` |
 | Waves, tower defence, arena survival, money | `references/waves.md` |
 | Puzzle with levels, sliding tiles, match-3 | `references/puzzle.md` |
+| Chess, checkers or another board game against the computer | "Against the computer" in `references/puzzle.md` |
 | Platforms, keys and doors, tile maps | `references/levels.md` |
 | Story with choices, and saves for any game | `references/story.md` |
 | People, dwarfs or animals in the game | `characters.md` in `playreel:assets` |
@@ -95,3 +97,4 @@ For a game through the eyes of the player read `references/first-person.md`. It 
 | The player steers with their body in front of a camera | `references/body-control.md` |
 | The game works but feels flat | `references/feel.md` |
 | Building, sharing, a claude.ai artifact, itch.io, desktop or phone | `references/ship.md` |
+| None of these covers it: smoke, thousands of particles, paths over several floors, another engine or package | `more-tools.md` in `playreel:playreel` |

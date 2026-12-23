@@ -17,6 +17,7 @@ come from other people's reports and from the source of the libraries.
 | A character lies on its face with a new clip | The clip was made for another rest pose. Read `characters.md` in `playreel:assets` |
 | Works in development, empty after the build | Absolute paths. Set `base: './'` in Vite and load assets by relative path |
 | The picture shows another game * | An old server still holds the port |
+| `http://localhost:5174 is already used` | Another program holds the port. Change both numbers of `port` in `playwright.config.ts` |
 | A long streak across the picture after a restart * | The trail joined the old place to the new one. Reset it |
 
 ## Is there anything in the picture at all?

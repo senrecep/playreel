@@ -83,6 +83,11 @@ loops and voice. In a Godot project run `godot-check.mjs` once after `npm instal
 
 You cannot hear the result. Check length and level with `ffprobe` and `volumedetect`, then ask the person to listen.
 
+## When nothing fits
+
+Make it from code, or generate it as in `references/generate.md`. For another tool, such as an automatic skeleton or a CAD program, follow
+`more-tools.md` in `playreel:playreel`.
+
 ## Finished means
 
 - `ledger.mjs check` passes.

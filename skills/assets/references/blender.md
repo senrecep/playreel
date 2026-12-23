@@ -68,10 +68,11 @@ about 30 things, because each one is a draw call. The floor is not in the GLB.
 ## Other ways
 
 `mcp-for-blender` controls an open Blender and runs any Python it is sent. Use it when the person wants to watch and work along, on a saved copy
-of the file. `sculta` (npm `sculta-3d`) describes organic models in code. Both were read about, not run.
+of the file. `sculta` (npm `sculta-3d`) describes hard parts, prints and simple shapes in code. Both were read about, not run.
 `blender-skills` by EL4CTEO (MIT, Blender 5.2 or newer) covers hair, clothes, terrain, modular kits and weather.
 Ask the person first. Read by us, not run:
 `npx @el4cteo/blender-skills@2.1.2 --project . --agent claude --skills blender-core,blender-environment-kits`
 Without these options it copies all 28 skills into the home folder and replaces skills that have the same name.
 
-For people, animals and creatures read `characters.md`.
+For people, animals and creatures read `characters.md`. Automatic skeletons, control rigs, motion capture and exact CAD parts are in `tool-list.md` in
+`playreel:playreel`.

@@ -56,8 +56,9 @@ Recipes for chimes and whooshes with ffmpeg are in `sound.md` in `playreel:video
 ## Music
 
 1. A CC0 track. The catalog has `kenney-music-loops` and `kenney-music-jingles`: `find.mjs packs music`.
-2. A model on the person's machine: Stable Audio 3 small, or ACE-Step 1.5 with about 8 GB of graphics memory. Read the licence with them first.
-3. Lyria through the Gemini API. It costs money, so ask.
+2. A model on the person's machine: ACE-Step 1.5 (MIT) needs a graphics card with 4 GB, better 6 GB, or a Mac with Apple Silicon, and about 10 GB of disk.
+   The address is in `tool-list.md` in `playreel:playreel`. Stable Audio 3 small has its own licence: read it first.
+3. Lyria through the Gemini API. It costs money, so ask. Its terms bar apps that are aimed at people under 18.
 4. Music that follows the game, such as a drum that joins when danger comes: Tone.js, `npm install -E tone@15.1.22` (MIT). Start it with
    `await Tone.start()` in the first click. It was not run while this page was written.
 

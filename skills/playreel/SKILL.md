@@ -70,5 +70,6 @@ Write the answers as a brief of about ten lines and get a yes before you build.
 | The request is a subject and not yet a design | `references/brief.md` |
 | Installing something, or choosing between two tools | `references/stack.md` |
 | The result will be sold or published | `references/licences.md` |
-| The person names another tool, or the default cannot do the job | `references/more-tools.md` |
+| No page or template covers the request, the default is not enough, or the person names another tool | `references/more-tools.md`: how to find, check and add a tool or a skill |
+| The address, version and traps of a tool | `references/tool-list.md`. It is long: `grep` it for the word you need |
 | The project uses Unity or Unreal | `references/unity-unreal.md` |

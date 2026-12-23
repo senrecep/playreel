@@ -27,9 +27,15 @@ One site can hold several licences. Read the licence on the page of the item, no
 | ffmpeg | LGPL or GPL, by build | Using it is free. Shipping it inside your app has duties |
 | Unity, Unreal | Their own terms | Fees depend on income. Read the current terms with the person |
 
+**How to keep a notice.** The build removes comments from the code. Put the full licence text of each package that ends up in the page into an HTML
+comment in `index.html`, which stays, and look for it with `grep` in `dist/index.html`. The text inside a comment may not contain two hyphens in a row.
+`ledger.mjs credits` covers art and sound, not packages.
+
 ## Generated content
 
 - Some open models forbid commercial use or exclude whole regions. Among them: MusicGen, XTTS-v2, F5-TTS,
   FLUX.2 klein 9B, Qwen-Image-2.1, Hunyuan3D and HY-Motion. FLUX.2 klein **4B** is Apache-2.0.
+- The code of TRELLIS.2 and Pixal3D is MIT, but their normal setup loads parts that are not for commercial use.
+- Sound effects from ElevenLabs may be part of a game or film. They may not be shared as separate files, so keep them out of a public repository.
 - Clone a voice only when its owner has agreed.
 - Steam and other shops ask whether a game holds AI-generated content. The ledger from `playreel:assets` answers that.

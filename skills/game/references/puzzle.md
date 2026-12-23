@@ -1,7 +1,7 @@
 # Puzzles with levels
 
 Read this when each level has an answer: boxes, sliding tiles, match-3, logic grids. A script solves each level, because a share of games
-won says nothing here.
+won says nothing here. For a game against an opponent go to "Against the computer" at the end.
 
 ```bash
 R="<this skill>/templates/rules"   # an example with boxes to push, three levels and the solver
@@ -58,3 +58,21 @@ function solvable(tiles: number[], width: number): boolean {
 ```
 
 Check: keep a level that cannot be solved in the test, so that you know the solver can say no. Then press its moves as real keys in Playwright.
+
+## Against the computer
+
+For chess, checkers, four in a row. A chess game with three levels was built this way from the web template and tested.
+
+- **Rules:** take a tested package if there is one, for chess `chess.js` in `tool-list.md` of `playreel:playreel`. Prove the rules with known counts:
+  from the start of a chess game there are 20, 400, 8,902 and 197,281 ways to play 1, 2, 3 and 4 half-moves.
+- **State:** keep the legal moves in the state. The page then needs no rules, and a test can press any of them.
+- **The computer:** alpha-beta search, and at its end only captures, about 70 lines. Search one first move per step of `sim.ts`, so that the page
+  stays alive. Stop at a depth and never at a time, or the same seed no longer gives the same game.
+- **Speed:** the public `moves()` of chess.js gives about 10,000 positions per second. Its private `_moves`, `_makeMove` and `_undoMove` were over 50 times
+  faster. They can change with every version, so pin it.
+- **Levels:** depth, and a little seeded noise on the value of a move. Reaction time means nothing here. Let easy play against random moves and each
+  level against the next, and print the slowest step. That shows the order of the levels, not how strong they are against people.
+- **Board:** 64 HTML buttons work with keyboard and screen readers, and need no Phaser. Keep `harness.ts` and call `harness.tick(delta)` from
+  `requestAnimationFrame`. `tests/play.spec.ts` and `tests/live.mjs` look for a `canvas`, so change those
+  lines to `#game > *`.
+- **Pieces:** `@iconify-json/lucide` has six chess pieces. They are outlines with open ends, so put a filled shape below them.

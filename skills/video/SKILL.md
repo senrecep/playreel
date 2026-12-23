@@ -95,3 +95,4 @@ Give the path, length, size, frame rate and loudness, say which frames you looke
 | Levels, fades, soft chimes and whooshes | `references/sound.md` |
 | Maths and algorithms | `references/manim.md` |
 | Cutting, captions on footage, GIF, conversion | `references/footage.md` |
+| None of these covers it, or the project uses Remotion | `more-tools.md` in `playreel:playreel` |

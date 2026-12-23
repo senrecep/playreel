@@ -1,6 +1,7 @@
 # Enemies that fight fair
 
-Read this when enemies see, hide, aim or shoot. Enemies that only chase the player need none of it.
+Read this when enemies see, hide, aim or shoot. Enemies that only chase the player need only
+"Around walls" at the end.
 
 ```bash
 R="<this skill>/templates/rules"
@@ -57,3 +58,21 @@ const r = spread * Math.sqrt(random()), angle = 2 * Math.PI * random();
 
 `tests/enemies.ts` fails when a guard flickers, shoots too early, sees behind its back, or when more than two attack. It also counts the shots in
 10 s. Run it after each change in `GUARD`, and then let the bot play whole fights.
+
+## Around walls
+
+On one flat floor no package is needed. Copy `search.ts` from `templates/rules/src`. `distances()` counts the steps from the player to every cell of
+the grid, and one such map serves all enemies:
+
+```ts
+if (cell(player) !== this.goal) { this.goal = cell(player); this.far = distances(WIDTH, OPEN, this.goal); }
+const i = cell(guard);
+const next = [i - 1, i + 1, i - WIDTH, i + WIDTH].find((to) => this.far[to] === this.far[i] - 1);
+const target = straight(guard, player) || next === undefined ? player : middle(next);
+```
+
+- `cell()`, `middle()` and `straight()` are yours. `straight()` must test the width of the body and not a thin line, or enemies stick at corners.
+- After each step push every body out of the walls, sides before corners.
+- Test every pair of start and target cells: the enemy arrives, and it never stands in a wall. In a yard of 15x13 cells that was 14,042 pairs. Let
+  the enemies walk straight once, and the test must fail.
+- Ramps, stairs and several floors need `recast-navigation`, in `tool-list.md` of `playreel:playreel`.

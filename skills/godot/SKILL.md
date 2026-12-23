@@ -81,6 +81,7 @@ Three results from Godot 4.8 on macOS:
 | The player sees through the eyes of the character | `../game/references/first-person.md`, and copy `first-person/viewmodel.gd` |
 | A 3D scene that should look like a film, weather, time of day | `../game/references/cinematic.md` |
 | Puzzles, waves of enemies, enemy behaviour, levels, story | `puzzle.md`, `waves.md`, `enemies.md`, `levels.md`, `story.md` in `../game/references/` |
+| None of these covers it: an add-on, a level editor, a large landscape | `../playreel/references/more-tools.md` |
 
 The pages of `playreel:game` show TypeScript. Take the numbers and the logic, and write them in GDScript. Where they say `tuning.ts`, use the
 constants at the top of `sim.gd`. Numbers that only the view needs, such as shake, go to the top of `main.gd`.

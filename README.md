@@ -61,6 +61,8 @@ Ask in your own words:
   downloads after your yes. The packs are not part of this repository, which stays below 5 MB.
 - **You can turn the knobs.** Press T in a running web game for sliders of every important number, and send the changes back to Claude.
 - **Each downloaded asset goes into a ledger** with its source and licence. A check fails when something is missing or cannot be sold.
+- **The set can grow.** When no template or page covers your idea, Claude looks into [a checked list of about 50 tools and skill packs](skills/playreel/references/tool-list.md),
+  then searches further. It tells you licence, size and risks before it adds one.
 - **No server and no key are needed.** Godot, Blender and ffmpeg run from the command line.
 
 [The stack page](skills/playreel/references/stack.md) lists every tool with its version, why it was chosen, and whether it was run or only

@@ -8,8 +8,8 @@ Everything in the Default column works on a laptop without a graphics card and w
 | Job | Default | Checked | When you need more |
 |---|---|---|---|
 | 2D web game | Phaser 4.3.0 with Vite 8.4.5 | Run | LittleJS for very small games |
-| 3D web game | three 0.187.0, `@dimforge/rapier3d-compat` 0.21.0 for physics. A template for a cinematic look is in `playreel:game` | Run | recast-navigation 0.44.0 for pathfinding, three.quarks 0.18.0 for particles |
-| Native game | Godot 4.8, GDScript, Compatibility renderer | Run | Terrain3D (no web export), godot_voxel |
+| 3D web game | three 0.187.0, `@dimforge/rapier3d-compat` 0.21.0 for physics. A template for a cinematic look is in `playreel:game` | Run | recast-navigation 0.44.0 for paths over ramps and floors, three.quarks 0.18.0 for particles |
+| Native game | Godot 4.8, GDScript, Compatibility renderer | Run | Terrain3D (its web export is experimental), godot_voxel (no web export) |
 | Godot unit tests | A plain script, as in the template | Run | gdUnit4 v6.2.3 for a large suite (run) |
 | Video and motion graphics | HyperFrames 0.10.63 with GSAP 3.15.1 | Run | Remotion, if the project already uses React |
 | Maths and algorithm explainers | Manim Community 0.22.1 | Run | |
@@ -40,7 +40,7 @@ Everything in the Default column works on a laptop without a graphics card and w
 - **WebGPU in three.js.** `WebGPURenderer` falls back to WebGL 2 by itself, and the cinematic template ran on both. For simple 3D keep
   `WebGLRenderer`: most examples and passes on the web are written for it.
 - **three 0.188 removed some post-processing passes.** Stay on 0.187.0 until you have checked the ones you use.
-- **Everything else** that people often name, and why it is an option or left out: `more-tools.md`.
+- **Everything else**, with address, version and traps: `tool-list.md`. What to do when nothing there fits, and what was left out: `more-tools.md`.
 
 ## Telemetry
 

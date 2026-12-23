@@ -37,6 +37,8 @@ node "<this skill>/scripts/sheet.mjs" recording.mp4 -o moment.png --from 4.8 --t
 A sheet of 12 frames within one second shows motion. A sheet of 12 frames across the whole run shows pacing. Then open single pictures at full
 size: start, play, win, lose, 390x844 and 1440x900.
 
+For a picture of an effect advance until it starts, then 100 to 150 ms more. In the first frame all sparks still sit in one point.
+
 Ask of each picture:
 
 - What do I see first, and is that the thing the player needs?
@@ -68,6 +70,8 @@ gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_W
 
 If it names SwiftShader or llvmpipe, do not report a frame rate. To ask for the real card, start Chromium with `--use-angle=metal` on macOS,
 `--use-angle=d3d11` on Windows, or `--use-angle=vulkan --enable-features=Vulkan --ignore-gpu-blocklist` on Linux.
+
+To find out why it is slow, use `chrome-devtools-mcp`. The line to start it is in `tool-list.md` in `playreel:playreel`.
 
 ## 4. A second pair of eyes
 
