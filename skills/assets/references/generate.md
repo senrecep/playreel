@@ -42,8 +42,30 @@ git clone https://github.com/patch-gg/pixelfx "<new folder>/pixelfx"
 git -C "<new folder>/pixelfx" checkout 5294518ce7c72e48b6100a744596e0acf57f2826
 ```
 
-Choose an effect in `docs/CATALOG.md`. Then run `node tools/render.mjs ice/frost-nova --sheet` in that folder: it writes a picture and a JSON file with the
-frames below `records/`. Copy both into the game, and note the MIT licence in the ledger.
+Search `docs/CATALOG.md` with `grep` for an effect. Then run `node tools/render.mjs ice/frost-nova --sheet` in that folder. It needs no `npm install`, and
+writes three files below `records/ice/frost-nova/`. Look at `contact.png`, and copy the other two into `src/art/` of the game. The figure in `contact.png` is not in the sheet.
+
+This ran in the web template, also as one built file. Play the effect by the clock of the game, so that `advance()` in a test moves it too:
+
+```ts
+import nova from './art/frost-nova.png';
+import sheet from './art/frost-nova.json';
+const { frameSize: [frameWidth, frameHeight], pivot, frames, fps } = sheet.meta.pixelfx;
+// preload()
+this.load.spritesheet('nova', nova, { frameWidth, frameHeight });
+// create()
+this.nova = this.add.sprite(0, 0, 'nova').setOrigin(pivot[0] / frameWidth, pivot[1] / frameHeight).setVisible(false);
+// when it happens: this.nova.setPosition(x, y); this.novaAt = this.harness.clock;   novaAt starts at -1
+// update()
+const frame = Math.floor((this.harness.clock - this.novaAt) * fps);
+this.nova.setVisible(this.novaAt >= 0 && frame < frames);
+if (this.nova.visible) this.nova.setFrame(frame);
+```
+
+- `createFromAseprite` of Phaser does not work with this JSON. It looks for frames called "0" and "1", and they are called "frost-nova 0".
+- The sheet of `ice/frost-nova` has 0.8 MB, that of `explosions/nuke` 6.7 MB. 15 of the 244 are wider or higher than 4096 pixels, which is too much for some phones.
+  `--fps 15` brings all of them below that, except `explosions/nuke`.
+- Record the sheet with `--licence MIT --author "Patch"`. If the top of the file of that effect in `src/fx/` names someone else, add that name.
 
 ## Paid services
 
