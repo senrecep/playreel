@@ -1,6 +1,6 @@
 ---
 name: video
-description: Make a finished video file from code, such as a motion graphic, product clip, explainer, maths animation, captioned or cut footage, or a GIF, and check it frame by frame. Use when the result is an MP4, WebM or GIF. Not for animation inside a web page.
+description: Make a finished video file from code, such as a motion graphic, product clip, explainer, maths animation, captioned or cut footage, a filmed-looking scene in Blender, or a GIF, and check it frame by frame. Use when the result is an MP4, WebM or GIF. Not for animation inside a web page.
 ---
 
 # Video

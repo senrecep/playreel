@@ -1,6 +1,6 @@
 ---
 name: assets
-description: Find on the internet, make, check and credit assets for a game or video, such as people, dwarfs, animals and robots with animations, weapons, 3D models, textures, sprites, fonts, icons, sound effects, music and voice. Use for "I need a human character", "find a rigged animal", "make a 3D model", "low-poly prop", "add sound" or "where do I get free assets".
+description: Find on the internet, make, check and credit assets for a game or video, such as people, dwarfs, animals and robots with animations, weapons, 3D models, textures, sprites, fonts, icons, sound effects, music and voice. Use for "I need a human character", "find a rigged animal", "make a 3D model", "model this from a picture", "low-poly prop", "add sound" or "where do I get free assets".
 ---
 
 # Assets

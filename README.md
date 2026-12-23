@@ -20,6 +20,8 @@ In Claude Code:
 
 Then describe what you want, in any language. Claude reads the skills itself. If it does not, start your message with `/playreel:playreel`.
 
+To get the newest version later, run `claude plugin update playreel@playreel` in your shell and restart Claude Code.
+
 You need Node 22.19 or newer. It was tested with Node 24. The other tools depend on what you make, and Claude tells you which ones are missing. To check them
 yourself, clone the repository and run this in its folder:
 
@@ -37,10 +39,12 @@ Ask in your own words:
 - "Make a downhill longboard ride on a coast road at golden hour. It should look like a film."
 - "Make a 20 second video that explains how a hash table works."
 - "Make a video about the history of chess."
+- "Make a short film in Blender: a traveller walks over desert dunes in low sun, and the wind moves the cape."
 - "Make a military shooting range in first person."
 - "Make a game where developers fight AI agents."
 - "I need a dwarf with an axe who can walk, swing and fall over." It works the same way for people, animals and robots.
 - "Model a wooden crate for my game and export it as GLB."
+- "Model this chair from my front and side pictures, and measure how close it is."
 
 | Skill | What you get |
 |---|---|
@@ -74,8 +78,11 @@ read about.
 - The cinematic template gives you low sun, haze, long shadows and motion blur without a single downloaded file. A picture close
   to a photograph also needs a rigged character, scanned textures and baked light. That is a project of its own.
 - Claude cannot hear sound and cannot tell whether a game is fun. You have to judge both.
-- The templates and scripts were tested by hand on macOS with Apple Silicon. `.github/workflows/check.yml` runs them again after each
-  push. The scripts and the 2D game template passed there on Linux and Windows. Pages that describe something untested say so.
+- A film from Blender renders for minutes to hours. Claude measures one frame and tells you the time first. A graphics card shortens it. Only Apple's
+  was tried, not those of NVIDIA, AMD and Intel.
+- The templates and scripts were tested by hand on macOS with Apple Silicon. `.github/workflows/check.yml` runs most of them again after each
+  push: the scripts and the 2D game template on Linux, macOS and Windows, the 3D and video templates on Linux. Godot and Blender are not
+  installed there. Pages that describe something untested say so.
 - Unity and Unreal have one page that says where to start. Nothing there was tested.
 
 ## Work on it

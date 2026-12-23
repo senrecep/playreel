@@ -1,6 +1,5 @@
 {
   "name": "playreel",
-  "version": "0.1.0",
   "description": "Make web games, Godot games, videos, animations and 3D assets with Claude, and check them by playing and looking at the result.",
   "author": { "name": "senrecep" },
   "license": "MIT",
