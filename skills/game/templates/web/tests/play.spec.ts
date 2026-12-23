@@ -4,8 +4,10 @@ async function open(page: Page): Promise<string[]> {
   const errors: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url().slice(0, 200)}`); });
   await page.goto('/?test=1');
-  await page.waitForFunction(() => window.__GAME__?.ready);
+  await page.waitForFunction(() => window.__GAME__?.ready, null, { timeout: 60_000 })
+    .catch(() => { throw new Error(`The game never got ready: ${errors.join('; ') || 'no error in the console'}`); });
   await page.evaluate(() => window.__GAME__!.seed(1));
   return errors;
 }
@@ -14,7 +16,7 @@ const state = (page: Page) => page.evaluate(() => window.__GAME__!.state());
 
 /** How much of the picture has the same colour. 1 is an empty picture. */
 async function sameColour(page: Page): Promise<number> {
-  const png = await page.locator('canvas').screenshot({ style: '#hud { display: none }' });
+  const png = await page.locator('#game canvas').screenshot({ style: '#hud { display: none }' });
   return page.evaluate(async (data) => {
     const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
     const pen = new OffscreenCanvas(160, 90).getContext('2d')!;
@@ -46,6 +48,8 @@ test('starts, reacts to held keys, and has no console errors', async ({ page }) 
   const after = await advance(page, 500);
   await page.keyboard.up('ArrowRight');
   expect(after.player.x).toBeGreaterThan(before.player.x + 100);
+  await page.keyboard.press('ArrowRight'); // Down and up between two frames.
+  expect((await advance(page, 17)).player.x).toBeGreaterThan(after.player.x);
   await advance(page, 1500);
   await page.screenshot({ path: 'shots/02-play.png' });
   expect(await sameColour(page)).toBeLessThan(0.995);
@@ -55,7 +59,8 @@ test('starts, reacts to held keys, and has no console errors', async ({ page }) 
 test('pauses and goes on', async ({ page }) => {
   await open(page);
   await start(page);
-  await page.keyboard.press('p');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
   const before = await state(page);
   expect(await advance(page, 500)).toEqual(before);
   await page.screenshot({ path: 'shots/06-paused.png' });
@@ -144,7 +149,7 @@ for (const [name, viewport] of Object.entries({ phone: { width: 390, height: 844
     await open(page);
     await page.screenshot({ path: `shots/05-${name}.png` });
     expect(await page.evaluate(() => window.__GAME__!.audit())).toEqual([]);
-    const box = (await page.locator('canvas').boundingBox())!;
+    const box = (await page.locator('#game canvas').boundingBox())!;
     expect(box.width).toBeLessThanOrEqual(viewport.width + 1);
     expect(box.height).toBeLessThanOrEqual(viewport.height + 1);
   });

@@ -11,6 +11,8 @@ export interface GunSetup {
   grip: Point; fore: Point;
   /** The top of the rear and of the front sight, in the space of the gun. When the player aims, both are on the middle of the picture. */
   rear: Point; front: Point;
+  /** Metres from the eye to the rear sight when the player aims. */
+  eye?: number;
   /** Where the gun is when the player does not aim, in the space of the camera. */
   hip: Point;
   /** For the reload: the part that comes out, and where the hand takes it. */
@@ -75,7 +77,7 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, arms: GLTF, cli
 
   const gun = new THREE.Group(), hip = vec(setup.hip), level = new THREE.Quaternion();
   level.setFromUnitVectors(vec(setup.front).sub(vec(setup.rear)).normalize(), new THREE.Vector3(0, 0, -1));
-  const sights = vec(setup.rear).applyQuaternion(level).negate().setZ(-0.2), moved = new THREE.Quaternion(), turn = new THREE.Euler();
+  const sights = vec(setup.rear).applyQuaternion(level).negate().setZ(-(setup.eye ?? 0.4) - setup.rear[2]), moved = new THREE.Quaternion(), turn = new THREE.Euler();
   gun.add(setup.gun);
   camera.add(body, gun);
   const grip = vec(setup.grip), fore = vec(setup.fore), magazineAt = vec(setup.magazineAt), magazineHome = setup.magazine?.position.clone();

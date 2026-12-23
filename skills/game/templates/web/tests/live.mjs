@@ -14,8 +14,9 @@ mkdirSync('shots', { recursive: true });
 const problems = [];
 const browser = await chromium.launch({ channel: 'chromium' });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-// Phaser asks for the focus at the start. The frame refuses, and nothing breaks.
-page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('focus-without-user-activation')) problems.push(m.text()); });
+// The frame refuses the focus that Phaser asks for and the pointer lock of a first-person game. A game must go on without them.
+const refused = /focus-without-user-activation|Blocked pointer lock/;
+page.on('console', (m) => { if (m.type() === 'error' && !refused.test(m.text())) problems.push(m.text()); });
 page.on('pageerror', (e) => problems.push(String(e)));
 page.on('request', (r) => { if (!r.url().startsWith(home) && !/^(blob|data):/.test(r.url())) problems.push(`asks the network for ${r.url()}`); });
 
@@ -40,6 +41,8 @@ const frames = game.evaluate(() => new Promise((done) => {
 }));
 await page.waitForTimeout(2500);
 await page.screenshot({ path: 'shots/live-1.png' });
+// Once more, because a gun that fires once for each press needs a new press.
+for (const key of process.argv.slice(2)) { await page.keyboard.up(key); await page.keyboard.down(key); }
 const speed = await frames;
 await page.screenshot({ path: 'shots/live-2.png' });
 if (await game.evaluate(() => '__GAME__' in window)) problems.push('the test hook is in the release build');

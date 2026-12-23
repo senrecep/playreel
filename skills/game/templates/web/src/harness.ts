@@ -36,7 +36,11 @@ export function createHarness(sim: Sim, readInput: () => Input, audit: () => str
     paused = on && sim.state.phase === 'playing';
     document.body.classList.toggle('paused', paused);
   };
-  addEventListener('keydown', (e) => { if (!e.repeat && ['KeyP', 'Escape'].includes(e.code)) pause(!paused); });
+  addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    if (e.code === 'KeyP') pause(!paused);
+    if (e.code === 'Escape') pause(true); // Escape also ends a pointer lock, which pauses too. A toggle would undo that.
+  });
   addEventListener('pointerdown', () => pause(false));
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
 
@@ -54,6 +58,7 @@ export function createHarness(sim: Sim, readInput: () => Input, audit: () => str
   };
 
   return {
+    pause,
     /** Seconds for effects. Unlike `state.time` it goes on after a win or a loss, and in test mode only `advance()` moves it. */
     get clock() { return clock; },
     /** Call once per frame with the real time since the last frame. Does nothing in test mode. */

@@ -54,7 +54,7 @@ run both commands above first, then follow `references/cinematic.md`. Its `main.
    Let them press T, move the sliders and send you "Copy changes". A round that went wrong comes back with "Save replay".
 5. **Art and sound, one at a time**, from `playreel:assets`. Look at each one in the game before you add the next.
 6. **Feel.** Read `references/feel.md`.
-7. **Screens.** Title, end, sound on and off. Pause is already there: P, Escape or a hidden tab. Check 390x844 and 1440x900.
+7. **Screens.** Title, end, sound on and off. Pause is already there: P, Escape or a hidden tab, and P or a click goes on. Check 390x844 and 1440x900.
 8. **Build and ship.** `npm run typecheck && npm run build`, then `PLAYREEL_BUILD=1 npm run play` against the build.
    In PowerShell: `$env:PLAYREEL_BUILD=1; npm run play; Remove-Item Env:PLAYREEL_BUILD`.
    Run `npm run live` for the real speed. Read `references/ship.md`.
