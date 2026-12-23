@@ -1,0 +1,109 @@
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DO_NOT_TRACK: 1
+  HYPERFRAMES_NO_TELEMETRY: 1
+  HYPERFRAMES_NO_UPDATE_CHECK: 1
+  HYPERFRAMES_NO_WARM_CHECK: 1
+
+jobs:
+  scripts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - name: Install ffmpeg
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux) sudo apt-get update && sudo apt-get install -y ffmpeg ;;
+            macOS) brew install ffmpeg ;;
+            Windows) choco install ffmpeg -y --no-progress ;;
+          esac
+      - run: node tests/scripts.mjs
+
+  web:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run: { working-directory: skills/game/templates/web }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck
+      - run: npm run bot
+      - run: npm run play
+      - run: npm run play
+        env: { PLAYREEL_BUILD: 1 }
+
+  views:
+    strategy:
+      fail-fast: false
+      matrix:
+        view: [three, cinematic]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run: { working-directory: game, shell: bash }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - working-directory: .
+        run: |
+          cp -R skills/game/templates/web game
+          cp skills/game/templates/${{ matrix.view }}/*.ts skills/game/templates/parts/{effects,hud}.ts game/src/
+      - run: npm install && npm rm phaser && npm install -E three@0.187.0 && npm install -D -E @types/three@0.187.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck
+      - run: npm run play
+
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: |
+          cp -R skills/game/templates/web game
+          cp skills/game/templates/rules/src/*.ts game/src/
+          cp skills/game/templates/rules/tests/*.ts game/tests/
+          cd game && npm install && npx tsc --noEmit
+          for t in puzzle waves enemies levels story; do node "tests/$t.ts"; done
+
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run: { working-directory: skills/video/template }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm install
+      - run: npm run check
+      - run: npm run draft
+      - run: node ../scripts/check-video.mjs out/draft.mp4 --width 1920 --height 1080

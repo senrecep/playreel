@@ -1,0 +1,92 @@
+# playreel
+
+Skills that let Claude Code make games, videos, animations and 3D assets, and check them by playing and looking at the result.
+
+You describe what you want. Claude picks the engine, starts from a template that already runs, and builds it in small steps. After each
+step a script plays the game or renders the video, and Claude opens the pictures before it goes on.
+
+![A longboard rider slides around a bend on a coast road in low sun](docs/ride.jpg)
+
+An agent made this ride in a browser from the cinematic template. It uses no downloaded models or pictures.
+
+## Install
+
+In Claude Code:
+
+```
+/plugin marketplace add senrecep/playreel
+/plugin install playreel@playreel
+```
+
+Then describe what you want, in any language. Claude reads the skills itself. If it does not, start your message with `/playreel:playreel`.
+
+You need Node 22.19 or newer. It was tested with Node 24. The other tools depend on what you make, and Claude tells you which ones are missing. To check them
+yourself, clone the repository and run this in its folder:
+
+```
+node skills/playreel/scripts/preflight.mjs
+```
+
+It installs nothing. The commands in the skills are written for bash or zsh, so on Windows use Git Bash.
+
+## Use it
+
+Ask in your own words:
+
+- "Make a small arcade game where a fox catches falling stars. I want to send it as one file."
+- "Make a downhill longboard ride on a coast road at golden hour. It should look like a film."
+- "Make a 20 second video that explains how a hash table works."
+- "Make a video about the history of chess."
+- "Make a military shooting range in first person."
+- "Make a game where developers fight AI agents."
+- "I need a dwarf with an axe who can walk, swing and fall over." It works the same way for people, animals and robots.
+- "Model a wooden crate for my game and export it as GLB."
+
+| Skill | What you get |
+|---|---|
+| `/playreel:playreel` | The right tool for the job, and a check of your machine |
+| `/playreel:game` | A browser game in 2D (Phaser) or 3D (three.js), as one HTML file |
+| `/playreel:godot` | A Godot game for desktop, web or mobile |
+| `/playreel:video` | An MP4, WebM or GIF made with HyperFrames, Manim or ffmpeg |
+| `/playreel:assets` | People, animals, weapons, textures, fonts and sounds that Claude finds and checks, models from Blender, and a licence ledger |
+| `/playreel:playtest` | A game played by script, and contact sheets to look at |
+
+## How it works
+
+- **The rules are separate from the picture.** They run without a browser or a window, so a bot can play 100 games in a few
+  seconds and show whether the game can be won and lost.
+- **Steps are fixed and random numbers have a seed.** The same input gives the same game, so a bug can be repeated.
+- **Pictures are part of the test.** Every play test saves screenshots, and Claude has to open them.
+- **Ready-made before home-made.** Claude searches a catalog of checked free packs and the open libraries behind it, shows you names, size and licence, and
+  downloads after your yes. The packs are not part of this repository, which stays below 5 MB.
+- **You can turn the knobs.** Press T in a running web game for sliders of every important number, and send the changes back to Claude.
+- **Each downloaded asset goes into a ledger** with its source and licence. A check fails when something is missing or cannot be sold.
+- **No server and no key are needed.** Godot, Blender and ffmpeg run from the command line.
+
+[The stack page](skills/playreel/references/stack.md) lists every tool with its version, why it was chosen, and whether it was run or only
+read about.
+
+## What to expect
+
+- A small game or a short video takes one session. A game with a story, many levels or a cast of characters takes many.
+- The cinematic template gives you low sun, haze, long shadows and motion blur without a single downloaded file. A picture close
+  to a photograph also needs a rigged character, scanned textures and baked light. That is a project of its own.
+- Claude cannot hear sound and cannot tell whether a game is fun. You have to judge both.
+- The templates and scripts were tested on macOS with Apple Silicon. A workflow for Linux and Windows is in
+  `.github/workflows/check.yml`, but it has not run yet. Pages that describe something untested say so.
+- Unity and Unreal have one page that says where to start. Nothing there was tested.
+
+## Work on it
+
+```
+node tests/scripts.mjs
+claude plugin validate .
+```
+
+The first command tests the helper scripts and the links between the skills. It needs ffmpeg, npm with
+a network connection, and a git clone. In a ZIP download the size check fails.
+
+## Licence
+
+MIT. The tools and packages keep their own licences: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). GSAP is free to use but is not open
+source.

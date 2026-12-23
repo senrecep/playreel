@@ -1,0 +1,256 @@
+"""Load a GLB into an empty scene, report its numbers, and render it from five sides on the CPU.
+
+blender -b --factory-startup --python-exit-code 1 -P inspect_glb.py -- crate.glb shots/crate [--max-tris 2000] [--size 384]
+Writes <prefix>_1front.png, _2side.png, _3back.png, _4top.png, _5corner.png and prints one line that starts with GLB.
+Use --size 768 to see small faults. Positions in the warnings are metres in Blender: X right, Y away from the front view, Z up.
+"""
+import argparse
+import json
+import os
+import sys
+
+import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.geometry import intersect_point_tri
+
+parser = argparse.ArgumentParser()
+parser.add_argument("glb")
+parser.add_argument("prefix")
+parser.add_argument("--max-tris", type=int, default=0)
+parser.add_argument("--size", type=int, default=384)
+args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
+os.makedirs(os.path.dirname(os.path.abspath(args.prefix)), exist_ok=True)
+
+FAULT_LIMIT = 300_000
+
+
+def spots(points):
+    """The first five places, as text."""
+    text = "; ".join("{} at ({:.2f}, {:.2f}, {:.2f})".format(name, *p) for name, p in points[:5])
+    return text + (f"; and {len(points) - 5} more" if len(points) > 5 else "")
+
+
+class Groups:
+    """Union-find: joins numbers that belong together."""
+
+    def __init__(self, count):
+        self.up = list(range(count))
+
+    def find(self, i):
+        while self.up[i] != i:
+            self.up[i] = i = self.up[self.up[i]]
+        return i
+
+    def join(self, a, b):
+        self.up[self.find(a)] = self.find(b)
+
+
+def faults(objects):
+    """Faults that a still picture hides: flicker, inside-out parts, loose parts, points without a bone, faces without a material."""
+    found, points, tris, names, bare = [], [], [], [], 0
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    if sum(len(o.data.loop_triangles) for o in objects) > FAULT_LIMIT:
+        return [f"more than {FAULT_LIMIT} triangles: the fault checks were skipped"]
+    for obj in objects:
+        if any(m.type == "ARMATURE" for m in obj.modifiers):
+            # Blender's exporter hangs points without a weight on a bone that it calls neutral_bone.
+            bones = {g.index for g in obj.vertex_groups if not g.name.startswith("neutral_bone")}
+            lost = [v for v in obj.data.vertices if sum(g.weight for g in v.groups if g.group in bones) < 1e-4]
+            if lost:
+                found.append(f"{len(lost)} points follow no bone and stay behind: {spots([(obj.name, obj.matrix_world @ v.co) for v in lost])}")
+        shape = obj.evaluated_get(depsgraph)
+        mesh = shape.to_mesh()
+        mesh.calc_loop_triangles()
+        start, mirrored = len(points), obj.matrix_world.determinant() < 0
+        points += [obj.matrix_world @ v.co for v in mesh.vertices]
+        for t in mesh.loop_triangles:
+            a, b, c = (start + i for i in t.vertices)
+            tris.append((a, c, b) if mirrored else (a, b, c))
+            names.append(obj.name)
+            bare += t.material_index >= len(mesh.materials) or mesh.materials[t.material_index] is None
+        shape.to_mesh_clear()
+    if bare:
+        found.append(f"{bare} triangles have no material")
+    largest = max(max(p[i] for p in points) - min(p[i] for p in points) for i in range(3)) or 1
+
+    # A GLB splits its points at hard edges. Give points of one object that share a place the same number again.
+    same, number, step = {}, [], largest * 1e-5
+    owner = {i: n for t, n in zip(tris, names) for i in t}
+    for i, p in enumerate(points):
+        number.append(same.setdefault((owner.get(i), *(round(c / step) for c in p)), i))
+    seen, flicker, kept, thin = {}, {}, [], 0
+    for tri, name in zip(tris, names):
+        a, b, c = (number[i] for i in tri)
+        if (points[b] - points[a]).cross(points[c] - points[a]).length < 2 * step * step or len({a, b, c}) < 3:
+            thin += 1
+            continue
+        low = min(a, b, c)
+        turned = (a, b, c) if a == low else (b, c, a) if b == low else (c, a, b)
+        key = tuple(sorted(turned))
+        if key in seen:
+            if seen[key] == turned:
+                flicker.setdefault(name, []).append((points[a] + points[b] + points[c]) / 3)
+            continue
+        seen[key] = turned
+        kept.append((turned, name))
+    if thin:
+        found.append(f"{thin} triangles have no area")
+    tris, names = [t for t, _ in kept], [n for _, n in kept]
+
+    # A part is what hangs together over edges with exactly two faces.
+    edges = {}
+    for i, (a, b, c) in enumerate(tris):
+        for e in ((a, b), (b, c), (c, a)):
+            edges.setdefault((min(e), max(e)), []).append(i)
+    parts = Groups(len(tris))
+    for pair in edges.values():
+        if len(pair) == 2:
+            parts.join(*pair)
+    part = [parts.find(i) for i in range(len(tris))]
+    members = {}
+    for i, p in enumerate(part):
+        members.setdefault(p, []).append(i)
+
+    def middle(triangles):
+        corners = [points[v] for i in triangles for v in tris[i]]
+        return Vector((min(p[i] for p in corners) + max(p[i] for p in corners)) / 2 for i in range(3))
+
+    is_open = {p for users in edges.values() for p in {part[i] for i in users} if sum(part[i] == p for i in users) != 2}
+    turned = []
+    for p, group in members.items():
+        origin = points[tris[group[0]][0]]
+        corners = [[points[v] - origin for v in tris[i]] for i in group]
+        if p not in is_open and sum(a.dot(b.cross(c)) for a, b, c in corners) < -6 * step ** 3:
+            turned.append((names[p], middle(group)))
+    if turned:
+        found.append(f"{len(turned)} closed part(s) are inside out: {spots(turned)}")
+
+    tree = BVHTree.FromPolygons(points, tris)
+    normal = [(points[b] - points[a]).cross(points[c] - points[a]).normalized() for a, b, c in tris]
+    near = min(0.001, 1e-4 * largest)
+    floor = min(p.z for p in points)
+
+    def within(p, ray, own=lambda j: False):
+        """Does the ray leave more parts than it enters? Then p lies inside something."""
+        depth = 0
+        for _ in range(64):
+            p, _, j, _ = tree.ray_cast(p + ray * near * 2, ray)
+            if p is None:
+                break
+            if not own(j):
+                depth += 1 if normal[j].dot(ray) > 0 else -1
+        return depth > 0
+
+    for i, tri in enumerate(tris):
+        corners = [points[v] for v in tri]
+        centre = sum(corners, Vector()) / 3
+        for p in (centre, *(centre.lerp(c, 0.6) for c in corners)):
+            if any(j != i and normal[i].dot(normal[j]) > 0.999 and intersect_point_tri(p, *(points[v] for v in tris[j]))
+                   for _, _, j, _ in tree.find_nearest_range(p, near)):
+                # Nobody sees the underside on the floor, or a face inside another part.
+                if not (normal[i].z < -0.999 and p.z - floor < near) and not within(p, normal[i]):
+                    flicker.setdefault(part[i], []).append(p)
+                break
+    if flicker:
+        places = [(k if isinstance(k, str) else names[k], v[len(v) // 2]) for k, v in flicker.items()]
+        found.append(f"faces lie on top of each other and will flicker: {spots(places)}")
+
+    # Parts that touch belong together. What touches neither the largest group nor sits inside another part hangs in the air.
+    touch, gap = Groups(len(tris)), 0.002 * largest
+    for p, group in members.items():
+        for i in group:
+            touch.join(i, p)
+    for a, b in tree.overlap(tree):
+        touch.join(a, b)
+    for i, tri in enumerate(tris):
+        for v in tri:
+            for _, _, j, _ in tree.find_nearest_range(points[v], gap):
+                touch.join(i, j)
+    islands = {}
+    for i in range(len(tris)):
+        islands.setdefault(touch.find(i), []).append(i)
+
+    def inside(island):
+        rays = Vector((0.137, 0.271, 0.953)), Vector((0.911, -0.2, 0.36)), Vector((-0.5, 0.7, 0.51))
+        start = points[tris[islands[island][0]][0]]
+        return sum(within(start, ray, lambda j: touch.find(j) == island) for ray in rays) >= 2
+
+    def extent(island):
+        corners = [points[v] for i in islands[island] for v in tris[i]]
+        return Vector(max(p[i] for p in corners) - min(p[i] for p in corners) for i in range(3)).length
+
+    main = max(islands, key=extent)
+    loose = [(names[k], middle(group)) for k, group in islands.items() if k != main and not inside(k)]
+    if loose:
+        found.append(f"{len(loose)} part(s) touch nothing, is that intended? {spots(loose)}")
+    return found
+
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=os.path.abspath(args.glb))
+scene = bpy.context.scene
+depsgraph = bpy.context.evaluated_depsgraph_get()
+
+# The importer draws bones as a small ball, in a collection of its own.
+extra = {o for c in bpy.data.collections if c.name.startswith("glTF_not_exported") for o in c.all_objects}
+for o in extra:
+    o.hide_render = True
+meshes = [o for o in scene.objects if o.type == "MESH" and o not in extra]
+if not meshes:
+    raise SystemExit("The GLB holds no mesh.")
+tris, corners, no_uv = 0, [], []
+for obj in meshes:
+    obj.data.calc_loop_triangles()
+    tris += len(obj.data.loop_triangles)
+    corners += [obj.matrix_world @ Vector(c) for c in obj.bound_box]
+    if not obj.data.uv_layers:
+        no_uv.append(obj.name)
+low = Vector(min(c[i] for c in corners) for i in range(3))
+high = Vector(max(c[i] for c in corners) for i in range(3))
+size, centre = high - low, (high + low) / 2
+
+warnings = []
+if args.max_tris and tris > args.max_tris:
+    warnings.append(f"{tris} triangles, budget {args.max_tris}")
+if abs(low.z) > 0.01:
+    warnings.append(f"the base is at height {low.z:.3f} m, not 0")
+if max(size) > 50 or max(size) < 0.02:
+    warnings.append(f"largest side is {max(size):.3f} m: check the scale")
+if any(o.scale != Vector((1, 1, 1)) for o in meshes):
+    warnings.append("an object has a scale that was not applied")
+warnings += faults(meshes)
+images = [f"{i.name} {i.size[0]}x{i.size[1]}" for i in bpy.data.images if i.size[0]]
+print("GLB", json.dumps({
+    "triangles": tris, "meshes": [o.name for o in meshes][:40], "materials": len(bpy.data.materials), "images": images,
+    "size_m": {"width": round(size.x, 3), "depth": round(size.y, 3), "height": round(size.z, 3)},
+    "clips": [a.name for a in bpy.data.actions], "without_uv": no_uv, "warnings": warnings,
+}))
+
+camera = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
+camera.data.type = "ORTHO"
+camera.data.ortho_scale = size.length * 1.1
+scene.collection.objects.link(camera)
+scene.camera = camera
+sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
+sun.data.energy = 3
+sun.rotation_euler = (0.8, 0.25, 0.6)
+scene.collection.objects.link(sun)
+scene.world = bpy.data.worlds.new("World")
+scene.world.use_nodes = True
+scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.7, 0.75, 0.8, 1)
+
+# Cycles on the CPU works on a machine with no GPU and no display. EEVEE does not.
+scene.render.engine = "CYCLES"
+scene.cycles.device = "CPU"
+scene.cycles.samples = 16
+scene.cycles.use_denoising = True
+scene.view_settings.view_transform = "Standard"
+scene.render.resolution_x = scene.render.resolution_y = args.size
+for name, direction in {"1front": (0, -1, 0), "2side": (1, 0, 0), "3back": (0, 1, 0), "4top": (0, -0.001, 1), "5corner": (1, -1, 0.8)}.items():
+    offset = Vector(direction).normalized() * (size.length * 3 + 1)
+    camera.location = centre + offset
+    camera.data.clip_end = size.length * 10 + 10
+    camera.rotation_euler = (-offset).to_track_quat("-Z", "Y").to_euler()
+    scene.render.filepath = os.path.abspath(f"{args.prefix}_{name}.png")
+    bpy.ops.render.render(write_still=True)

@@ -1,0 +1,24 @@
+{
+  "name": "my-game",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "vite build",
+    "bot": "node tests/bot.ts",
+    "play": "playwright test",
+    "replay": "node tests/replay.ts",
+    "live": "vite build && node tests/live.mjs"
+  },
+  "dependencies": {
+    "phaser": "4.3.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.10.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
+    "vite-plugin-singlefile": "2.3.4"
+  }
+}

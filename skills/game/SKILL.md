@@ -1,0 +1,96 @@
+---
+name: game
+description: Build a browser game, 2D with Phaser 4 or 3D with three.js, that is played by a script, tested and shipped as one HTML file. Use for "make a game", platformer, first-person shooter, shooting range, tower defence, puzzle, arcade, web game or game jam requests. For desktop or mobile engines use playreel:godot.
+---
+
+# Web game
+
+You get a playable game early and prove each step by playing it. The template already holds a small complete game, its
+tests and a build. Replace its rules, not its structure.
+
+## Start
+
+```
+cp -R "<this skill>/templates/web/." my-game && cd my-game
+npm install
+npx playwright install chromium
+npm run bot && npm run play
+```
+
+Both must pass before you change anything. For 3D, then also:
+
+```
+npm rm phaser && npm install -E three@0.187.0 && npm install -D -E @types/three@0.187.0
+cp "<this skill>/templates/three/main.ts" "<this skill>/templates/parts/effects.ts" "<this skill>/templates/parts/hud.ts" src/
+```
+
+Add `@dimforge/rapier3d-compat@0.21.0` only when bodies fall, roll or push each other freely. If the game should look like a film,
+run both commands above first, then follow `references/cinematic.md`. Its `main.ts` replaces the plain 3D view.
+
+| File | Holds |
+|---|---|
+| `src/sim.ts` | The rules. No engine, no page, no clock |
+| `src/tuning.ts` | Every number a designer would change |
+| `src/main.ts` | The view: draws the state and plays effects |
+| `src/input.ts` | Keyboard and touch, turned into one neutral input |
+| `src/harness.ts` | Fixed steps, pause, and `window.__GAME__` for tests |
+| `src/panel.ts` | Sliders for every number in `tuning.ts`, opened with the T key. A release build leaves it out |
+| `src/replay.ts` | Records a round as a seed, the inputs and the number changes |
+| `tests/bot.ts` | Plays 100 seeded games without a browser |
+| `tests/play.spec.ts` | Plays the real page and saves screenshots |
+| `tests/replay.ts` | Plays a saved round again without a browser: `npm run replay -- round.json` |
+| `tests/live.mjs` | Plays the built file with real keys and a real clock: `npm run live -- ArrowRight` |
+
+## Order of work
+
+1. **Rules first.** Write `sim.ts` for the smallest version that can be won and lost. Draw circles and boxes.
+2. **Bot.** Teach `tests/bot.ts` to play it. Run `npm run bot` and read the wins, the losses and the length.
+   Fix the balance in `tuning.ts`. Then let the bot decide from the state of 18 steps ago, which is a
+   reaction time of 300 ms, and compare. If both live equally long, the
+   difficulty is only decoration. If the fast one dies at the first danger, the start is unfair.
+3. **Play it in the page.** Run `npm run play`, then open the pictures in `shots/`. Make a contact sheet of the
+   burst with `playreel:playtest`.
+4. **Show the person the grey version.** Ask whether the core action is worth keeping. Changing it later costs more.
+   Let them press T, move the sliders and send you "Copy changes". A round that went wrong comes back with "Save replay".
+5. **Art and sound, one at a time**, from `playreel:assets`. Look at each one in the game before you add the next.
+6. **Feel.** Read `references/feel.md`.
+7. **Screens.** Title, end, sound on and off. Pause is already there: P, Escape or a hidden tab. Check 390x844 and 1440x900.
+8. **Build and ship.** `npm run typecheck && npm run build`, then `PLAYREEL_BUILD=1 npm run play` against the build.
+   In PowerShell: `$env:PLAYREEL_BUILD=1; npm run play; Remove-Item Env:PLAYREEL_BUILD`.
+   Run `npm run live` for the real speed. Read `references/ship.md`.
+
+## Rules the tests depend on
+
+- `sim.ts` never calls `Math.random()`, `Date.now()`, the engine or the DOM. The seeded generator is in `rng.ts`.
+- The rules advance in steps of 1/60 s. The view may use real time for effects, never for rules.
+- The view reads the state and never changes it. Things that happened arrive through `sim.events`.
+- `window.__GAME__` exists only with `?test=1`, in the dev server or in a `playtest` build. A release build does not contain it.
+- When you add a mechanic, add a `scenario()` that starts right before it, and a test that reaches it with real keys.
+
+## Finished means
+
+- The bot and play tests pass, and the page logs no errors.
+- Held keys change the state, winning and losing can both be reached, and restart works.
+- You opened the title, play, win and lose pictures and saw nothing cut off, overlapping or missing.
+- The production build passed the same play test.
+- The person has played it. Say that sound and fun still need their judgement.
+
+## More detail
+
+| When | Read |
+|---|---|
+| Writing Phaser code. Phaser 3 habits break here | `references/phaser.md` |
+| Writing three.js code, physics or models | `references/three.md` |
+| It should look like a film: low sun, haze, speed, photo-like | `references/cinematic.md` |
+| Rain, snow, fog, night, another hour of the day | `references/weather.md` |
+| Hands and a gun in view, aiming, a shooting range | `references/first-person.md` |
+| Enemies that see and shoot, weapon numbers | `references/enemies.md` |
+| Waves, tower defence, arena survival, money | `references/waves.md` |
+| Puzzle with levels, sliding tiles, match-3 | `references/puzzle.md` |
+| Platforms, keys and doors, tile maps | `references/levels.md` |
+| Story with choices, and saves for any game | `references/story.md` |
+| People, dwarfs or animals in the game | `characters.md` in `playreel:assets` |
+| A person falls without a clip, a cape or a flag, recording a clip of the game | `references/parts.md` |
+| The player steers with their body in front of a camera | `references/body-control.md` |
+| The game works but feels flat | `references/feel.md` |
+| Building, sharing, a claude.ai artifact, itch.io, desktop or phone | `references/ship.md` |

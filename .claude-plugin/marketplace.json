@@ -1,0 +1,12 @@
+{
+  "name": "playreel",
+  "description": "Games, videos, animations and 3D assets with Claude Code",
+  "owner": { "name": "senrecep" },
+  "plugins": [
+    {
+      "name": "playreel",
+      "source": "./",
+      "description": "Skills for games, videos, animations and 3D assets, with templates and checks"
+    }
+  ]
+}

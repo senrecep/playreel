@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>My video</title>
+    <script src="node_modules/gsap/dist/gsap.min.js"></script>
+    <style>
+      @font-face {
+        font-family: "Inter Variable";
+        src: url("node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
+        font-weight: 100 900;
+      }
+      :root { --ink: #f4f1ea; --dim: #a9adbb; --back: #14161f; --mark: #ffb938; }
+      * { box-sizing: border-box; margin: 0; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--back); }
+      #root { position: relative; width: 1920px; height: 1080px; background: var(--back); color: var(--ink);
+              font-family: "Inter Variable", sans-serif; }
+      .clip { position: absolute; inset: 0; padding: 120px 160px; display: flex; flex-direction: column;
+              justify-content: center; gap: 40px; }
+      h1 { font-size: 132px; line-height: 1.05; font-weight: 750; letter-spacing: -0.03em; max-width: 1400px; }
+      p { font-size: 48px; line-height: 1.35; color: var(--dim); max-width: 1200px; }
+      .bar { width: 220px; height: 14px; background: var(--mark); transform-origin: left; }
+      .row { display: flex; align-items: baseline; gap: 48px; font-size: 72px; font-weight: 650; }
+      .row b { width: 90px; color: var(--mark); font-variant-numeric: tabular-nums; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="11.5" data-width="1920" data-height="1080">
+      <section id="open" class="clip" data-start="0" data-duration="3.5" data-track-index="0">
+        <div class="bar"></div>
+        <h1>One idea per scene</h1>
+        <p>Replace this text, then check the stills before you render.</p>
+      </section>
+      <section id="points" class="clip" data-start="3.5" data-duration="4.5" data-track-index="0">
+        <div class="row"><b>1</b><span>Write the script</span></div>
+        <div class="row"><b>2</b><span>Look at still frames</span></div>
+        <div class="row"><b>3</b><span>Render once it is right</span></div>
+      </section>
+      <section id="close" class="clip" data-start="8" data-duration="3.5" data-track-index="0">
+        <h1>Now make it yours</h1>
+        <div class="bar"></div>
+      </section>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power3.out" } });
+
+      // Every time below is in seconds from the start of the video.
+      tl.from("#open .bar", { scaleX: 0, duration: 0.6 }, 0);
+      // Frame 0 is the thumbnail, so the title only moves: it is never invisible.
+      tl.from("#open h1", { y: 60, duration: 0.7 }, 0);
+      tl.from("#open p", { y: 30, opacity: 0, duration: 0.6 }, 0.45);
+      tl.to("#open", { opacity: 0, duration: 0.3, ease: "power2.in" }, 3.2);
+
+      tl.from("#points .row", { x: -80, opacity: 0, duration: 0.6, stagger: 0.55 }, 3.5);
+      tl.to("#points", { opacity: 0, duration: 0.3, ease: "power2.in" }, 7.7);
+
+      tl.from("#close h1", { y: 60, opacity: 0, duration: 0.7 }, 8);
+      tl.from("#close .bar", { scaleX: 0, duration: 0.6 }, 8.4);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

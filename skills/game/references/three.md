@@ -1,0 +1,80 @@
+# three.js
+
+`templates/three/main.ts` draws the same rules in 3D, so `sim.ts`, the bot and the play tests stay as they are. It was run
+with three 0.187.0. For a scene that should look like a film, read `cinematic.md` first: it uses another renderer.
+
+## Conventions
+
+- 1 unit is 1 metre and Y is up. Characters in GLB files look along +Z, cameras and gun barrels along -Z. Write this into the brief, because
+  every model must follow it.
+- Draw many equal things with `InstancedMesh`. Set `count` each frame and `instanceMatrix.needsUpdate = true`.
+- Turn on shadows for one directional light, and fit its shadow camera to the level.
+- Limit the pixel ratio to 2.
+- On a narrow screen keep the horizontal field of view constant. `resize()` in the template shows how.
+- Score, messages and buttons are HTML above the canvas. `showHud(state)` in `hud.ts` writes them, and `audit()` returns the
+  overlaps that `auditHud()` finds.
+- Particles, trails and shake come from `effects.ts`. All bursts together are one draw call. `feel.md` has the numbers.
+
+## Changed names
+
+| Old | Now |
+|---|---|
+| `RGBELoader` | `HDRLoader` |
+| `THREE.Clock` | `THREE.Timer`, with `timer.update(now)` in the loop |
+| `renderer.outputEncoding` | `renderer.outputColorSpace` |
+
+`EffectComposer` and its passes work in 0.187.0. End the chain with `OutputPass`. Add bloom only when something in the
+scene should glow, and measure the frame time before and after. Begin with a threshold of 1.05, a strength of 0.25 to 0.45 and a
+radius of 0.2 to 0.35.
+
+## Materials and light
+
+- Metal and gloss need surroundings. If a model is black or dull, check `scene.environment` before you change the material.
+- Metalness and roughness to begin with: paint 0 and 0.5, bare metal 1 and 0.4, rubber 0 and 0.9, matt plastic 0 and 0.6.
+- For something that glows use a dark colour with `emissive` and an `emissiveIntensity` of 1.5 to 3.5.
+- Real glass (`transmission`) draws the scene twice. Use it for one or two things. Elsewhere take `transparent: true`,
+  `opacity: 0.25` and `depthWrite: false`.
+- Tell friend and enemy apart by brightness and shape as well as by hue.
+- `NeutralToneMapping` keeps the colours you chose. `ACESFilmicToneMapping` looks more like film and washes bright colours out.
+- Lamps that move cost the most: three on a computer, one on a phone. Keep them in the scene with intensity 0 instead of adding
+  and removing them, because a new light makes every shader compile again.
+
+## Physics with Rapier
+
+```ts
+import RAPIER from '@dimforge/rapier3d-compat';
+await RAPIER.init();
+const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+world.timestep = 1 / 60;   // the same step as the rules
+world.createCollider(RAPIER.ColliderDesc.cuboid(5, 0.1, 5));
+const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0, 4, 0));
+world.createCollider(RAPIER.ColliderDesc.ball(0.5).setRestitution(0.4), body);
+world.step();
+```
+
+Rapier runs in plain Node too, so physics can live in the rules and the bot can still play. Two runs of the same
+scene gave identical positions. Call `world.step()` once per rule step. For a walking character use
+`createCharacterController`, not a dynamic body.
+
+These traps give no error. The first three were measured with 0.21.0.
+
+- **A sensor stays silent.** It needs `.setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS)` and a queue:
+  `const queue = new RAPIER.EventQueue(true)`, then `world.step(queue)`, then
+  `queue.drainCollisionEvents((a, b, started) => { … })`.
+- **A moving platform or a player on rails never touches a fixed sensor.** Add
+  `.setActiveCollisionTypes(RAPIER.ActiveCollisionTypes.ALL)` to the collider.
+- **A fast ball goes through a moving body.** 34 of 40 did. With `.setCcdEnabled(true)` none did. Fixed walls stopped them all
+  without it, so turn it on only for bullets and balls.
+- Move platforms as `kinematicPositionBased` with `setNextKinematicTranslation`, so that they carry what stands on them.
+- Give moving bodies simple shapes. A `trimesh` is for the fixed level only.
+- Copy positions from physics to the scene in one place, once per frame.
+- On restart make a new `World` and call `free()` on the old one.
+
+## Models
+
+Load GLB files with `GLTFLoader`. Before you load one, look at it with `inspect_glb.py` from `playreel:assets`. Check
+its size in metres, its triangles and its base height there: a wrong scale is hard to see inside the game. For people and animals
+read `characters.md` in `playreel:assets`.
+
+A budget that runs on phones: under 100 draw calls, under 200,000 triangles in view, textures of 1024 pixels.
+Read `renderer.info.render` for the real numbers.

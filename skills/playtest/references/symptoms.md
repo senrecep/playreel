@@ -1,0 +1,34 @@
+# From a symptom to its cause
+
+Read this when a picture is wrong and no error appears. The rows marked with * happened while this project was built. The others
+come from other people's reports and from the source of the libraries.
+
+| You see | Look here first |
+|---|---|
+| Black canvas, no error | Log the canvas size, the camera position and `renderer.info.render.calls`. 0 calls: nothing is in view, so check camera, near and far. Many calls: light, material, or an element on top |
+| Black only with bloom, or from one angle | A NaN in a shader. Write `pow(max(x, 0.0001), p)` and never normalise a vector of length zero |
+| A metal model is black * | `scene.environment` is missing |
+| One part of a GLB is black | It carries vertex colours that were meant as a mask. Set `material.vertexColors = false` and `needsUpdate = true` |
+| All instances are white with `WebGPURenderer` * | `instanceColor` was made after the first frame. Make it together with the mesh |
+| "Feedback loop" error from WebGL | A mesh shows the texture that is being drawn. Hide it during that pass |
+| Taps and drags do nothing | An HTML layer lies on top. Give it `pointer-events: none`, and `auto` on its buttons |
+| A key or a touch button stays pressed | `pointercancel`, `lostpointercapture` or `blur` is not handled |
+| Everything is twice as fast after a restart | Two loops or two sets of listeners are running |
+| A character lies on its face with a new clip | The clip was made for another rest pose. Read `characters.md` in `playreel:assets` |
+| Works in development, empty after the build | Absolute paths. Set `base: './'` in Vite and load assets by relative path |
+| The picture shows another game * | An old server still holds the port |
+| A long streak across the picture after a restart * | The trail joined the old place to the new one. Reset it |
+
+## Is there anything in the picture at all?
+
+Scale the picture to 160 by 90, keep the upper four bits of each colour, and measure the share of the most common colour:
+
+```
+ffmpeg -v error -i shot.png -vf scale=160:90:flags=neighbor -frames:v 1 -f rawvideo -pix_fmt rgb24 - | node -e "
+const b = require('fs').readFileSync(0), n = new Map();
+for (let i = 0; i < b.length; i += 3) { const k = (b[i] >> 4) << 8 | (b[i + 1] >> 4) << 4 | b[i + 2] >> 4; n.set(k, (n.get(k) ?? 0) + 1); }
+console.log((Math.max(...n.values()) / (b.length / 3)).toFixed(3));"
+```
+
+An empty page gives 1.000. The plain 3D starter gives about 0.65 and the cinematic one less than 0.1. The number answers only this one
+question, so still open the picture.

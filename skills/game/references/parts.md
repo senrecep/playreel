@@ -1,0 +1,57 @@
+# Parts: a falling body, cloth, a recorder
+
+Three files in `templates/parts/` that work in any three.js game. Copy the one you need into `src/`. They were measured with
+three 0.187.0 and Rapier 0.21.0 in Chromium on macOS. The WebM path of the recorder, Firefox, Safari and phones were not tested.
+
+## `ragdoll.ts`: a person falls
+
+Use it when the rules have decided that somebody falls and no clip fits the hit. A clip is better when it fits.
+
+First run `npm install -E @dimforge/rapier3d-compat@0.21.0`. `@types/three` brings an older Rapier with it, and `ragdoll.ts` does not compile
+with that one.
+
+```ts
+const doll = createRagdoll(world, model);   // the bone names are those of Rocketbox, others go in as the third argument
+doll.start(velocity, spin);                 // the moment of the fall, metres and radians per second
+doll.update(dt);                            // each frame, after mixer.update() and world.step()
+doll.stop();                                // back to the clip
+```
+
+- Begin with strength 0.6 and a fade of 0.8. The muscles hold the pose for a moment and then let go. Strength 0 is for somebody who is
+  already unconscious.
+- Give `start` the speed the person already has. For a trip add a spin of 1.5 to 2 rad/s.
+- Keep the order in each step: `mixer.update`, `world.step`, `doll.update`. The muscles pull towards the pose that the mixer wrote.
+- Copy a Rapier rotation into a `THREE.Quaternion` before you multiply it. Otherwise the result is NaN and the body freezes.
+
+Limits: hands do not reach out to stop the fall, and stairs, slopes and walls were not tried. The motors of ball joints are wrapped
+by hand because Rapier 0.21 does not expose them, so test again when you update Rapier.
+
+## `cloth.ts`: a cape, a flag, a scarf
+
+Use it for cloth that is seen from less than about 10 m. Further away a moving normal map is enough. The options of `createCloth`
+are explained at the top of the file. Call `update(dt)` each frame after the bones have moved.
+
+- Begin with 12 by 16 cells, wind of 1 to 3 m/s and gusts of 0.5.
+- Add the mesh to the scene and not to the person, because its points are in world space.
+- Give the body capsules along the spine, the shoulders, the hips, the arms and the legs, each 2 to 3 cm wider than the body.
+- Keep the pinned points outside every capsule. Otherwise the next row stands up like two ears.
+- Call `reset` after a teleport or a cut.
+
+It takes about 1 ms per frame for 221 points. The cloth does not collide with itself.
+
+## `record.ts`: a clip of the game
+
+Use it for a "save this moment" button or a clip for a store page.
+
+```ts
+const rec = createRecorder(renderer.domElement, sound);   // sound is an audio node, and may be left out
+if (rec.supported) rec.start();                  // hide the button when it is not supported
+const clip = await rec.stop();                   // null when nothing was recorded
+```
+
+- Connect the master gain to the recorder as well as to the speakers. The audio context must already run after a click or a key.
+- It asks for MP4 and takes WebM where MP4 is not possible, so use the file name that comes back.
+- Keep clips under about 30 seconds.
+
+For a trailer with exact frames use the test harness and `playreel:video` instead: a recording of live play drops frames when the
+machine is busy.

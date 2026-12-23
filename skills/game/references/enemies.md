@@ -1,0 +1,59 @@
+# Enemies that fight fair
+
+Read this when enemies see, hide, aim or shoot. Enemies that only chase the player need none of it.
+
+```bash
+R="<this skill>/templates/rules"
+cp "$R"/src/enemies.ts src/ && cp "$R"/tests/enemies.ts tests/ && node tests/enemies.ts
+```
+
+`stepGuards()` decides: patrol, alert, attack, search the last known place, patrol again. Your `sim.ts` moves the guards and does the damage.
+`clear(from, to)` is yours too. It says whether a wall stands between the two. In 3D send one ray to the head and one to the chest.
+
+```ts
+stepGuards(s.guards, s.player, clear, (e) => {
+  this.events.push(e);
+  if (e.type !== 'shot' || e.miss) return;
+  const g = s.guards.find((o) => o.id === e.id)!;
+  s.player.hp -= damageAt(RIFLE, Math.hypot(g.x - s.player.x, g.y - s.player.y));
+});
+```
+
+## Behaviour
+
+The numbers are in `GUARD`, at the top of the file. They are starting values, and a person must judge the feel.
+
+- Two distances: a guard sees at 10 m and gives up at 14 m. It also stays at least 0.4 s in each state. Measured with a player who steps in and
+  out at the border for 20 s: 2 to 4 changes of state. With one distance it was 37.
+- Look about 7 times a second, and start each guard at another seeded moment. Test distance first, then the cone, then the ray.
+- Seeing fills `aware` from 0 to 1, and the guard attacks when it is full. Show it: the head turns, a sign fills, a sound plays.
+- Handle death and stun in one place, before all states.
+
+## Fair
+
+- From sight to the first shot: 0.65 to 0.73 s in 100 seeded games. That is 0.4 s to be sure, 0.25 s to aim, and up to 0.15 s until the next look.
+- The first two shots of each attack miss on purpose (`miss`). Draw them close to the player, so that they warn.
+- Two guards attack at the same time. The others move or take cover.
+- Play a sound and a pose at the `aim` event. An attack without a sign before it feels like a bug.
+
+## Weapons
+
+- Time to kill = (ceil(health / damage) - 1) / shots per second. The first shot costs no time. `tests/enemies.ts` prints the table.
+- Look for the steps of `ceil` before you "add 10 percent". At 100 health, 33 to 34 damage saves a shot, and 34 to 49 changes nothing.
+- Starting values: 0.2 to 0.5 s in a hard realistic game, 0.8 s and more in an arena. Head shots x2 to x4.
+- `damageAt()` lowers the damage with distance: full up to 20 to 30 m, and 50 to 70 percent from 50 to 60 m on (starting values).
+- Use `fire()` for the player's gun too. The usual `cooldown = 1 / rate` rounds to whole steps. Over 10 s, 11 shots per second gave 100 shots.
+  With `fire()` it was 111, first shot included.
+- Spread in a circle needs the root, or half of all shots land in the inner quarter of the area:
+
+```ts
+const r = spread * Math.sqrt(random()), angle = 2 * Math.PI * random();
+```
+
+- Third person: cast from the camera to find the aim point, then from the muzzle to that point. Otherwise shots pass through the wall beside
+  the player. This one is not in the template and was not run.
+
+## Check
+
+`tests/enemies.ts` fails when a guard flickers, shoots too early, sees behind its back, or when more than two attack. It also counts the shots in
+10 s. Run it after each change in `GUARD`, and then let the bot play whole fights.

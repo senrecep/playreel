@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>My game</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; height: 100%; background: #10131c; overflow: hidden; touch-action: none; }
+      #game { height: 100%; }
+      .paused::after {
+        content: "Paused. Press P or tap to go on"; position: fixed; inset: 0; display: grid; place-items: center;
+        padding: 24px; text-align: center; background: #000a; color: #fff; font: 600 24px system-ui, sans-serif; pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

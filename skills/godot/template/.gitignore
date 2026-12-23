@@ -1,0 +1,7 @@
+.godot/
+shots/
+build/
+reports/
+export_credentials.cfg
+*.keystore
+node_modules/
