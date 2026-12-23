@@ -2,6 +2,7 @@
 
 blender -b --factory-startup --python-exit-code 1 -P shot.py -- crate.glb frames/crate_ --size 1080x1920 --seconds 6
 Writes frames/crate_0001.png and so on. --still 30 writes only frames/crate_still.png, turned by 30 degrees: look at that first.
+It renders on the graphics card if there is one. --cpu keeps it on the processor, for a card that runs out of memory.
 --safe LEFT BOTTOM RIGHT TOP is the part of the picture the object may use, from 0 to 1, with 0 0 at the bottom left.
 """
 import argparse
@@ -15,6 +16,9 @@ import bpy
 from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from card import use_gpu
+
 parser = argparse.ArgumentParser()
 parser.add_argument("glb")
 parser.add_argument("prefix")
@@ -24,6 +28,7 @@ parser.add_argument("--fps", type=int, default=30)
 parser.add_argument("--safe", type=float, nargs=4, default=(0.05, 0.05, 0.95, 0.95))
 parser.add_argument("--samples", type=int, default=32)
 parser.add_argument("--still", type=float)
+parser.add_argument("--cpu", action="store_true")
 args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
 if not (0 <= args.safe[0] < args.safe[2] <= 1 and 0 <= args.safe[1] < args.safe[3] <= 1):
     parser.error("--safe needs LEFT BOTTOM RIGHT TOP between 0 and 1")
@@ -112,7 +117,7 @@ floor.is_shadow_catcher = True
 scene.collection.objects.link(floor)
 
 scene.render.engine = "CYCLES"
-scene.cycles.device = "CPU"
+device = "CPU" if args.cpu else use_gpu()
 scene.cycles.samples = args.samples
 scene.cycles.use_denoising = True
 scene.cycles.max_bounces = 4
@@ -131,13 +136,27 @@ def render(degrees, path):
     return time.time() - began
 
 
+if device != "CPU":
+    # The first render on a card also builds its programs, which can take minutes. Keep that out of the measured time.
+    print(f"Getting {device} ready. The first time this can take five minutes or more.", flush=True)
+    scene.render.resolution_percentage = 5
+    warm = os.path.join(bpy.app.tempdir, "warm.png")
+    try:
+        render(0, warm)
+        empty = not any(bpy.data.images.load(warm).pixels[3::4])
+    except RuntimeError:                                             # the render failed, or it left no picture
+        empty = True
+    if empty:
+        print(f"{device} gave no picture, so the processor renders.", flush=True)
+        device = scene.cycles.device = "CPU"
+    scene.render.resolution_percentage = 100
 count = round(args.seconds * args.fps)
 if args.still is None:
     # Frame count + 1 would equal frame 1 and make the loop stutter, so it is not written.
     for i in range(count):
         seconds = render(360 * i / count, f"{prefix}{i + 1:04d}.png")
         if i == 1:
-            print("SHOT", json.dumps({"frames": count, "minutes_left": round(seconds * (count - 2) / 60, 1)}), flush=True)
+            print("SHOT", json.dumps({"device": device, "frames": count, "minutes_left": round(seconds * (count - 2) / 60, 1)}), flush=True)
 else:
     seconds = render(args.still, f"{prefix}still.png")
-    print("SHOT", json.dumps({"seconds": round(seconds, 1), "minutes_for_full_turn": round(seconds * count / 60, 1)}))
+    print("SHOT", json.dumps({"device": device, "seconds": round(seconds, 1), "minutes_for_full_turn": round(seconds * count / 60, 1)}))

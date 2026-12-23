@@ -1,14 +1,16 @@
 # Blender without its window
 
-Run on 5.3.1, macOS, no graphics card used. The scripts avoid what is new in 5.x, but nobody ran them on 4.5 LTS. Start each one with
+Run on 5.3.1, macOS. The scripts avoid what is new in 5.x, but nobody ran them on 4.5 LTS. Only `shot.py` uses the graphics card. The others need
+seconds, and the first start on a card can take minutes. Start each one with
 `blender -b --factory-startup --python-exit-code 1 -P "<this skill>/scripts/NAME.py" --`, followed by its arguments.
 
 | Script | Arguments | Result |
 |---|---|---|
 | `make_prop.py` | `crate.glb --bake 512` | Template for a prop. Copy it together with `bake.py` and change `build()` |
-| `inspect_glb.py` | `crate.glb shots/crate --size 768` | Numbers, warnings and five pictures of the exported file |
+| `inspect_glb.py` | `crate.glb shots/crate --size 768` | Numbers, warnings and five pictures of the exported file. `--ref` measures it against a picture |
 | `shot.py` | `crate.glb frames/crate_ --size 1080x1920 --seconds 6` | One clean turn as transparent PNG frames |
 | `fall.py` | `fall.glb` | Template for things that fall, as a GLB with the clip `Fall` |
+| `card.py` | | `use_gpu()` for your own scripts that render for long. Copy it next to your script |
 
 ## Scripts that keep working
 
@@ -48,10 +50,36 @@ the material. Use `--size 768` for a door on a house or a similar small detail. 
 - **Follow no bone:** these points stay behind when the character moves.
 - Above 300,000 triangles these checks are skipped, and the warning says so.
 
+## Build from a picture
+
+Code is good at what can be measured: furniture, weapons, buildings, machines. For faces, animals and cloth take a pack or a generator.
+
+1. Get one flat picture for each side: front, side, and top when it matters. A photo taken at an angle shows the idea but cannot be measured.
+2. Ask for one real size, such as the height. The rest follows from the picture.
+3. Write the parts down before you model: name, size and place in centimetres, how many, mirrored or not, material. Get a yes for the list.
+4. Build one part at a time, the largest first, and inspect after each. A wrong size is cheap to change now.
+5. Measure the exported file against the pictures. This looks for the difference that the eye forgives:
+
+`… inspect_glb.py" -- chair.glb shots/chair --ref front=front.png side=side.png`
+
+The `GLB` line then holds an `overlap` for each view, where 1.0 is the same outline, and the heights that differ most, in centimetres. Below 0.9
+it warns. `shots/chair_ref_front.png` shows both: grey is right, red is only in the model, blue only in the picture. Open it before you
+trust the number.
+
+- The picture needs a margin around the object, and a background that is transparent or one plain colour that the object does not have. Parts
+  in that colour are missed and turn red.
+- In the side picture the front looks to the left. In the top picture the front is at the bottom.
+- Both outlines are brought to the same height, so the total height is not compared. Check it in `size_m`.
+- It sees outlines only. Compare colour and depth by eye, with the picture and the render next to each other.
+
+Stop after three rounds and show the person where it stands. Section 4 of `playreel:playtest` says how a fresh pair of eyes helps.
+
 ## A turn for a video
 
-Run `shot.py` with `--still 30` first. It writes one picture, turned by 30 degrees, and prints the minutes for the full turn. A 1080p frame
-took about 20 seconds on a busy 12-core laptop, so 6 seconds of video would take about an hour. Draft with `--size 480x270 --samples 16`.
+Run `shot.py` with `--still 30` first. It writes one picture, turned by 30 degrees, and prints the minutes for the full turn. It uses the
+graphics card if there is one, and the `SHOT` line names it. On a busy M3 Pro a 1080p frame took 11 seconds on the card and 23 on the processor, so 6 seconds
+of video take about 32 or 70 minutes. The first start on a card can take minutes longer. `--cpu` helps when the card runs out of memory. A card
+that gives no picture is skipped. Only Apple's Metal was tried. Draft with `--size 480x270 --samples 16`.
 `--safe LEFT BOTTOM RIGHT TOP` keeps room for text: `0.06 0.08 0.64 0.92` leaves the right third free, and `0.11 0.35 0.82 0.85` suits a
 phone video. Clips in the GLB stand still. The frames are transparent and carry a soft shadow, so put a colour behind them:
 
@@ -67,8 +95,10 @@ about 30 things, because each one is a draw call. The floor is not in the GLB.
 
 ## Other ways
 
-`mcp-for-blender` controls an open Blender and runs any Python it is sent. Use it when the person wants to watch and work along, on a saved copy
-of the file. `sculta` (npm `sculta-3d`) describes hard parts, prints and simple shapes in code. Both were read about, not run.
+Two MCP servers control an open Blender, for a person who wants to watch and work along: the official one from Blender Lab and `mcp-for-blender`. Both
+run any Python they are sent, without protection for the files on the machine, so work on a saved copy. Both use port 9876, so run only one.
+`tool-list.md` in `playreel:playreel` has the addresses. `sculta` (npm `sculta-3d`) describes hard parts, prints and simple shapes in code. All three
+were read about, not run.
 `blender-skills` by EL4CTEO (MIT, Blender 5.2 or newer) covers hair, clothes, terrain, modular kits and weather.
 Ask the person first. Read by us, not run:
 `npx @el4cteo/blender-skills@2.1.2 --project . --agent claude --skills blender-core,blender-environment-kits`

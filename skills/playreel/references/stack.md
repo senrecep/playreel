@@ -14,7 +14,7 @@ Everything in the Default column works on a laptop without a graphics card and w
 | Video and motion graphics | HyperFrames 0.10.63 with GSAP 3.15.1 | Run | Remotion, if the project already uses React |
 | Maths and algorithm explainers | Manim Community 0.22.1 | Run | |
 | Cutting and converting footage | ffmpeg 6.1 or newer | Run | faster-whisper for captions |
-| 3D models and renders | Blender 4.5 LTS or newer, headless, Cycles on the CPU | Run (5.3.1) | build123d for exact mechanical parts |
+| 3D models and renders | Blender 4.5 LTS or newer, headless, Cycles on the graphics card or the processor | Run (5.3.1, card: only Metal) | build123d for exact mechanical parts |
 | Checking and shrinking GLB files | `@gltf-transform/cli` 4.5.1 | `inspect` run | gltfpack |
 | Ready-made assets | `find.mjs` in `playreel:assets`: a catalog of checked packs (people, animals, weapons, rooms, sounds), then Poly Haven, ambientCG and GitHub | Run, except downloads from ambientCG | Sites that need a person, listed in `sources.md` |
 | People and animals | Rocketbox (MIT), Quaternius, KayKit, Mesh2Motion (CC0), joined by `character.py` | Run | VRoid for anime figures |
@@ -29,9 +29,9 @@ Everything in the Default column works on a laptop without a graphics card and w
 ## Why these and not the famous ones
 
 - **MCP servers for engines and Blender.** Godot, Blender and ffmpeg all work from the command line and with
-  text files. That needs no server, works in CI, and leaves files you can review. Add `mcp-for-blender` only
-  when the person has Blender open and wants to work in the same scene. Start it with
-  `DISABLE_TELEMETRY=true` and `BLENDER_MCP_SAFE_MODE=1`.
+  text files. That needs no server, works in CI, and leaves files you can review. Add one for Blender only
+  when the person has it open and wants to work in the same scene. `tool-list.md` compares the official one
+  and `mcp-for-blender`. Start the second with `DISABLE_TELEMETRY=true` and `BLENDER_MCP_SAFE_MODE=1`.
 - **`@coding-solo/godot-mcp`** lets a crafted project path run commands in versions before 0.1.1
   (GHSA-8jx2-rhfh-q928). The template does not need it. If a project uses it, check the version.
 - **[awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills)** (Apache-2.0, 82 skills) goes

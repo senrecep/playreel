@@ -61,6 +61,7 @@ node "<this skill>/../playtest/scripts/sheet.mjs" shots -o shots/crate-sheet.png
 Open the sheet. `inspect_glb.py` loads the exported file into an empty scene, so you see what the game will get. Read its `GLB` line for
 triangles, size in metres and warnings.
 
+- To copy a picture, add `--ref front=front.png side=side.png`. It measures the outline and names the heights that differ. See `references/blender.md`.
 - `--bake 512` keeps grain and rust in the file, and `inspect_glb.py --size 768` gives a closer look.
 - `scripts/shrink_glb.py -- in.glb out.glb 512` writes the same model with smaller pictures.
 - `scripts/shot.py` renders a turn of the object for a video. `scripts/fall.py` lets things fall and saves it as a clip.

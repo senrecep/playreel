@@ -78,6 +78,9 @@ To find out why it is slow, use `chrome-devtools-mcp`. The line to start it is i
 After you have worked on a game for a while you see what you meant, not what is there. Give the pictures and the brief to a fresh subagent,
 without your explanation, and ask for the five worst problems. Fix them and repeat once. Two rounds are enough.
 
+The same helps with a model or a film. Put the reference and the render next to each other in one picture, and ask for at most five differences, the
+worst first, each with a fix in numbers: "the backrest is 6 cm too low", not "the proportions are off". For a film give the contact sheet too.
+
 ## 5. Report
 
 For each problem: what happens, how to repeat it (seed, keys, time), the picture that shows it, and how bad it is. Then list what you did not test:

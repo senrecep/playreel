@@ -17,6 +17,15 @@ Nothing on this page was run while it was written. Use it when CC0 packs and cod
 5. A generated model needs the same inspection as any other. Expect too many triangles, no clean base and baked-in shadows.
 6. Record it with `--licence ai:<tool>` and the address of the terms.
 
+**A character from a picture.** Generators guess every side they do not see.
+
+1. Draw the front first and get a yes. Then make side and back from that picture, each as its own file, at the same height.
+2. Arms away from the body in an A-pose, legs apart, hands empty, mouth closed, nothing that hangs loose. Make weapon, cape and bag as models of their own.
+3. Flat light and a plain background, without a shadow on the ground.
+4. Clean the model before it gets a skeleton: one connected body, no loose pieces inside, feet on the ground, real height in metres, fewer
+   triangles. `inspect_glb.py` names most of these faults, and `--ref front=front.png` shows what the generator changed.
+5. Then the skeleton. `characters.md` says which ones fit the free clips, `tool-list.md` names tools that make one.
+
 Do not ask for the style of a living artist, a brand or a character that belongs to someone else.
 
 ## Images on the person's own machine

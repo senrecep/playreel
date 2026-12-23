@@ -106,6 +106,21 @@ const tests = {
     const wav = (letter) => readFileSync(join(work, readdirSync(work).find((f) => f.startsWith(letter) && f.endsWith('.wav'))));
     assert.ok(wav('x').equals(wav('y')));
   },
+  'inspect_glb measures a model against a picture (only where Blender is installed)'() {
+    if (spawnSync('blender', ['--version']).error) return;
+    const blender = (path, ...args) => run('blender', ['-b', '--factory-startup', '--python-exit-code', '1', '-P', script(path), '--', ...args]);
+    const inspect = (...args) => blender('assets/scripts/inspect_glb.py', 'crate.glb', 'crate', '--size', '256', ...args);
+    const report = (r) => JSON.parse(r.out.match(/^GLB (.*)$/m)[1]);
+    assert.equal(blender('assets/scripts/make_prop.py', 'crate.glb').status, 0);
+    assert.equal(report(inspect()).reference, undefined);
+    copyFileSync(join(work, 'crate_1front.png'), join(work, 'right.png'));
+    copyFileSync(join(work, 'crate_5corner.png'), join(work, 'wrong.png'));
+    const { reference, warnings } = report(inspect('--ref', 'front=right.png', 'side=wrong.png'));
+    assert.ok(reference.front.overlap > 0.97, `front ${reference.front.overlap}`);
+    assert.ok(reference.side.overlap < 0.9 && warnings.some((w) => w.includes('side view covers only')), `side ${reference.side.overlap}`);
+    const broken = inspect('--ref', 'front=package.json');
+    assert.ok(broken.status === 1 && broken.err.includes('not a picture'), broken.err);
+  },
   'plugin files and links between skills are intact'() {
     for (const f of ['plugin.json', 'marketplace.json']) JSON.parse(readFileSync(join(root, '.claude-plugin', f), 'utf8'));
     for (const name of readdirSync(join(root, 'skills')).filter((n) => !n.startsWith('.'))) {
