@@ -76,5 +76,18 @@ Load GLB files with `GLTFLoader`. Before you load one, look at it with `inspect_
 its size in metres, its triangles and its base height there: a wrong scale is hard to see inside the game. For people and animals
 read `characters.md` in `playreel:assets`.
 
+The build is one HTML file, so models, skies and sounds go into it as text. Take them as `?url&inline` and decode them yourself:
+
+```ts
+const files = import.meta.glob<string>('./art/*.{glb,hdr,mp3}', { eager: true, query: '?url&inline', import: 'default' });
+const bytes = (path: string) => Uint8Array.from(atob(files[path].slice(files[path].indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer;
+const rifle = await new GLTFLoader().parseAsync(bytes('./art/rifle.glb'), '');
+const sky = new HDRLoader().parse(bytes('./art/sky.hdr')); // data, width, height and type for a DataTexture
+const shot = await audio.decodeAudioData(bytes('./art/shot.mp3'));
+```
+
+Do not `fetch` such an address, because the rules of some frames forbid it. `?inline` without `url` gives an error for a GLB.
+Text is a third bigger than the file, so shrink the pictures inside a model with `shrink_glb.py` from `playreel:assets` first.
+
 A budget that runs on phones: under 100 draw calls, under 200,000 triangles in view, textures of 1024 pixels.
 Read `renderer.info.render` for the real numbers.

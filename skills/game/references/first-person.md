@@ -1,8 +1,25 @@
 # First person: a shooting range, a shooter, a walk
 
 Read this when the player sees through the eyes of the character. The range is the smallest complete case: one gun, targets, a
-score. A shooter adds enemies that move (rules in `enemies.md`), and a walk drops the gun. The hands and the gun come from
-`templates/first-person/viewmodel.ts`, or from `first-person/viewmodel.gd` in `playreel:godot`. Both were run and looked at.
+score. A shooter adds enemies that move (rules in `enemies.md`), and a walk drops the gun. A range with a rifle, a pistol, paper and
+steel targets and an instructor was built with this page and played by a script.
+
+For a browser game do the 3D setup of `SKILL.md` first. Then copy three files that were run and looked at:
+
+```
+cp "<this skill>/templates/first-person/"*.ts src/
+```
+
+| File | Holds |
+|---|---|
+| `input.ts` | Mouse look with a lock, drag where a frame refuses the lock, keys. Replaces the old `src/input.ts` |
+| `viewmodel.ts` | The gun leads and both hands follow. Aim, recoil, reload and walk need no clips |
+| `hold.ts` | Closes the fingers around a gun with code, for arms that have no clip |
+
+In Godot the same viewmodel is `first-person/viewmodel.gd` in `playreel:godot`.
+
+Get the art in one approval: `realistic-guns`, `gun-sounds`, `mesh2motion-clips` (only `rifle-idle` and `rifle-fire`) and one soldier of
+`rocketbox` (`Military_Male_01`). `find.mjs` prints the sizes. The first two steps below need none of it.
 
 ## Order of work
 
@@ -19,7 +36,8 @@ The aim belongs to the rules, because the bot and the tests need it. The input h
 radians, never a mouse position.
 
 ```ts
-export interface Input { turn: [yaw: number, pitch: number]; move: [side: number, ahead: number]; fire: boolean; aim: boolean; reload: boolean; start: boolean }
+import type { Input } from './input.ts'; // turn, move, fire, aim, reload, pick, start
+export type { Input };
 type P = [x: number, y: number, z: number];
 
 /** Where the camera looks. The view sets camera.rotation.set(pitch, yaw, 0, 'YXZ') and gets the same direction. */
@@ -49,27 +67,24 @@ export const points = (off: number, r: number) => Math.max(1, 10 - Math.floor((o
 
 ## Look and controls
 
+`input.ts` does all of this. Give it the canvas and the pause of the harness:
+
 ```ts
-const look: [number, number] = [0, 0], SENSE = 0.0022;   // radians for each count of the mouse. Give the player a setting.
-canvas.addEventListener('click', async () => {
-  try { await canvas.requestPointerLock({ unadjustedMovement: true }); }   // without the acceleration of the system
-  catch { try { await canvas.requestPointerLock(); } catch { /* not allowed here: dragging still works */ } }
-});
-addEventListener('pointermove', (e) => {
-  if (document.pointerLockElement !== canvas && !e.buttons) return;
-  look[0] -= e.movementX * SENSE; look[1] -= e.movementY * SENSE;
-});
-// The input of one step takes what has come together and leaves zero:
-// const turn: [number, number] = [look[0], look[1]]; look[0] = look[1] = 0;
+let harness: ReturnType<typeof createHarness>;
+const read = createInput(renderer.domElement, () => harness?.pause(true));
+harness = createHarness(sim, read, auditHud);
 ```
 
 - An iframe without `allow="pointer-lock"` refuses the lock, and claude.ai artifacts and many portals are such iframes. So the game
-  must also be playable by dragging and with keys. Say on the screen which one is active.
-- Escape always ends the lock. Pause on `pointerlockchange`, and ask for a click to go on. A new request in the first second after
-  Escape fails in Chrome.
+  must also be playable by dragging and with keys. Say on the screen which one is active: `controls.locked` tells it.
+- While the player drags, a press that moved less than 4 pixels is a shot. Space fires too.
+- The click that starts, goes on after a pause or takes the lock must not fire. In the rules, let the click that starts the round only start it.
+- A press can be shorter than one step. Keep it until a step has read it, or fast clicks get lost.
+- Escape always ends the lock, so it only pauses and never goes on. The end of the lock pauses too. Ask for a click or P to go on.
+  A new request for the lock in the first second after Escape fails in Chrome.
 - Aim down the sights on the right button *and* on a key, lower `SENSE` by the same factor as the field of view, and offer "hold" and "press once".
 - Limit `pitch` to 85 degrees. Clear all keys on `blur`.
-- Phone: the left half of the screen moves, the right half looks, and fire, aim and reload are buttons of at least 48 pixels.
+- Phone: `input.ts` has no touch buttons yet. The left half of the screen moves, the right half looks, and fire, aim and reload are buttons of at least 48 pixels.
 - In Godot set `Input.mouse_mode = Input.MOUSE_MODE_CAPTURED` and add up `event.screen_relative` of `InputEventMouseMotion`.
 
 ## The gun
@@ -78,8 +93,9 @@ addEventListener('pointermove', (e) => {
 bolt and slide. `quaternius-ultimate-guns` fits a low-poly game. Look at each with `inspect_glb.py`: length in metres (a rifle 0.8 to
 1.0, a pistol about 0.2), the barrel along -Z, and which parts are separate nodes.
 
-The viewmodel needs four points in the space of the gun: both palms, and the top of both sights. This prints the highest point for
-every 2 cm along the barrel. The two peaks at the ends are the sights.
+The viewmodel needs four points in the space of the gun: both palms, and the top of both sights. Look for nodes with a name like
+`sight_rear` and `sight_front` first. If the gun has none, this prints the highest point for every 2 cm along the barrel. The two
+peaks at the ends are the sights.
 
 ```python
 # blender -b --factory-startup --python-exit-code 1 -P tops.py -- rifle.glb
@@ -113,16 +129,46 @@ scene.add(camera);                                       // the arms are childre
 const view = createViewmodel(camera, armsGLTF, 'Rifle_Fire', {
   gun: rifle.scene, magazine: rifle.scene.getObjectByName('magazine')!, magazineAt: [0, -0.1, -0.14],
   grip: [0, -0.045, -0.01], fore: [0, 0.015, -0.35], rear: [0, 0.0772, -0.22], front: [0, 0.0744, -0.56],
-  hip: [0.11, -0.17, -0.3],
+  hip: [0.11, -0.17, -0.3], eye: 0.4,
 });
 // each frame: view.update(dt, { aiming, walk, reload, turned }); each shot: view.kick();
 ```
 
-These numbers belong to `models/rifle.glb` of `realistic-guns`. In Godot the same numbers are the defaults of the exported fields.
+These numbers belong to `models/rifle.glb` of `realistic-guns` and to the clip. In Godot they are the defaults of the exported fields.
+
+### Without a clip, and a second gun
+
+`hold(arms, right, left)` returns a copy of the arms with a clip called `Hold`. The directions are in the space of the gun, and the
+bends are in degrees. Each gun gets its own arms in its own group. Show one group at a time, and lower it while the player changes the gun.
+
+```ts
+const right = { fingers: [-0.1, 0.05, -1], palm: [-1, 0, 0.12], thumb: [35, 20] } satisfies Partial<Grip>;
+const rifleArms = hold(armsGLTF, { ...right, curl: [[25, 45, 20], [62, 75, 40], [66, 78, 40], [70, 80, 40]] },
+  { fingers: [0.62, 0.12, -0.78], palm: [0.1, 1, 0.05], curl: [[42, 50, 25], [46, 52, 28], [50, 54, 28], [54, 54, 28]], thumb: [30, 0] });
+const pistolArms = hold(armsGLTF, { ...right, curl: [[20, 50, 25], [62, 75, 40], [66, 78, 40], [70, 80, 40]] },
+  { fingers: [0.5, 0.05, -0.85], palm: [0.85, 0, 0.5], curl: [[50, 60, 30], [55, 62, 30], [58, 64, 30], [60, 64, 30]], thumb: [25, 20] });
+const holder = new THREE.Group();
+camera.add(holder);
+const view = createViewmodel(holder, rifleArms, 'Hold', { /* the row of the rifle */ });
+rifleArms.scene.position.z -= 0.1; // the shoulders lean into the gun
+```
+
+| With `hold` | `rifle.glb` | `pistol_ph.glb` |
+|---|---|---|
+| `magazineAt` | 0, -0.1, -0.14 | -0.02, -0.06, 0.02 |
+| `grip` | 0.022, -0.045, 0 | 0.022, -0.012, 0.012 |
+| `fore` | -0.012, -0.012, -0.27 | -0.03, -0.025, -0.012 |
+| `rear` | 0, 0.0792, -0.22 | 0, 0.0785, -0.03 |
+| `front` | 0, 0.0744, -0.56 | 0, 0.0752, -0.198 |
+| `hip` | 0.1, -0.17, -0.22 | 0.09, -0.16, -0.38 |
+
+- A hand that floats beside the gun means that the point is further away than the arm is long. Move `fore` back or the shoulders ahead.
+- `eye` is the distance from the eye to the rear sight. 0.4 m works for both guns. With less, a rifle covers half of the picture.
 
 - The camera needs `near` 0.02, or it cuts the hands. Then keep `far` as small as the place allows.
 - Pull the gun back and lower it when a wall is nearer than 0.9 m. That is less work than a second camera, and shadows stay right.
-- Aim changes three things together: the gun moves to the middle, the field of view goes from 60 to 45, the crosshair goes away.
+- Aim changes three things together. The gun moves to the middle, the crosshair goes away, and the field of view goes from 60 to 45
+  for a pistol or to 30 to 35 for a rifle.
 - The flash is a small additive picture at the end of the barrel for two frames, with another rotation for each shot, and a light for the same time.
 
 ## The sound of a shot

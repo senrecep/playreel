@@ -72,8 +72,8 @@ read about.
 - The cinematic template gives you low sun, haze, long shadows and motion blur without a single downloaded file. A picture close
   to a photograph also needs a rigged character, scanned textures and baked light. That is a project of its own.
 - Claude cannot hear sound and cannot tell whether a game is fun. You have to judge both.
-- The templates and scripts were tested on macOS with Apple Silicon. A workflow for Linux and Windows is in
-  `.github/workflows/check.yml`, but it has not run yet. Pages that describe something untested say so.
+- The templates and scripts were tested by hand on macOS with Apple Silicon. `.github/workflows/check.yml` runs them again after each
+  push. The scripts and the 2D game template passed there on Linux and Windows. Pages that describe something untested say so.
 - Unity and Unreal have one page that says where to start. Nothing there was tested.
 
 ## Work on it

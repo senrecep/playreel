@@ -26,6 +26,7 @@ cp "<this skill>/templates/three/main.ts" "<this skill>/templates/parts/effects.
 
 Add `@dimforge/rapier3d-compat@0.21.0` only when bodies fall, roll or push each other freely. If the game should look like a film,
 run both commands above first, then follow `references/cinematic.md`. Its `main.ts` replaces the plain 3D view.
+For a game through the eyes of the player read `references/first-person.md`. It says when to copy the files of `templates/first-person`.
 
 | File | Holds |
 |---|---|

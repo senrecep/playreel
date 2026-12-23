@@ -3,6 +3,7 @@
 ## Files
 
 - Effects: mono, WAV when they are short. Music: stereo, OGG or M4A at 128 to 192 kbit/s.
+  For a claude.ai artifact use MP3 or WAV, as `ship.md` in `playreel:game` says.
 - Browsers start sound only after a tap or a key press.
 - Mix: voice loudest, effects next, music about 12 dB below the voice. Give the player separate volume settings.
 

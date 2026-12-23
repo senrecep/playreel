@@ -62,6 +62,7 @@ Open the sheet. `inspect_glb.py` loads the exported file into an empty scene, so
 triangles, size in metres and warnings.
 
 - `--bake 512` keeps grain and rust in the file, and `inspect_glb.py --size 768` gives a closer look.
+- `scripts/shrink_glb.py -- in.glb out.glb 512` writes the same model with smaller pictures.
 - `scripts/shot.py` renders a turn of the object for a video. `scripts/fall.py` lets things fall and saves it as a clip.
 - Without `--python-exit-code 1` Blender exits 0 after a Python error.
 - Give the script flags after `--`. Read `references/blender.md` before you model anything more complex than boxes.

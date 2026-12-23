@@ -14,6 +14,8 @@ class_name Viewmodel extends Node3D
 ## The top of the rear and of the front sight, in the space of the gun. When the player aims, both are on the middle of the picture.
 @export var rear := Vector3(0, 0.077, -0.22)
 @export var front := Vector3(0, 0.074, -0.56)
+## Metres from the eye to the rear sight when the player aims.
+@export var eye := 0.4
 ## Where the gun is when the player does not aim, in the space of the camera.
 @export var hip := Vector3(0.11, -0.17, -0.3)
 ## For the reload: the part that comes out, and where the hand takes it.
@@ -91,7 +93,7 @@ func update(delta: float, aiming := 0.0, walk := 0.0, reload := 0.0, turned := V
 	var bob := minf(1.0, walk / 4.0) * loose
 	var tilt := sin(PI * smoothstep(0.0, 1.0, reload))
 	var sights := -(_level * rear)
-	sights.z = -0.2
+	sights.z = -eye - rear.z
 	gun.position = hip.lerp(sights, _aim) + Vector3(
 		sin(_walked * 2.2) * 0.012 * bob - tilt * 0.05, tilt * 0.08 - absf(cos(_walked * 2.2)) * 0.012 * bob, _back * lerpf(1.0, 0.6, _aim))
 	var moved := Basis.from_euler(Vector3(_back * lerpf(0.9, 0.12, _aim) + tilt * 0.35 + _turned.y * loose, _turned.x * loose, -tilt * 0.6))

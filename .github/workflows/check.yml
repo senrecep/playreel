@@ -74,6 +74,7 @@ jobs:
         run: |
           cp -R skills/game/templates/web game
           cp skills/game/templates/${{ matrix.view }}/*.ts skills/game/templates/parts/{effects,hud}.ts game/src/
+          cp -R skills/game/templates/first-person game/src/ # only the types are checked
       - run: npm install && npm rm phaser && npm install -E three@0.187.0 && npm install -D -E @types/three@0.187.0
       - run: npx playwright install --with-deps chromium
       - run: npm run typecheck

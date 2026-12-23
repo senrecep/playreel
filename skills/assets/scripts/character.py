@@ -598,7 +598,9 @@ if {n for n, _ in items(args.tint)} - tinted:
 faces = {o.name: len(o.data.shape_keys.key_blocks) - 1 for o in meshes if o.data.shape_keys}
 if sum(faces.values()) > 60:
     warnings.append(f"{sum(faces.values())} face shapes make the file big: name the ones you need with --morphs")
-blank = sorted({i.name for i in bpy.data.images if i.users and not i.size[0] and "specular" not in i.name.lower()})
+# Only the pictures of this model: a clip file can bring materials of its own, and they are not exported.
+used = {n.image for o in meshes for m in o.data.materials if m and m.node_tree for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image}
+blank = sorted(i.name for i in used if not i.size[0] and "specular" not in i.name.lower())
 if blank:
     warnings.append(f"textures not found next to the model: {blank}")
 
@@ -667,7 +669,8 @@ if args.sheet:
     grey.use_nodes = True
     grey.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = grey.diffuse_color
     floor.materials.append(grey)
-    scene.camera, cam.data.type, cam.data.ortho_scale = cam, "ORTHO", big * 1.45
+    wide = max(big, float(length[0]) * H / W) if base else big  # arms alone reach further to the sides than up
+    scene.camera, cam.data.type, cam.data.ortho_scale = cam, "ORTHO", wide * 1.45
     offset = Vector((2.2, -4, 1.1)) * big
     cam.location = Vector((0, 0, base + (big * 0.45 if height < 0.75 * big else height * 0.52))) + offset
     cam.rotation_euler = (-offset).to_track_quat("-Z", "Y").to_euler()

@@ -49,7 +49,7 @@ export function reach(upper: THREE.Object3D, lower: THREE.Object3D, end: THREE.O
 }
 
 /** `arms` comes from character.py: `--only "body=left upper arm+right upper arm"` and a clip that holds and aims a gun. */
-export function createViewmodel(camera: THREE.PerspectiveCamera, arms: GLTF, clip: string, setup: GunSetup, bones = BONES) {
+export function createViewmodel(camera: THREE.Object3D, arms: GLTF, clip: string, setup: GunSetup, bones = BONES) {
   const body = arms.scene, find = (name: string, side = '') => {
     const bone = body.getObjectByName(name.replace('*', side));
     if (!bone) throw new Error(`No bone ${name.replace('*', side)}`);
