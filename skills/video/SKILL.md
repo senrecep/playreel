@@ -16,6 +16,7 @@ Write the video as HTML with a timeline, look at still frames, and render once t
 | Footage that exists already | ffmpeg. Read `references/footage.md` |
 | A realistic 3D object | Blender through `playreel:assets`, then place the frames here. `../assets/scripts/shot.py` makes a turntable |
 | People, animals, creatures | `../assets/references/characters.md`, then place the frames here |
+| A scene that looks filmed: a place, a person, weather, a camera | Blender. Read `references/blender-film.md`, and say first how long it renders |
 | A map, or a journey on one | HyperFrames. Read `references/maps.md` |
 
 ## Start
@@ -95,4 +96,5 @@ Give the path, length, size, frame rate and loudness, say which frames you looke
 | Levels, fades, soft chimes and whooshes | `references/sound.md` |
 | Maths and algorithms | `references/manim.md` |
 | Cutting, captions on footage, GIF, conversion | `references/footage.md` |
+| A film scene in Blender: sand, footprints, cloth, haze, camera | `references/blender-film.md` |
 | None of these covers it, or the project uses Remotion | `more-tools.md` in `playreel:playreel` |

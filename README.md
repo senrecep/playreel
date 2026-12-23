@@ -47,7 +47,7 @@ Ask in your own words:
 | `/playreel:playreel` | The right tool for the job, and a check of your machine |
 | `/playreel:game` | A browser game in 2D (Phaser) or 3D (three.js), as one HTML file |
 | `/playreel:godot` | A Godot game for desktop, web or mobile |
-| `/playreel:video` | An MP4, WebM or GIF made with HyperFrames, Manim or ffmpeg |
+| `/playreel:video` | An MP4, WebM or GIF made with HyperFrames, Manim, Blender or ffmpeg |
 | `/playreel:assets` | People, animals, weapons, textures, fonts and sounds that Claude finds and checks, models from Blender, and a licence ledger |
 | `/playreel:playtest` | A game played by script, and contact sheets to look at |
 
@@ -86,7 +86,7 @@ claude plugin validate .
 ```
 
 The first command tests the helper scripts and the links between the skills. It needs ffmpeg, npm with
-a network connection, and a git clone. In a ZIP download the size check fails.
+a network connection, and a git clone. In a ZIP download the size check fails. Where Blender is installed, it tests the model check too.
 
 ## Licence
 

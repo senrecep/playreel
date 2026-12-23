@@ -56,7 +56,7 @@ Choose the look by what you can fill it with. A plain look carried through is be
 | Flat shapes and type | Any subject. Nothing to download |
 | Archive: old pictures, maps, paper | History, science, biography. Pictures from museums and Wikimedia Commons |
 | Low poly 3D | Games with people and places. Ready-made characters share one style |
-| Film-like 3D | One place, few people, strong light. Read `cinematic.md` in `playreel:game` |
+| Film-like 3D | One place, few people, strong light. A game: `cinematic.md` in `playreel:game`. A video: `blender-film.md` in `playreel:video` |
 | Pixel art | Small 2D games. Ready-made sheets with animation |
 
 ## 5. The cast and the parts
