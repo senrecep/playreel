@@ -162,7 +162,7 @@ if the free plan counts them the same way; the table assumes it. Stored position
   `durable_objects`, `ratelimits`, `vars` and an empty `routes`: they are not inherited. Then add `--env preview` to every command.
 - `wrangler d1` works on the local database unless you write `--remote`.
 - An object has one alarm, a second `setAlarm` replaces the first, and an alarm can run twice. Write it so that twice does no harm.
-- Rooms are stored until you delete them. The template deletes a room that was empty for a day.
+- Rooms are stored until you delete them. The template deletes a room a day after the last player left.
 - The free plan holds 5 GB in Durable Objects, and D1 refuses to write when it is full. Delete guests who have not come back for a year.
 
 **People**

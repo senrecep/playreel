@@ -38,7 +38,7 @@ export class Room extends DurableObject<Env> {
     ws.serializeAttachment({ ...row, player, left: RULES.reach, at: now, stored: now, second: now, count: 0 } satisfies Seat);
     ws.send(JSON.stringify({ t: 'welcome', ...row, others: this.#seats().filter(([o]) => o !== ws).map(([, s]) => [s.seat, s.x, s.y]) }));
     this.#moved(row);
-    await this.#cleanLater();
+    await this.#cleanLater();   // a safety net: the day without players begins in #leave
   }
 
   webSocketMessage(ws: WebSocket, text: string | ArrayBuffer) {
@@ -86,6 +86,7 @@ export class Room extends DurableObject<Env> {
       ws.serializeAttachment(null);
       this.#moves.delete(me.seat);
       this.#send({ t: 'left', seat: me.seat });
+      if (!this.#seats().length) this.ctx.waitUntil(this.#cleanLater());
     }
     try {
       if (why) ws.send(JSON.stringify({ t: 'end', why }));
