@@ -41,8 +41,10 @@ Ask in your own words:
 - "Make a video about the history of chess."
 - "Make a short film in Blender: a traveller walks over desert dunes in low sun, and the wind moves the cape."
 - "Film this three.js scene as a loop of 8 seconds, and prove that the end meets the start."
+- "Make a photo-like walk through a desert. I reject it if the feet slide or the stones float."
 - "Make a military shooting range in first person."
 - "Make a game where developers fight AI agents."
+- "Put my game online without a server of my own, and let two friends play in one room."
 - "I need a dwarf with an axe who can walk, swing and fall over." It works the same way for people, animals and robots.
 - "Model a wooden crate for my game and export it as GLB."
 - "Model this chair from my front and side pictures, and measure how close it is."
@@ -50,11 +52,11 @@ Ask in your own words:
 | Skill | What you get |
 |---|---|
 | `/playreel:playreel` | The right tool for the job, and a check of your machine |
-| `/playreel:game` | A browser game in 2D (Phaser) or 3D (three.js), as one HTML file |
+| `/playreel:game` | A browser game in 2D (Phaser) or 3D (three.js), as one HTML file, or as separate files with an update notice. Menu, settings, saved round and loading screen are there from the first version |
 | `/playreel:godot` | A Godot game for desktop, web or mobile |
 | `/playreel:video` | An MP4, WebM or GIF made with HyperFrames, Manim, Blender or ffmpeg |
-| `/playreel:assets` | People, animals, weapons, textures, fonts and sounds that Claude finds and checks, models from Blender, and a licence ledger |
-| `/playreel:playtest` | A game played by script, and contact sheets to look at |
+| `/playreel:assets` | People, animals, weapons, textures, fonts and sounds that Claude finds and checks, models from Blender, scans made light, shapes that stop the player, and a licence ledger |
+| `/playreel:playtest` | A game played by script, contact sheets to look at, and numbers for picture and motion |
 
 ## How it works
 
@@ -70,7 +72,8 @@ Ask in your own words:
 - **Each downloaded asset goes into a ledger** with its source and licence. A check fails when something is missing or cannot be sold.
 - **The set can grow.** When no template or page covers your idea, Claude looks into [a checked list of about 50 tools and skill packs](skills/playreel/references/tool-list.md),
   then searches further. It tells you licence, size and risks before it adds one.
-- **No server and no key are needed.** Godot, Blender and ffmpeg run from the command line.
+- **No server and no key are needed.** Godot, Blender and ffmpeg run from the command line. To publish a game with saves and rooms on Cloudflare you need a free
+  account, and you approve each publish: [the Cloudflare page](skills/game/references/cloudflare.md) comes with a tested server.
 
 [The stack page](skills/playreel/references/stack.md) lists every tool with its version, why it was chosen, and whether it was run or only
 read about.

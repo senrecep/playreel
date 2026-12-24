@@ -1,7 +1,7 @@
 // Runs every helper script on small generated files. Needs Node and ffmpeg. node tests/scripts.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -352,6 +352,22 @@ save("walker.glb")
     const files = run('git', ['ls-files', '-co', '--exclude-standard', '-z'], root).out.split('\0').filter(Boolean);
     const bytes = files.reduce((sum, f) => sum + (existsSync(join(root, f)) ? statSync(join(root, f)).size : 0), 0);
     assert.ok(files.length > 20 && bytes < 5e6, `${files.length} files, ${(bytes / 1e6).toFixed(1)} MB. Models, pictures and sounds do not belong here: find.mjs downloads them.`);
+  },
+  'the Cloudflare server keeps saves and refuses impossible moves, without an account'() {
+    const server = join(work, 'server');
+    cpSync(script('game/templates/cloudflare'), server, { recursive: true, filter: (f) => !/node_modules|\.wrangler/.test(f) });
+    const npm = spawnSync('npm install --no-audit --no-fund', { cwd: server, shell: true, encoding: 'utf8' });
+    assert.equal(npm.status, 0, npm.stderr);
+    const types = spawnSync('npm run typecheck', { cwd: server, shell: true, encoding: 'utf8' });
+    assert.equal(types.status, 0, types.stdout.slice(-700));
+    const check = () => run(process.execPath, ['test.mjs'], server);
+    const good = check();
+    assert.equal(good.status, 0, good.out.slice(0, 700) + good.err);
+    const rules = join(server, 'src/rules.ts'), text = readFileSync(rules, 'utf8');
+    assert.ok(text.includes('<= reach + 1e-6'));
+    writeFileSync(rules, text.replace('<= reach + 1e-6', '<= Infinity'));   // now a player can jump anywhere
+    const broken = check();
+    assert.ok(broken.status === 1 && broken.out.includes('impossible move'), broken.out + broken.err);
   },
 };
 

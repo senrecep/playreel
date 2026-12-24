@@ -1,0 +1,14 @@
+{
+  "name": "my-game-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node test.mjs",
+    "typecheck": "wrangler types && tsc --noEmit",
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev --ip 127.0.0.1 --port 8787"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2",
+    "wrangler": "4.177.0"
+  }
+}
