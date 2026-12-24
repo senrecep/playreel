@@ -18,6 +18,8 @@ sky light of noon looks like noon with an orange lamp.
 | Blue hour | -4° | No sun | Sky only |
 | Night | Below -12° | A weak, cool moon | Lamps do the work |
 
+Choose the light before the colours of dust, sand and smoke. What was tuned in another light has to be tuned again.
+
 In `look.ts` these are `sunElevation`, `sunColor`, `sunIntensity` and `skyLight`.
 
 Lamps in kelvin: candle 1850, old street lamp 2000 to 2200, bulb 2700, new street lamp 4000 to 4500, overcast sky 6500 to 7500.
