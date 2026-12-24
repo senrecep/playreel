@@ -3,6 +3,7 @@
 import { chromium } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { args } from './page.ts';
 
 const html = readFileSync('dist/index.html');
 const frame = '<body style="margin:0"><iframe sandbox="allow-scripts" src="/game" style="border:0;width:100vw;height:100vh"></iframe>';
@@ -12,7 +13,7 @@ const home = `http://127.0.0.1:${server.address().port}/`;
 mkdirSync('shots', { recursive: true });
 
 const problems = [];
-const browser = await chromium.launch({ channel: 'chromium' });
+const browser = await chromium.launch({ channel: 'chromium', args });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 // The frame refuses the focus that Phaser asks for and the pointer lock of a first-person game. A game must go on without them.
 const refused = /focus-without-user-activation|Blocked pointer lock/;

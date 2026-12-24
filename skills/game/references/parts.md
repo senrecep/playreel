@@ -2,24 +2,27 @@
 
 ## What the template already has
 
-In one desert game the first player missed a menu, a map, separate volumes and above all a saved round. So all but the map are
-there from the first version, for 2D and 3D. When you write your own rules, change these places:
+A menu, a saved round, separate volumes and a way to send feedback are there from the first version, for 2D and 3D. When you write
+your own rules, change these places:
 
 - **The saved round.** `sim.save()` returns everything the rules need to go on: the state, the private counters and the number inside the
   random generator. `sim.load()` takes it back, and `isSaved` in `sim.ts` refuses a wrong shape. The harness saves every 5 seconds, when the
-  tab is hidden and when the page closes. After a reload the round waits in the open menu. Forget a counter in `save()`, and the test "the
+  tab is hidden and when the page closes, but only a round that was played in this tab since the last save. When another tab went on with
+  the round, this one takes it over and waits in the menu. After a reload the round waits in the open menu. Forget a counter in `save()`, and the test "the
   same future" fails. After the first players, a change of `Saved` needs a higher `version` and an upgrade in `harness.ts`, see `story.md`.
 - **Settings.** Add a line to `Settings` and `SETTINGS`, then listen: `use('quality', (q) => ...)` runs now and after every change. The menu shows only
   settings that somebody listens to, so no slider does nothing. `more: true` puts it under "More settings".
 - **Sound.** Call `playEvent(event)` in `feedback()`, and `playMusic(harness.clock)` each frame. That also brings the three volumes into the menu.
   A new channel, such as wind or steps, is one setting and one `channel('wind', master)`.
+- **Feedback.** The entry in the menu copies what the player wrote, with version, settings, screen and browser. The player pastes it into a
+  message to you. For a public game add a form that sends it: `cloudflare.md`.
 - **Keys.** The list is `KEYS` in `menu.ts`. Change it together with `input.ts`.
 - **Loading.** The name and the look are in `index.html`. Report real steps, `await progress(0.4)` before each heavy one. It waits for one picture. Move
   only `transform` and `opacity`, because anything else stands still while the page is busy. `harness.ready()` takes the screen away.
 - **A failed start** and **a lost graphics card** show a message. The listeners stand in `index.html` before the modules, because a module that fails to load
   never runs its own. WebGL reports a lost card to the page. `WebGPURenderer` does not, so the cinematic `main.ts` passes it on from `onDeviceLost`.
 
-The page tests ran with Phaser and with the plain 3D view in Chromium on Linux without a graphics card. A lost WebGL card was real, by
+The page tests ran with Phaser and with the plain 3D view in Chromium on Linux, without a graphics card and with an RTX 4060. A lost WebGL card was real, by
 `WEBGL_lose_context`. For WebGPU only the call was tried. Screen readers, Safari, Firefox and a real phone were not tried, and nobody has listened to the tones.
 
 ## Files to copy

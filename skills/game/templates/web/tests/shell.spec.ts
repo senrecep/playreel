@@ -3,6 +3,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { advance, open, start, state } from './page.ts';
 
 const build = !!process.env.PLAYREEL_BUILD;
+const stored = (page: Page, more = '') => page.evaluate((key) => localStorage.getItem(key), `round:/${more}`);
+/** As when the tab is closed or hidden. */
+const leave = (page: Page) => page.evaluate(() => { dispatchEvent(new Event('pagehide')); });
 const message = (page: Page) => page.locator('#load p');
 
 test('the menu works with keys alone, and settings survive a reload', async ({ page }) => {
@@ -21,8 +24,7 @@ test('the menu works with keys alone, and settings survive a reload', async ({ p
   await page.screenshot({ path: 'shots/08-settings.png' });
   expect(await state(page)).toEqual(before);
   await page.reload();
-  await page.waitForFunction(() => window.__GAME__?.ready);
-  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => window.__GAME__?.ready); // The round waits in the open menu.
   await expect(volume).toHaveValue('0.7');
   await expect(page.locator('#rate')).toBeVisible();
   await page.getByText('More settings').click();
@@ -59,12 +61,73 @@ test('the round goes on after a reload, paused, with the same future', async ({ 
 });
 
 test('a broken save gives a new round and says so', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('round:/', '{"version":1,"data":{"state":'));
-  const errors = await open(page);
-  expect((await state(page)).phase).toBe('ready');
-  await page.keyboard.press('p');
+  // As after an update that changed the shape and forgot the upgrade.
+  const old = '{"version":1,"data":{"state":{"phase":"playing","score":17}}}';
+  await page.addInitScript((text) => { for (const key of ['round:/', 'round:/.bak']) if (!localStorage.getItem(`${key}.broken`)) localStorage.setItem(key, text); }, old);
+  await page.goto('/');
+  await expect(page.locator('#menu')).toBeVisible();
   await expect(page.locator('#menu')).toContainText('could not be read');
-  expect(errors).toEqual([]);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.waitForTimeout(11_000); // Longer than two autosaves, on the title.
+  expect(await stored(page)).toBe(old);
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(11_000);
+  expect(await stored(page)).not.toBe(old);
+  expect(await stored(page, '.broken')).toBe(old);
+});
+
+test('an idle tab keeps its hands off the round of another one, and goes on from there', async ({ context }) => {
+  const a = await context.newPage(), b = await context.newPage();
+  await open(a);
+  await start(a);
+  await advance(a, 300);
+  await leave(a);
+  await b.goto('/?test=1');
+  await b.waitForFunction(() => window.__GAME__?.ready);
+  const early = (await state(b)).time;
+  await advance(a, 1000);
+  await leave(a);
+  const best = await stored(a), { time } = await state(a);
+  expect(time).toBeGreaterThan(early + 0.9);
+  await leave(b);
+  expect(await stored(a)).toBe(best);
+  await expect(b.locator('#menu')).toContainText('another tab');
+  expect((await state(b)).time).toBe(time);
+  await b.getByRole('button', { name: 'Continue' }).click();
+  await advance(b, 500);
+  await leave(b);
+  // Now the first tab is the old one. It waits, and does not write its own round over the newer one.
+  await expect(a.locator('#menu')).toContainText('another tab');
+  expect((await state(a)).time).toBe((await state(b)).time);
+  expect((await state(a)).time).toBeGreaterThan(time + 0.4);
+});
+
+test('the Escape that ends a pointer lock does not close the menu it opened', async ({ page }) => {
+  await open(page);
+  await start(page);
+  await page.evaluate(() => { document.dispatchEvent(new Event('pointerlockchange')); });
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); });
+  await expect(page.locator('#menu')).toBeVisible();
+  await page.waitForTimeout(350);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#menu')).toBeHidden();
+});
+
+test('P is a letter in a list and in the feedback, and the feedback carries the settings', async ({ page }) => {
+  await open(page);
+  await start(page);
+  await page.keyboard.press('Escape');
+  await page.getByText('More settings').click();
+  await page.getByLabel('Picture').press('p');
+  await page.getByText('Feedback', { exact: true }).click();
+  const words = page.getByRole('textbox', { name: 'Feedback' });
+  await words.pressSequentially('Stop! A rock hit me.');
+  await page.getByRole('button', { name: 'Copy with details' }).click();
+  expect(await words.inputValue()).toMatch(/^Stop! A rock hit me\.\n\n\{"settings":\{"volume":0\.8,.*"browser":/);
+  await expect(page.locator('#menu')).toBeVisible();
+  await words.press('Escape');
+  await expect(page.locator('#menu')).toBeHidden();
 });
 
 test('plays without storage, and says that nothing is kept', async ({ page }) => {

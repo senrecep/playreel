@@ -4,7 +4,7 @@ import { reveal } from './loading.ts';
 import { createMenu } from './menu.ts';
 import { createPanel } from './panel.ts';
 import { createRecorder, playBack, type Replay } from './replay.ts';
-import { createSaves } from './saves.ts';
+import { createSaves, type Loaded } from './saves.ts';
 import { isSaved, STEP, type Input, type Saved, type State, type Sim } from './sim.ts';
 import { TUNING } from './tuning.ts';
 import { watchForUpdate } from './update.ts';
@@ -47,24 +47,50 @@ export function createHarness(sim: Sim, readInput: () => Input, audit: () => str
 
   // The round goes on after a reload. Raise the version when `Saved` in sim.ts changes, see saves.ts.
   const saves = createSaves<Saved>({ key: `round:${location.pathname}`, version: 1, upgrades: {}, valid: isSaved });
-  const save = () => { if (shown && !saves.save(sim.save())) menu.tell('This browser does not keep your progress here.'); };
+  const trouble: Partial<Record<Loaded<Saved>['from'], string>> = {
+    backup: 'The last save could not be read. This is the one before it.',
+    broken: 'The saved round could not be read, so this is a new one. The old one is not deleted.',
+    newer: 'The saved round comes from a newer version of the game. Reload the page to go on with it. Here nothing is saved.',
+  };
+  const now = () => JSON.stringify(sim.save());
+  let kept = saves.load(), last = ''; // `last` is the round as this tab loaded or saved it.
+  const take = (round: Saved) => { sim.load(round); recorder?.load(round); left = 0; last = now(); };
+  const write = () => {
+    if (saves.save(sim.save())) last = now();
+    else menu.tell(kept.from === 'newer' ? trouble.newer! : 'This browser does not keep your progress here.');
+  };
+  /** Another tab went on with the round. Go on from there, or the older round of this tab would replace it. */
+  const follow = () => {
+    if (!shown || !saves.changed()) return false;
+    const other = saves.load();
+    if (other.from !== 'newer' && other.from !== 'saved') return false;
+    kept = other;
+    if ('data' in other) take(other.data);
+    menu.tell(trouble[other.from] ?? 'The round went on in another tab. You continue from there.');
+    open(true);
+    return true;
+  };
+  /** Only a round that was played here since the last save. A title screen or an idle tab must not replace one. */
+  const save = () => { if (shown && sim.state.phase !== 'ready' && now() !== last && !follow()) write(); };
   const menu = createMenu(open, () => {
     const seed = Date.now() >>> 0;
     sim.reset(seed);
     recorder?.begin(seed);
     left = clock = 0;
     open(false);
-    save();
+    write();
   });
-  const kept = saves.load();
-  if ('data' in kept && kept.data.state.phase === 'playing') { sim.load(kept.data); recorder?.load(kept.data); }
-  if (['broken', 'newer'].includes(kept.from)) menu.tell('The saved round could not be read.');
+  if ('data' in kept && kept.data.state.phase === 'playing') take(kept.data);
+  if (trouble[kept.from]) menu.tell(trouble[kept.from]!);
   setInterval(() => { if (!paused) save(); }, 5000);
   addEventListener('pagehide', save);
+  addEventListener('storage', follow);
+  let unlocked = -Infinity;
+  document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) unlocked = performance.now(); });
   addEventListener('keydown', (e) => {
     if (e.repeat) return;
-    if (e.code === 'KeyP') open(!paused);
-    if (e.code === 'Escape') open(true); // Escape also ends a pointer lock, which pauses too. A toggle would undo that.
+    // The Escape that ends a pointer lock has just paused the game. It must not go on at once.
+    if (e.code === 'KeyP' || e.code === 'Escape') open(!paused || (e.code === 'Escape' && performance.now() - unlocked < 300));
   });
   addEventListener('pointerdown', () => pause(false));
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(true); save(); } });
@@ -96,7 +122,8 @@ export function createHarness(sim: Sim, readInput: () => Input, audit: () => str
     ready(tables: Record<string, object> = {}): void {
       shown = true;
       reveal(testMode);
-      pause(true); // Only a round from a save is already playing.
+      if (trouble[kept.from]) open(true); // The player must see it before the new round begins.
+      else pause(true); // Only a round from a save is already playing.
       watchForUpdate(save);
       if (!recorder) return;
       createPanel({ Rules: TUNING, ...tables }, recorder.replay);

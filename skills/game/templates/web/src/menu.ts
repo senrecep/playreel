@@ -5,7 +5,7 @@ import { change, resetSettings, SETTINGS, settings, use, used, type Settings } f
 const KEYS = [
   ['Move', 'Left and right arrow, or A and D. On a phone hold a side of the screen'],
   ['Start', 'Space, Enter or a tap'],
-  ['Menu', 'P or Escape. P goes on'],
+  ['Menu', 'P or Escape, for opening and closing'],
 ];
 
 const css = `
@@ -20,6 +20,7 @@ const css = `
   #menu label { display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: 44px }
   #menu input { width: 100%; height: 28px; margin: 0; box-sizing: border-box; accent-color: #ffd166 }
   #menu summary { min-height: 44px; align-content: center; cursor: pointer }
+  #menu textarea { width: 100%; box-sizing: border-box; border: 0; border-radius: 6px; padding: 8px; background: #39435a; color: inherit; font: inherit }
   #menu dl { margin: 0 } #menu dt { font-weight: 600 } #menu dd { margin: 0 0 8px }
   #menu :focus-visible, #menu-button:focus-visible { outline: 3px solid #fff; outline-offset: 2px }
   #menu-button { position: fixed; z-index: 7; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 44px; padding: 0; background: #1c2333aa; color: #fff }
@@ -53,16 +54,32 @@ export function createMenu(open: (on: boolean) => void, restart: () => void) {
     simple.replaceChildren(...used().filter((key) => !SETTINGS[key].more).map(row));
     more.replaceChildren(...used().filter((key) => SETTINGS[key].more).map(row), button('Default settings', () => { resetSettings(); draw(); }));
   };
+  // The game has no server, so the player sends the text to whoever gave them the game.
+  const words = el('textarea', { rows: 4, placeholder: 'What happened, or what did you miss?' });
+  words.setAttribute('aria-label', 'Feedback');
+  const copied = el('p', { hidden: true, textContent: 'Copied. Paste it into a message to the person who gave you the game.' });
+  copied.role = 'status';
+  const send = button('Copy with details', () => {
+    const text = JSON.stringify({ version: document.documentElement.dataset.version, settings, screen: `${innerWidth}x${innerHeight}@${devicePixelRatio}`, browser: navigator.userAgent });
+    if (!words.value.endsWith(text)) words.value += `\n\n${text}`;
+    words.select(); // Without permission for the clipboard the text is still there, selected.
+    navigator.clipboard?.writeText(words.value).then(() => { copied.hidden = false; }, () => {});
+  });
   const menu = el('dialog', { id: 'menu' }, el('section', {},
     el('h2', { textContent: 'Paused' }), note, button('Continue', () => open(false), 'main'), button('Start again', restart), simple,
     el('details', {}, el('summary', { textContent: 'More settings' }), more),
-    el('details', {}, el('summary', { textContent: 'Keys' }), el('dl', {}, ...KEYS.flatMap(([what, how]) => [el('dt', { textContent: what }), el('dd', { textContent: how })])))));
+    el('details', {}, el('summary', { textContent: 'Keys' }), el('dl', {}, ...KEYS.flatMap(([what, how]) => [el('dt', { textContent: what }), el('dd', { textContent: how })]))),
+    el('details', {}, el('summary', { textContent: 'Feedback' }), words, send, copied)));
   menu.setAttribute('aria-label', 'Menu');
+  menu.setAttribute('aria-modal', 'true'); // show() and not showModal(), so that the notice of an update and the sliders stay in reach.
   const corner = el('button', { id: 'menu-button', type: 'button', textContent: '☰', onclick: () => open(true) });
   corner.setAttribute('aria-label', 'Menu');
   // What happens in the menu stays there: the game must not steer or start because of it. A click beside it goes on.
   for (const node of [menu, corner]) for (const type of ['keydown', 'pointerdown', 'pointermove', 'mousedown']) {
-    node.addEventListener(type, (e) => { if (e.target !== menu && !['KeyP', 'Escape'].includes((e as KeyboardEvent).code)) e.stopPropagation(); });
+    node.addEventListener(type, (e) => {
+      const { code } = e as KeyboardEvent, letter = (e.target as Element).matches('select, textarea'); // There P is a letter.
+      if (e.target !== menu && code !== 'Escape' && (code !== 'KeyP' || letter)) e.stopPropagation();
+    });
   }
 
   const rate = el('div', { id: 'rate' });
@@ -76,6 +93,7 @@ export function createMenu(open: (on: boolean) => void, restart: () => void) {
       if (on === menu.open) return;
       if (on) { draw(); menu.show(); } else {
         menu.close();
+        note.hidden = true;
         (document.activeElement as HTMLElement | null)?.blur(); // Or Space would press the button in the corner again.
       }
       // Tab stays in the menu. The panel with the sliders can still be used.

@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { args } from './tests/page.ts';
 
 // PLAYREEL_BUILD=1 plays the production build instead of the dev server.
 const build = !!process.env.PLAYREEL_BUILD;
@@ -14,6 +15,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${port}`,
     channel: 'chromium',
+    launchOptions: { args },
     viewport: { width: 1280, height: 720 },
   },
   webServer: {

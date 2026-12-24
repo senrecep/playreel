@@ -84,7 +84,7 @@ harness = createHarness(sim, read, auditHud);
 - The click that starts, goes on after a pause or takes the lock must not fire. In the rules, ignore `fire` for the
   first 0.3 s of a round, because the click that starts it may end a few steps later.
 - A press can be shorter than one step. Keep it until a step has read it, or fast clicks get lost.
-- Escape always ends the lock, so it only pauses and never goes on. The end of the lock pauses too. Ask for a click or P to go on.
+- The end of the lock pauses, and the Escape that ended it never goes on. A second Escape, P or a click does.
   A new request for the lock in the first second after Escape fails in Chrome.
 - The pause menu lists the keys. Change `KEYS` in `menu.ts` to those of your game: mouse, aim, reload, weapons.
 - Aim down the sights on the right button *and* on a key, lower `SENSE` by the same factor as the field of view, and offer "hold" and "press once".
