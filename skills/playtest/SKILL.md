@@ -76,23 +76,21 @@ Chrome, `preflight.mjs web` there prints the line for Chromium.
 
 ## 4. The look loop
 
-For a picture that works and still looks like a computer made it. First write down what would make you reject it, and take the pictures that
-`references/look.md` lists for every place.
+For a picture that works and still looks like a computer made it. First take the pictures that `references/look.md` lists for every place.
 
-1. **List three faults, the most disturbing one on top.** Each with its place and what is wrong there: "the stone left of the gate is pure white". "It needs
-   more detail" is not a fault. `references/look.md` leads from what you see to the cause and a number.
+1. **List three faults, the most disturbing one on top.** Each with its place: "the stone left of the gate is pure white". The same page leads from
+   what you see to the cause and a number.
 2. **Repair the top one and nothing else.** Otherwise a good change can hide a bad one.
 3. **Take the same pictures again**, on the same seed and route, and join the pair:
    `node "<this skill>/scripts/compare.mjs" old/ship.png new/ship.png -o shots/pair.png --max-white 5 --max-dark 0.12 --max-green 0.5`
-   It prints the numbers of both, and exits with 1 when the new one breaks a limit. The limits are for daylight outside.
+   It prints the numbers of both, and exits with 1 when the new one breaks a limit. These limits are for daylight outside.
 4. **Take the change back when the pair does not show a gain.** If it does, also watch the game once at normal speed.
 5. **Light and ground touch every picture.** After a change there, measure the whole list, because one place often gets too bright.
 
-Show the person where it stands after three rounds. It is done when nobody finds the next fault without searching for it.
+Show the person where it stands after three rounds.
 
 **A second pair of eyes.** After a while you see what you meant, not what is there. Give the pictures and the brief to a fresh subagent. Keep to
-yourself what was repaired and which picture is the new one. Ask which looks more real, and for the three worst problems. After the repair ask another
-fresh one: a repair can bring faults of its own.
+yourself what was repaired and which picture is the new one. Ask which looks more real, and for the three worst problems. Ask another fresh one after the repair.
 
 With a reference, for a game, a model or a film, put it next to your picture in the same way. Ask for at most five differences, the
 worst first, each with a fix in numbers: "the backrest is 6 cm too low", not "the proportions are off". For a film give the contact sheet too.
