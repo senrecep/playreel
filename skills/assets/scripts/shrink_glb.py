@@ -43,6 +43,9 @@ if (args.height or args.far or args.turn) and not args.tris:
 if bool(args.far) != bool(args.change):
     parser.error("--far and --change belong together")
 out = os.path.abspath(args.out)
+for path in (out, *([f"{os.path.splitext(out)[0]}_far.glb"] if args.far else [])):
+    if os.path.exists(path) and os.path.samefile(args.src, path):
+        parser.error(f"{path} is the original and would be lost: give another name for the new file")
 os.makedirs(os.path.dirname(out), exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
