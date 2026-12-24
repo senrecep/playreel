@@ -50,7 +50,8 @@ Open the sheet and look at hands, feet, eyes and the seams of the clothes before
 
 ## A 3D prop from Blender
 
-Copy `scripts/make_prop.py` and `scripts/bake.py` into the project, change `build()`, then:
+Copy `scripts/make_prop.py` and `scripts/bake.py` into the project, change `build()`, then run the lines below. Keep the script, not only the GLB:
+a later change is one number there, and a [survey of 2026](https://mit-cdfg.github.io/Survey-AI-for-3D-modeling-Robotics/) gives the same advice.
 
 ```
 blender -b --factory-startup --python-exit-code 1 -P make_prop.py -- crate.glb

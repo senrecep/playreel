@@ -1,7 +1,8 @@
 # Motion in numbers
 
 Read this when something walks, swings, repeats or moves the camera. One picture at a time shows neither a foot that slides nor a jump between two
-pictures.
+pictures. Votes do not help: a [survey of 2026](https://mit-cdfg.github.io/Survey-AI-for-3D-modeling-Robotics/) says that liking a short clip tells little about
+whether a body bends correctly in every pose. So measure, and look at the extreme poses too.
 
 ```
 node "<this skill>/scripts/motion.mjs" shots/walk.json
