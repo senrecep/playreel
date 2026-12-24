@@ -31,7 +31,8 @@ npm run update      # builds two versions, updates from one to the other and che
   new version and may come late.
 - A part that the game loads late can be gone after an update. The notice then comes at once, but the game must survive the missing part.
 
-How to publish on Cloudflare: `cloudflare.md`. The update test ran against a small server with these headers, not against Cloudflare or Netlify.
+How to publish on Cloudflare: `cloudflare.md`. The update test ran against a small server with these headers. `wrangler dev` sent them too.
+Nothing was deployed to Cloudflare or Netlify.
 
 ## Let the person play while you work
 

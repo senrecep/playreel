@@ -87,9 +87,9 @@ read about.
 - Claude cannot hear sound and cannot tell whether a game is fun. You have to judge both.
 - A film from Blender renders for minutes to hours. Claude measures one frame and tells you the time first. A graphics card shortens it. Apple's
   and one from NVIDIA were tried, not those of AMD and Intel.
-- The templates and scripts were tested by hand on macOS with Apple Silicon, the scripts and the video tools also on Linux with an NVIDIA RTX 4060. `.github/workflows/check.yml` runs most of them again after each
-  push: the scripts and the 2D game template on Linux, macOS and Windows, the 3D and video templates on Linux. Godot and Blender are not
-  installed there. Pages that describe something untested say so.
+- The templates and scripts were tested by hand on macOS with Apple Silicon. The scripts, the web templates and the video tools also ran on Linux with
+  an NVIDIA RTX 4060. `.github/workflows/check.yml` runs most of them again after each push: the scripts, the 2D game template and the Cloudflare server on
+  Linux, macOS and Windows, the 3D and video templates on Linux. Godot and Blender are not installed there. Pages that describe something untested say so.
 - Unity and Unreal have one page that says where to start. Nothing there was tested.
 
 ## Work on it
