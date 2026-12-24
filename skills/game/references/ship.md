@@ -15,7 +15,7 @@ Before you share it:
 ## Separate files, for a game that gets updates
 
 A browser asks for a page again at each visit. When one line of a 50 MB page changes, everybody downloads 50 MB again. Cloudflare Workers also
-takes [at most 25 MiB per file](https://developers.cloudflare.com/workers/platform/limits/) (read on 2026-12-24). Then use:
+take [at most 25 MiB per file](https://developers.cloudflare.com/workers/platform/limits/) (read on 2026-12-24). Then use:
 
 ```
 npm run release     # writes dist-release/
@@ -31,8 +31,7 @@ npm run update      # builds two versions, updates from one to the other and che
   new version and may come late.
 - A part that the game loads late can be gone after an update. The notice then comes at once, but the game must survive the missing part.
 
-Cloudflare needs a `wrangler.jsonc` with a name, a `compatibility_date` and `"assets": { "directory": "./dist-release" }`. The update test ran against a
-small server with these headers, not against Cloudflare or Netlify.
+How to publish on Cloudflare: `cloudflare.md`. The update test ran against a small server with these headers, not against Cloudflare or Netlify.
 
 ## Let the person play while you work
 
@@ -45,7 +44,7 @@ npx vite build --outDir dist-play      # there too, in a second terminal: puts a
 
 The open page does not reload by itself. The person reloads when it suits them, and the round goes on.
 
-**From another device.** Say for every command on which computer to type it. In one desert game a command was typed on the wrong one.
+**From another device.** Say for every command on which computer to type it.
 
 | Way | On the computer with the game | On the other device |
 |---|---|---|
@@ -77,7 +76,7 @@ Publishing is visible to others. Ask first, and let the person press the button 
 
 - **itch.io:** zip the content of `dist` so that `index.html` is at the top level. Choose "This file will be played in
   the browser". `butler push dist user/game:html5` uploads later versions.
-- **Your own site:** any static host works.
+- **Your own site:** any static host works. Without a server, or when the game needs saves on every device, scores or rooms, read `cloudflare.md`.
 - **Desktop:** wrap it with Electron, or with Tauri for a light 2D game. If desktop is the main target, use
   `playreel:godot` from the start.
 - **Phone:** try the browser first, with `viewport-fit=cover` and touch input. Capacitor turns it into an app.

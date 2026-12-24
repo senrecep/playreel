@@ -52,6 +52,7 @@ if ('data' in loaded) sim.state.place = loaded.data;
 - `load()` falls back to the save before the last one. Tell the player when `from` is `backup`, `broken`, `newer` or `blocked`.
 - `save()` returns false when nothing is kept, for example in a frame that blocks storage. The game must still work.
 - When the shape changes, raise `version` and add the step: `upgrades: { 1: (d) => ({ ...d, vars: { ...d.vars, coin: 0 } }) }`.
+- The same save on every device needs a server: `cloudflare.md`.
 - Godot, not run here: JSON gives back every number as float, so use `int()`. Never load a player's save as `.tres`, because it can run code.
 
 ## Long texts

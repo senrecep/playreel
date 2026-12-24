@@ -25,6 +25,7 @@ Everything in the Default column works on a laptop without a graphics card and w
 | Story with choices | `story.ts` in `playreel:game` | Run | inkjs 2.4.1 (MIT) for long texts |
 | Steering with the body | `@mediapipe/tasks-vision` 1.5.0 (Apache-2.0) | Run with a test video, not with a player | |
 | Images | SVG or canvas drawn by code | Run | stable-diffusion.cpp with FLUX.2 klein 4B or Z-Image-Turbo, about 8 GB of graphics memory |
+| A web game online, with saves and rooms | wrangler 4.177.0 (MIT or Apache-2.0) and the server template in `playreel:game` | Run on Linux without an account. Nothing was deployed | Any static host, when nothing is stored |
 | Browser play test | `@playwright/test` 1.66.1 | Run | `chrome-devtools-mcp` for performance traces. It finds only Google Chrome: `preflight.mjs` prints the line for Chromium |
 
 ## Why these and not the famous ones

@@ -1,6 +1,6 @@
 ---
 name: game
-description: Build a browser game, 2D with Phaser 4 or 3D with three.js, that is played by a script, tested and shipped as one HTML file. Use for "make a game", platformer, first-person shooter, shooting range, tower defence, puzzle, arcade, web game or game jam requests. For desktop or mobile engines use playreel:godot.
+description: Build a browser game, 2D with Phaser 4 or 3D with three.js, that is played by a script, tested and shipped as one HTML file. Use for "make a game", platformer, first-person shooter, shooting range, tower defence, puzzle, arcade, web game or game jam requests, and to put a web game online with saves, scores or rooms for several players. For desktop or mobile engines use playreel:godot.
 ---
 
 # Web game
@@ -26,6 +26,7 @@ cp "<this skill>/templates/three/main.ts" "<this skill>/templates/parts/effects.
 
 Add `@dimforge/rapier3d-compat@0.21.0` only when bodies fall, roll or push each other freely. If the game should look like a film,
 run both commands above first, then follow `references/cinematic.md`. Its `main.ts` replaces the plain 3D view.
+If it should look like a photograph, read `references/photoreal.md` before you plan.
 For a game through the eyes of the player read `references/first-person.md`. It says when to copy the files of `templates/first-person`.
 
 | File | Holds |
@@ -91,7 +92,8 @@ For a game through the eyes of the player read `references/first-person.md`. It 
 |---|---|
 | Writing Phaser code. Phaser 3 habits break here | `references/phaser.md` |
 | Writing three.js code, physics or models | `references/three.md` |
-| It should look like a film: low sun, haze, speed, photo-like | `references/cinematic.md` |
+| It should look like a film: low sun, haze, speed | `references/cinematic.md` |
+| It should look like a photograph, or a 3D game needs a frame budget. What a view costs: `scripts/measure.mjs` | `references/photoreal.md` |
 | Rain, snow, fog, night, another hour of the day | `references/weather.md` |
 | Hands and a gun in view, aiming, a shooting range | `references/first-person.md` |
 | Enemies that see and shoot, weapon numbers | `references/enemies.md` |
@@ -107,4 +109,5 @@ For a game through the eyes of the player read `references/first-person.md`. It 
 | The game works but feels flat | `references/feel.md` |
 | Menu, settings, sound channels, saved round, loading screen | `references/parts.md` |
 | Building, sharing, updates, playing from another device, a claude.ai artifact, itch.io, desktop or phone | `references/ship.md` |
+| A public link without a server of your own, saves on every device, scores, playing together | `references/cloudflare.md` |
 | None of these covers it: smoke, thousands of particles, paths over several floors, another engine or package | `more-tools.md` in `playreel:playreel` |
