@@ -13,7 +13,7 @@ A loop must be a whole number of bars. One bar in 4/4 lasts 240 / BPM seconds, s
 the seam. MP3 adds silence at the start, so use OGG or WAV for loops.
 
 ```
-ffmpeg -i track.wav -t 16 -c:a libvorbis -q:a 5 loop.ogg
+ffmpeg -nostdin -i track.wav -t 16 -c:a libvorbis -q:a 5 loop.ogg
 ```
 
 If your ffmpeg has no `libvorbis`, use M4A: `-c:a aac -b:a 160k loop.m4a`.
@@ -21,8 +21,8 @@ If your ffmpeg has no `libvorbis`, use M4A: `-c:a aac -b:a 160k loop.m4a`.
 ## Look at a sound
 
 ```
-ffmpeg -i coin.wav -af volumedetect -f null -
-ffmpeg -i coin.wav -lavfi showspectrumpic=s=800x400 coin.png
+ffmpeg -nostdin -i coin.wav -af volumedetect -f null -
+ffmpeg -nostdin -i coin.wav -lavfi showspectrumpic=s=800x400 coin.png
 ```
 
 A picture shows silence, clipping and length. It does not show whether a sound is pleasant.

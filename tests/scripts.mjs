@@ -217,6 +217,105 @@ const tests = {
     assert.equal(node('game/scripts/measure.mjs', 'start', '--limit', 'fast').status, 2);
     assert.equal(node('game/scripts/measure.mjs').status, 2, 'no game in this folder');
   },
+  'model scripts find holes, floating parts, black faces and a wrong walking speed (only where Blender is installed)'() {
+    if (spawnSync('blender', ['--version']).error) return;
+    // a pile, a gate, a part in the air with black points, a rock of 20,000 triangles, and a walker whose feet push back 1 m/s
+    writeFileSync(join(work, 'models.py'), `
+import bpy, math
+from mathutils import noise
+def start(): bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.fps = 30
+def save(name): bpy.ops.export_scene.gltf(filepath=name, export_format="GLB", export_vertex_color="ACTIVE", export_all_vertex_colors=True)
+def box(name, x, y, z, w, d, h, black=None):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, z + h / 2)); o = bpy.context.object; o.name = name; o.scale = (w, d, h)
+    bpy.ops.object.transform_apply(location=True, scale=True)
+    m = bpy.data.materials.new(name); m.use_nodes = True; o.data.materials.append(m)
+    if black is not None:
+        c = o.data.color_attributes.new("Light", "FLOAT_COLOR", "CORNER")
+        for d in c.data: d.color = (0, 0, 0, 1) if black else (.8, .8, .8, 1)
+        o.data.color_attributes.active_color = c
+    return o
+start(); box("Big", 0, 0, 0, 3, 3, 3); box("Small", 3, 1, 0, .7, .7, .9); box("Pebble", 3, -2, 0, .4, .4, .2)
+legs = [box("Gate", 6, 0, 0, .5, .5, 3), box("LegR", 8, 0, 0, .5, .5, 3), box("Beam", 7, 0, 3, 2.5, .5, .4)]
+for o in legs: o.select_set(True)
+bpy.context.view_layer.objects.active = legs[0]; bpy.ops.object.join(); save("pile.glb")
+start(); box("Stone", 0, 0, 0, 1, 1, 1, False); box("Beside", 2, 0, 0, 1, 1, 1, False); box("Burnt", 4, 0, 0, 1, 1, 1, True); box("Kite", 0, 0, 1.5, .5, .5, .5, False); save("faults.glb")
+start(); bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=6); o = bpy.context.object
+for v in o.data.vertices: v.co *= 5 + noise.fractal(v.co * 1.5, 1, 2, 5)
+save("rock.glb")
+start(); bpy.ops.object.armature_add(); arm = bpy.context.object; bpy.ops.object.mode_set(mode="EDIT"); b = arm.data.edit_bones; b[0].name = "Root"
+for n, x in (("L", .15), ("R", -.15)):
+    e = b.new(n); e.head, e.tail, e.parent = (x, 0, 0), (x, 0, .1), b["Root"]
+bpy.ops.object.mode_set(mode="OBJECT")
+parts = [box("L", .15, 0, 0, .1, .25, .1), box("R", -.15, 0, 0, .1, .25, .1), box("Root", 0, 0, .8, .4, .2, .8)]
+for o in parts: o.vertex_groups.new(name=o.name).add(range(8), 1, "REPLACE"); o.modifiers.new("A", "ARMATURE").object = arm; o.parent = arm
+arm.animation_data_create(); arm.animation_data.action = bpy.data.actions.new("walk")
+for f in range(31):
+    for n, t in (("L", f / 30 % 1), ("R", (f / 30 + .5) % 1)):
+        arm.pose.bones[n].location = (0, .15 * math.sin((t - .5) * 2 * math.pi) if t > .5 else 0, .25 - t if t < .5 else t - .75)
+        arm.pose.bones[n].keyframe_insert("location", frame=f)
+save("walker.glb")
+`);
+    const python = (file, ...args) => run('blender', ['-b', '--factory-startup', '--python-exit-code', '1', '-P', file, '--', ...args]);
+    const tool = (name, ...args) => python(script(`assets/scripts/${name}`), ...args);
+    const line = (r, word) => JSON.parse((r.out.match(new RegExp(`^${word} (.*)$`, 'm')) ?? assert.fail(r.out + r.err))[1]);
+    const made = python('models.py');
+    assert.equal(made.status, 0, made.err);
+
+    const good = tool('collide.py', 'pile.glb', 'pile.json');
+    assert.equal(good.status, 0, good.out + good.err);
+    assert.deepEqual([line(good, 'COLLIDE').shapes, line(good, 'COLLIDE').blocks], [{ box: 4 }, []]);
+    // only the big rock stops the player, and one wall closes the whole gate
+    const { shapes } = JSON.parse(readFileSync(join(work, 'pile.json'), 'utf8'));
+    writeFileSync(join(work, 'bad.json'), JSON.stringify({ shapes: [...shapes.filter((s) => s.size[0] > 2), { type: 'box', centre: [7, 1.5, 0], size: [2.5, 3, 0.5] }] }));
+    const bad = tool('collide.py', 'pile.glb', 'bad.json', '--check');
+    assert.equal(bad.status, 1);
+    const { passes, blocks } = line(bad, 'COLLIDE');
+    assert.deepEqual(passes.map((p) => p.part), ['Small']);
+    assert.ok(Math.hypot(passes[0].at[0] - 3, passes[0].at[2] + 1) < 0.1 && blocks.length === 1 && Math.abs(blocks[0].at[0] - 7) < 0.2, JSON.stringify({ passes, blocks }));
+
+    const { warnings } = line(tool('inspect_glb.py', 'faults.glb', 'faults', '--size', '64'), 'GLB');
+    const about = (text) => warnings.filter((w) => w.includes(text)).join();
+    assert.match(about('touch neither'), /^1 part.*Kite/);
+    assert.match(about('baked black'), /Burnt/);
+    assert.ok(!/Stone|Beside/.test(about('touch neither') + about('baked black')), warnings.join('\n'));
+
+    const light = line(tool('shrink_glb.py', 'rock.glb', 'light.glb', '128', '--tris', '2000', '--height', '3', '--far', '60', '--change', '15'), 'LIGHT');
+    assert.ok(light.triangles.near <= 2000 && light.triangles.far <= 60 && light.size_m.height === 3, JSON.stringify(light));
+    assert.ok(light.warnings.some((w) => w.includes('outlines differ')), 'a far level of 60 triangles is seen from 15 m');
+    const small = line(tool('inspect_glb.py', 'light.glb', 'light', '--size', '64'), 'GLB');
+    assert.ok(Math.abs(small.size_m.height - 3) < 0.03);
+    assert.deepEqual(small.warnings, []);
+
+    const walk = (speed) => line(tool('character.py', '--body', 'walker.glb', '-o', 'walked.glb', '--speed', `walk=${speed}`), 'CHARACTER');
+    const right = walk(1.05);
+    assert.ok(Math.abs(right.clips.walk.ground_speed - 1) < 0.05 && !right.warnings.some((w) => w.includes('the game at')), JSON.stringify(right));
+    assert.ok(walk(2).warnings.some((w) => w.includes('the game at 2')));
+  },
+  'find searches Sketchfab, leaves out NoAI models and records a download'() {
+    const model = (n, more = {}) => ({ uid: String(n).repeat(32), name: `Model ${n}`, user: { displayName: `Author ${n}` }, faceCount: 1000 * n, tags: [], viewerUrl: `https://sketchfab.com/3d-models/m-${String(n).repeat(32)}`,
+      license: { slug: 'by', label: 'CC Attribution', url: 'http://creativecommons.org/licenses/by/4.0/' }, thumbnails: { images: [{ width: 256, url: 'https://media.sketchfab.com/a.png' }] }, ...more });
+    const all = [model(1), model(2, { tags: [{ slug: 'noai' }] }), model(3, { license: { slug: 'by-nc', label: 'CC Attribution-NonCommercial' } }), model(4, { faceCount: 0 })];
+    ffmpeg('-f', 'lavfi', '-i', 'color=red:s=256x144', '-frames:v', '1', 'thumb.png');
+    writeFileSync(join(work, 'sketchfab.mjs'), `import { readFileSync } from 'node:fs';
+      const all = ${JSON.stringify(all)};
+      globalThis.fetch = async (url) => new Response(url.endsWith('.png') ? readFileSync('thumb.png') : JSON.stringify(url.includes('/search?')
+        ? { results: url.includes('license=by&') ? all.filter((m) => m.license.slug === 'by') : [] } : all.find((m) => url.endsWith(m.uid))));`);
+    const find = (...args) => run(process.execPath, ['--import', './sketchfab.mjs', script('assets/scripts/find.mjs'), ...args]);
+    const r = find('sketchfab', 'petra', '--sheet', 'shots/petra.jpg');
+    assert.equal(r.status, 0, r.err);
+    assert.match(r.out, /Model 1\n +Author 1 \| CC-BY-4\.0 \| 1,000 triangles/);
+    assert.ok(!/Model [24]/.test(r.out) && r.out.includes('1 of 1 models. 1 more are marked NoAI'), r.out);
+    assert.ok(statSync(join(work, 'shots/petra.jpg')).size > 0);
+    const file = join('src', 'scan.png');
+    copyFileSync(join(work, 'thumb.png'), join(work, file));
+    for (const [n, why] of [[2, /NoAI/], [3, /NonCommercial/]]) {
+      const no = find('took', all[n - 1].viewerUrl, file);
+      assert.ok(no.status === 2 && why.test(no.err), no.err);
+    }
+    assert.equal(find('took', all[0].viewerUrl, file).status, 0);
+    const entry = JSON.parse(readFileSync(join(work, 'assets.ledger.json'), 'utf8')).find((e) => e.file === 'src/scan.png');
+    assert.deepEqual([entry.author, entry.licence, entry.source], ['Author 1', 'CC-BY-4.0', all[0].viewerUrl]);
+  },
   'plugin files and links between skills are intact'() {
     for (const f of ['plugin.json', 'marketplace.json']) JSON.parse(readFileSync(join(root, '.claude-plugin', f), 'utf8'));
     for (const name of readdirSync(join(root, 'skills')).filter((n) => !n.startsWith('.'))) {

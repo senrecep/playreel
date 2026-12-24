@@ -13,6 +13,7 @@ blender -b --factory-startup --python-exit-code 1 -P character.py -- --body body
                                        or for first-person arms: "sm002*=Bip01 L UpperArm+Bip01 R UpperArm"
     [--morphs "*Blink*,AA_VI_*"]       face shapes to keep; without it, all
     [--turn 90]                        degrees, when the model does not face you in the sheet     [--texture-size 1024]
+    [--speed "walk=1.4,run=4.5"]       metres per second in the game; warns when the feet of the clip are more than 10 percent off
 
 An FBX clip is called by its file name. Same bone names: the motion is copied; this is the way for animals. Other bone names:
 it is retargeted. That works between two humans, and the skeleton in the clip file has to rest in a T-pose or an A-pose.
@@ -42,7 +43,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--body", required=True)
 parser.add_argument("--add", nargs="*", default=[])
 parser.add_argument("--clips", nargs="*", default=[])
-for text in ("take", "shape", "tint", "drop", "only", "morphs", "sheet"):
+for text in ("take", "shape", "tint", "drop", "only", "morphs", "sheet", "speed"):
     parser.add_argument("--" + text, default="")
 parser.add_argument("--height", type=float, default=0)
 parser.add_argument("--turn", type=float, default=0)
@@ -651,6 +652,13 @@ for action, name, stretch, speed in baked:
             warnings.append(f"{name}: the last pose is {r['loop_gap_cm']:.0f} cm away from the first; cross-fade it")
         if not base and not -2.5 * big < r["lowest_cm"] < 2.5 * big:
             warnings.append(f"{name}: the lowest point is {r['lowest_cm']:.0f} cm from the floor")
+
+for name, wanted in items(args.speed):
+    natural = report.get(name, {}).get("ground_speed")
+    if not natural:
+        warnings.append(f"--speed {name}: " + ("no foot of this clip pushes the floor back" if name in report else f"no such clip. There are {list(report)}"))
+    elif abs(float(wanted) - natural) > 0.1 * natural:
+        warnings.append(f"{name}: the feet move at {natural} m/s and the game at {float(wanted):g}, {abs(float(wanted) / natural - 1):.0%} apart: change the speed or the clip")
 
 # ---- picture --------------------------------------------------------------------------------------------------------
 if args.sheet:

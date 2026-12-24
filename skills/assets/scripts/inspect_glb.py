@@ -57,9 +57,56 @@ class Groups:
         self.up[self.find(a)] = self.find(b)
 
 
+def black(mesh):
+    """For each triangle: did its baked picture, its baked shadow or the colour of its points turn it black? A plain black material does not count."""
+    count = len(mesh.loop_triangles)
+    loops, slot = np.empty(count * 3, np.int32), np.empty(count, np.int32)
+    mesh.loop_triangles.foreach_get("loops", loops)
+    mesh.loop_triangles.foreach_get("material_index", slot)
+    dark = np.zeros(count, bool)
+    if mesh.color_attributes:
+        colour = mesh.color_attributes[0]
+        value = np.empty(len(colour.data) * 4, np.float32)
+        colour.data.foreach_get("color", value)
+        value = value.reshape(-1, 4)[:, :3].max(1)
+        if colour.domain == "POINT":
+            points = np.empty(len(mesh.loops), np.int32)
+            mesh.loops.foreach_get("vertex_index", points)
+            value = value[points]
+        dark |= value[loops].reshape(-1, 3).mean(1) < 0.01
+    for i, mat in enumerate(mesh.materials):
+        for node in mat.node_tree.nodes if mat and mat.node_tree else ():
+            if node.type == "BSDF_PRINCIPLED":
+                socket, limit = node.inputs["Base Color"], 0.03
+            elif node.type == "GROUP" and "Occlusion" in node.inputs:
+                socket, limit = node.inputs["Occlusion"], 0.04
+            else:
+                continue
+            channel = slice(0, 3)
+            while socket and socket.is_linked and socket.links[0].from_node.type != "TEX_IMAGE":
+                step = socket.links[0]
+                if step.from_node.type == "SEPARATE_COLOR":
+                    channel = slice(*{"Red": (0, 1), "Green": (1, 2), "Blue": (2, 3)}[step.from_socket.name])
+                socket = next((s for s in step.from_node.inputs if s.is_linked), None)
+            image = socket.links[0].from_node if socket and socket.is_linked else None
+            if not image or not image.image or not image.image.size[0] or not mesh.uv_layers:
+                continue
+            place = image.inputs["Vector"].links[0].from_node if image.inputs["Vector"].is_linked else None
+            layer = mesh.uv_layers.get(getattr(place, "uv_map", "")) or mesh.uv_layers[0]
+            uv = np.empty(len(mesh.loops) * 2, np.float32)
+            layer.data.foreach_get("uv", uv)
+            uv = uv.reshape(-1, 2)[loops].reshape(-1, 3, 2).mean(1)[slot == i]
+            wide, high = image.image.size
+            pixels = np.empty(wide * high * 4, np.float32)
+            image.image.pixels.foreach_get(pixels)
+            x, y = (np.floor(uv % 1 * (wide, high)).astype(int) % (wide, high)).T
+            dark[slot == i] |= pixels.reshape(high, wide, 4)[y, x, channel].max(1) < limit
+    return dark
+
+
 def faults(objects):
-    """Faults that a still picture hides: flicker, inside-out parts, loose parts, points without a bone, faces without a material."""
-    found, points, tris, names, bare = [], [], [], [], 0
+    """Faults that a still picture hides: flicker, inside-out parts, loose parts, black faces, points without a bone, faces without a material."""
+    found, points, tris, names, dark, bare = [], [], [], [], [], 0
     depsgraph = bpy.context.evaluated_depsgraph_get()
     if sum(len(o.data.loop_triangles) for o in objects) > FAULT_LIMIT:
         return [f"more than {FAULT_LIMIT} triangles: the fault checks were skipped"]
@@ -73,6 +120,7 @@ def faults(objects):
         shape = obj.evaluated_get(depsgraph)
         mesh = shape.to_mesh()
         mesh.calc_loop_triangles()
+        dark += black(mesh).tolist()
         start, mirrored = len(points), obj.matrix_world.determinant() < 0
         points += [obj.matrix_world @ v.co for v in mesh.vertices]
         for t in mesh.loop_triangles:
@@ -91,7 +139,7 @@ def faults(objects):
     for i, p in enumerate(points):
         number.append(same.setdefault((owner.get(i), *(round(c / step) for c in p)), i))
     seen, flicker, kept, thin = {}, {}, [], 0
-    for tri, name in zip(tris, names):
+    for tri, name, is_dark in zip(tris, names, dark):
         a, b, c = (number[i] for i in tri)
         if (points[b] - points[a]).cross(points[c] - points[a]).length < 2 * step * step or len({a, b, c}) < 3:
             thin += 1
@@ -104,10 +152,10 @@ def faults(objects):
                 flicker.setdefault(name, []).append((points[a] + points[b] + points[c]) / 3)
             continue
         seen[key] = turned
-        kept.append((turned, name))
+        kept.append((turned, name, is_dark))
     if thin:
         found.append(f"{thin} triangles have no area")
-    tris, names = [t for t, _ in kept], [n for _, n in kept]
+    tris, names, dark = ([k[i] for k in kept] for i in range(3))
 
     # A part is what hangs together over edges with exactly two faces.
     edges = {}
@@ -167,7 +215,23 @@ def faults(objects):
         places = [(k if isinstance(k, str) else names[k], v[len(v) // 2]) for k, v in flicker.items()]
         found.append(f"faces lie on top of each other and will flicker: {spots(places)}")
 
-    # Parts that touch belong together. What touches neither the largest group nor sits inside another part hangs in the air.
+    # Baked light goes black where the samples lay inside another part. Only faces that look into the open matter.
+    around = [Vector((x, y, z)).normalized() for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) if x or y or z]
+    unlit = {}
+    for i in np.flatnonzero(dark).tolist():
+        p = sum((points[v] for v in tris[i]), Vector()) / 3
+        rays = [r for r in around if r.dot(normal[i]) > 0.3]
+        if sum(tree.ray_cast(p + r * near * 2, r)[0] is None for r in rays) * 2 >= len(rays):
+            unlit.setdefault(part[i], []).append(i)
+
+    def area(triangles):
+        return sum((points[tris[i][1]] - points[tris[i][0]]).cross(points[tris[i][2]] - points[tris[i][0]]).length for i in triangles)
+
+    unlit = {p: group for p, group in unlit.items() if area(group) > 0.02 * area(members[p])}  # a dark crack is no fault
+    if unlit:
+        found.append(f"{sum(map(len, unlit.values()))} open faces are baked black, is that intended? {spots([(names[p], middle(group)) for p, group in unlit.items()])}")
+
+    # Parts that touch belong together. A group that neither stands on the ground nor sits inside another part hangs in the air.
     touch, gap = Groups(len(tris)), 0.002 * largest
     for p, group in members.items():
         for i in group:
@@ -187,14 +251,10 @@ def faults(objects):
         start = points[tris[islands[island][0]][0]]
         return sum(within(start, ray, lambda j: touch.find(j) == island) for ray in rays) >= 2
 
-    def extent(island):
-        corners = [points[v] for i in islands[island] for v in tris[i]]
-        return Vector(max(p[i] for p in corners) - min(p[i] for p in corners) for i in range(3)).length
-
-    main = max(islands, key=extent)
-    loose = [(names[k], middle(group)) for k, group in islands.items() if k != main and not inside(k)]
+    ground = max(floor, 0) + gap
+    loose = [(names[k], middle(group)) for k, group in islands.items() if min(points[v].z for i in group for v in tris[i]) > ground and not inside(k)]
     if loose:
-        found.append(f"{len(loose)} part(s) touch nothing, is that intended? {spots(loose)}")
+        found.append(f"{len(loose)} part(s) touch neither the ground nor another part, is that intended? {spots(loose)}")
     return found
 
 

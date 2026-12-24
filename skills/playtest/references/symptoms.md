@@ -25,7 +25,7 @@ come from other people's reports and from the source of the libraries.
 Scale the picture to 160 by 90, keep the upper four bits of each colour, and measure the share of the most common colour:
 
 ```
-ffmpeg -v error -i shot.png -vf scale=160:90:flags=neighbor -frames:v 1 -f rawvideo -pix_fmt rgb24 - | node -e "
+ffmpeg -nostdin -v error -i shot.png -vf scale=160:90:flags=neighbor -frames:v 1 -f rawvideo -pix_fmt rgb24 - | node -e "
 const b = require('fs').readFileSync(0), n = new Map();
 for (let i = 0; i < b.length; i += 3) { const k = (b[i] >> 4) << 8 | (b[i + 1] >> 4) << 4 | b[i + 2] >> 4; n.set(k, (n.get(k) ?? 0) + 1); }
 console.log((Math.max(...n.values()) / (b.length / 3)).toFixed(3));"
