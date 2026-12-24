@@ -10,7 +10,20 @@ agents". The plan fits on one page. Show it and get a yes before you build.
 
 If the sentence needs an "and also", cut the idea in half and keep the better part.
 
-## 2. The form
+## 2. The first questions
+
+Ask those that the request leaves open, in one message, and give your own guess with each:
+
+- **What kind of game is it?** A calm trip, survival with needs, or a fight. Rules, sounds and creatures all follow from it. In one desert game the
+  answer came after the third round of building, and food, fire and a health bar had to go into rules that were made for a walk.
+- **What does "no interface" cover?** It often means the picture while playing. Pause menu, settings, map, a list of keys and saved progress are wanted all the
+  same. Ask for each by name.
+- **Where does it run?** Which computer and screen, and who gets the link.
+- **What is the bar?** One game, film or photo to be measured against. Open it before you plan, and go past its menu: one game loaded most of itself only
+  after the start button. Take pictures and write down what makes the difference. In that project it was light, surfaces and the way
+  the figure moved, not the number of triangles: the two games drew 0.5 and 1.7 million, the grey version 1.1 million.
+
+## 3. The form
 
 For a game, find the verb in the subject and let it choose the form:
 
@@ -37,7 +50,7 @@ For a video, choose how it moves forward:
 | A product | The problem, the moment it is solved, the proof |
 | A story | Someone wants something, it gets worse, they choose, it ends |
 
-## 3. The facts
+## 4. The facts
 
 For any real subject write `facts.md` before the script: the claim, a source, a second source for every date, number and "first". Then:
 
@@ -47,7 +60,7 @@ For any real subject write `facts.md` before the script: the claim, a source, a 
 - Everything on the screen must be in `facts.md`.
 - Real people who are alive: no invented words, no face made by a generator.
 
-## 4. The look
+## 5. The look
 
 Choose the look by what you can fill it with. A plain look carried through is better than a rich one with gaps.
 
@@ -56,10 +69,27 @@ Choose the look by what you can fill it with. A plain look carried through is be
 | Flat shapes and type | Any subject. Nothing to download |
 | Archive: old pictures, maps, paper | History, science, biography. Pictures from museums and Wikimedia Commons |
 | Low poly 3D | Games with people and places. Ready-made characters share one style |
-| Film-like 3D | One place, few people, strong light. A game: `cinematic.md` in `playreel:game`. A video: `blender-film.md` in `playreel:video` |
+| Film-like 3D | One place, few people, strong light. A game: `cinematic.md` in `playreel:game`, and `photoreal.md` there when it should come close to a photograph. A video: `blender-film.md` in `playreel:video` |
 | Pixel art | Small 2D games. Ready-made sheets with animation |
 
-## 5. The cast and the parts
+### The shot brief
+
+For a film, a trailer, or the one picture that a game has to live up to. Answer all eight before you build, and tell the person which answers are your guess:
+
+| Question | An answer that helps | One that does not |
+|---|---|---|
+| What is it about, and how large is that in reality? | "A wrecked ship of 60 m, half under sand" | "A beautiful desert" |
+| What happens between start and end? | "The wind uncovers a hatch" | "We see the ship" |
+| Where does the viewer stand, and why does the view move? | "At eye height with a 35 mm lens. It walks closer when the hatch shows" | "The camera flies around" |
+| What gives the light? | "The sun, 8 degrees high behind the ship. The side towards us is in shade" | "Dramatic light" |
+| What is worn or dirty? | "Rust runs down from the rivets, sand lies in the corners" | "Realistic materials" |
+| What is heard, and at which second? | "Wind all the time, metal creaks at 3.5" | "Moody music" |
+| Which picture is the cover, and which one stays at the end? | "Second 0, with the ship already in view. The open hatch stands for 2 seconds" | "It fades in and out" |
+| How would you see that it failed? | "A foot slides. The ship cannot be made out on a phone. More than the sun is pure white" | "It should look good" |
+
+Add size, length, frames per second, and the part of the picture that text will cover.
+
+## 6. The cast and the parts
 
 List everything that will be seen or heard, the biggest on the screen first:
 
@@ -74,7 +104,22 @@ List everything that will be seen or heard, the biggest on the screen first:
 - Take all characters from one maker. The eye forgives a simple style and not a mixed one.
 - Find the three most important parts before you write the script. They decide what you can show.
 
-## 6. The order
+## 7. The order
 
 Start with the part you are least sure of: the character that has to walk, the rule that has to be fun, the picture you may not find. Build
 one finished minute or one finished level, show it, and then make the rest like it.
+
+**Never show a grey version alone.** Boxes without surfaces are the right first step, and people take them for the result. Put a target picture next to it:
+a painted frame, a photo with the right light, or one corner that is finished. Say in one line what the grey version is there to answer, such as
+"is the walk too long?".
+
+## 8. A request that cannot be misread
+
+Write these four things into the brief. They also belong into every task that you give to a subagent, and they are what to suggest when the person asks how
+to write a better request.
+
+- **"I reject it if …"** Three to six things that can be seen: "sand that glows like embers", "a stone that floats", "a foot that slides". They say more than
+  "photorealistic, high quality".
+- **Numbers to report.** Frame time and on which machine, size of the download, length, how many tests ran. With the target next to each.
+- **Stops.** Where you wait for a yes: after the brief, after the grey version, before a download over 1 GB, before anything is published.
+- **"List what you faked."** The last message names what is painted on, left out, or was not looked at. Without the question nobody mentions it.

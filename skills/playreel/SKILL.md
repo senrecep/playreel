@@ -21,7 +21,7 @@ Choose the engine by the first line that matches:
 
 1. The project already uses an engine: keep it.
 2. Consoles, a Unity asset the person owns, or a Unity team: Unity. Read `references/unity-unreal.md`.
-3. Photoreal 3D and a strong graphics card: Unreal. Read `references/unity-unreal.md`.
+3. Photoreal 3D that need not open in a browser, and a strong graphics card: Unreal. Read `references/unity-unreal.md`.
 4. The result must open in a browser: web, with Phaser for 2D and three.js for 3D.
 5. Anything else: Godot.
 
@@ -43,11 +43,11 @@ after they agree.
 Ask only what changes the work, four questions at most. Take the defaults for the rest and say which ones
 you took.
 
-- Game: what the player does every few seconds, how it is won and lost, keyboard or touch, where it runs.
+- Game: what the player does every few seconds, whether it is a calm trip, survival or a fight, how it is won and lost, keyboard or touch, where it runs.
 - Video: where it is shown, how long, which language, voice or no voice.
 
 When the person gives a subject and not a design, read `references/brief.md` first. It turns a subject into a form,
-a list of checked facts, a look and a list of parts.
+a list of checked facts, a look and a list of parts. It also has the shot brief for a film, and four lines that make a request hard to misread.
 
 Write the answers as a brief of about ten lines and get a yes before you build.
 
@@ -61,6 +61,9 @@ Write the answers as a brief of about ten lines and get a yes before you build.
 - **Ask before you spend.** A paid API call or a download over 1 GB needs a yes first, with the price or the size.
 - **Keys stay in environment variables.** Never ask for a key in chat, and never read shell profiles to find one.
 - **Record every asset when you download it.** See `playreel:assets`.
+- **Somebody else's skill is code that runs as you.** Before you install one, read `SKILL.md` and every script, pin the commit you have read, and get a yes: step 4 of
+  `references/more-tools.md`.
+- **Say on which machine a command belongs** when the person uses two. A tunnel that is started on the wrong one looks like a broken game.
 - **Say what you did not check.** You cannot hear sound or judge whether a game is fun. Ask the person to do both.
 
 ## More detail
@@ -68,6 +71,7 @@ Write the answers as a brief of about ten lines and get a yes before you build.
 | When | Read |
 |---|---|
 | The request is a subject and not yet a design | `references/brief.md` |
+| A large game with parts that can be built at the same time | `references/big-build.md`: several agents, without stepping on each other |
 | Installing something, or choosing between two tools | `references/stack.md` |
 | The result will be sold or published | `references/licences.md` |
 | No page or template covers the request, the default is not enough, or the person names another tool | `references/more-tools.md`: how to find, check and add a tool or a skill |

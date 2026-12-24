@@ -22,6 +22,7 @@ One site can hold several licences. Read the licence on the page of the item, no
 | Rapier, HyperFrames, Playwright, MediaPipe | Apache-2.0 | Free. Keep the notice |
 | Blender | GPL | Your models and renders are yours. A script that uses `bpy` must be GPL-compatible when you share it |
 | Piper | GPL | The speech is yours. Each voice has its own licence, and some forbid commercial use: see `audio.md` in `playreel:assets` |
+| LYGIA | Prosperity 3.0.0 | Not for commercial work, apart from a trial of 30 days |
 | GSAP | GreenSock's own licence | Free, also commercially, but not open source. Do not put it into a tool that competes with their products |
 | Remotion | Its own licence | Companies of four or more people pay |
 | ffmpeg | LGPL or GPL, by build | Using it is free. Shipping it inside your app has duties |

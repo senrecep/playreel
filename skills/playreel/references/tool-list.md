@@ -1,6 +1,6 @@
 # Tool list
 
-Read this when you follow `more-tools.md`, or to look up the address of a tool. Sources, versions and licences were checked on 2026-12-23. Only
+Read this when you follow `more-tools.md`, or to look up the address of a tool. Sources, versions and licences were checked on 2026-12-23 and 24. Only
 the browser libraries were also tried. For the rest, prove it with something small first. Newer versions exist by now: take the version named here, or do
 step 3 of `more-tools.md` again.
 
@@ -8,12 +8,15 @@ Read only the part you need: `grep -n '^## '` on this file shows the parts.
 
 ## Browser libraries
 
-Rows with a size were tried on 2026-12-23: the import line below compiled, `vite-plugin-singlefile` built it into one HTML file, and a small call worked in
+Rows with a size were tried on those days: the import line below compiled, `vite-plugin-singlefile` built it into one HTML file, and a small call worked in
 Chromium. The size is that of the finished page, with three.js where it needs it. All the three.js rows accept three 0.187.0. Install with `npm install -E`.
 
 | Need | Tool | Take it | Mind |
 |---|---|---|---|
 | Many sparks, fires, smoke trails in three.js | [three.quarks](https://github.com/Alchemist0823/three.quarks) 0.18.0, MIT | `three.quarks@0.18.0 quarks.core@0.18.0`. `import { BatchedRenderer, ParticleSystem } from 'three.quarks'`, and `update(delta)` every frame. 0.7 MB | For `WebGPURenderer` import from `'three.quarks/webgpu'`. That entry was not tried |
+| Lens effects and colour correction for the plain 3D view | [postprocessing](https://github.com/pmndrs/postprocessing) 6.39.6, Zlib | `import { EffectComposer, RenderPass, EffectPass, BloomEffect } from 'postprocessing'`, with `frameBufferType: HalfFloatType`. 0.6 MB | Only `WebGLRenderer`, so not the cinematic template, which has its own. Accepts three below 0.188. Set the tone mapping there and not on the renderer. |
+| A still with soft shadows and bounced light, in the browser | [three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer) 0.0.31, MIT | `three-gpu-pathtracer@0.0.31 three-mesh-bvh@0.10.1`. `import { WebGPUPathTracer } from 'three-gpu-pathtracer/webgpu'` | Read, not tried. Needs WebGPU and a graphics card. Its author calls that version not stable. For a film take Blender |
+| Ready-made pieces of shader code, from noise to shading | [LYGIA](https://github.com/patriciogonzalezvivo/lygia) 1.4.1, Prosperity 3.0.0 | `lygia@1.4.1`, and a bundler plug-in that understands `#include` | Read, not tried. **Not for commercial work**, apart from a trial of 30 days |
 | Enemies walk around walls in a 3D level | [recast-navigation](https://github.com/isaac-mason/recast-navigation-js) 0.44.0, MIT | `recast-navigation@0.44.0 @recast-navigation/three@0.44.0`. `import { init, NavMeshQuery } from 'recast-navigation'`, `import { threeToSoloNavMesh } from '@recast-navigation/three'`, first `await init()`. 1.1 MB | For ramps and several floors. `cs`, `ch` set the cell size, `walkableRadius` counts cells. On one flat floor take `distances()`, see `enemies.md` in `playreel:game` |
 | The camera glides to a place or fits an object | [camera-controls](https://github.com/yomotsu/camera-controls) 3.1.2, MIT | `import CameraControls from 'camera-controls'`, once `CameraControls.install({ THREE })`, and `update(delta)` every frame. 0.8 MB | Instead of `OrbitControls`, not beside it |
 | A scanned real place or object (Gaussian splats) | [Spark](https://github.com/sparkjsdev/spark) 2.4.0, MIT | `import { SparkRenderer, SplatMesh } from '@sparkjsdev/spark'`. 3.2 MB plus the scan | Only `WebGLRenderer`, so not the cinematic template. For one file pass `fileBytes`, not `url`. A scan has its own licence |
@@ -77,6 +80,7 @@ Start with `blender.md` and `characters.md` in `playreel:assets`. They cover mos
 | A skeleton for a model that has none | [UniRig](https://github.com/VAST-AI-Research/UniRig) at commit `6793c66`, MIT | `generate_skeleton.sh`, `generate_skin.sh`, `merge.sh` in `launch/inference/` | NVIDIA card with 8 GB. Not on a Mac. The makers point to [SkinTokens](https://github.com/VAST-AI-Research/SkinTokens) as the successor, 14 GB |
 | Motion from the person's own cameras | [FreeMoCap](https://github.com/freemocap/freemocap) v2.0.0-alpha.26, AGPL-3.0 | The person installs it and records. You retarget the file it exports | Sends usage data unless it is switched off in the settings |
 | Plants, rocks, corals, rooms from rules | [Infinigen](https://github.com/princeton-vl/infinigen) at commit `3a33ea7`, BSD-3-Clause | Python 3.11, `INFINIGEN_MINIMAL_INSTALL=True pip install -e ".[infinigen1]"`, then one object at a time | Slow and large. The export bakes the materials and loses some. No animation |
+| Sand, water, cloth and soft bodies that push each other, for a film | [Genesis World](https://github.com/Genesis-Embodied-AI/genesis-world) 1.7.0, Apache-2.0 | In a virtual environment with PyTorch: `pip install genesis-world==1.7.0`, Python 3.12 to 3.14. Write the points of each frame to a file and load them in Blender | Read, not tried. Its aim is to train robots, and PyTorch alone takes gigabytes. Try the simulations inside Blender first |
 | An anime figure that the person designs | [VRoid Studio](https://vroid.com/en/studio), free, not open source | The person exports a `.vrm` file | Windows and macOS only. Not CC0: read the terms |
 
 ## Pictures, 3D models, sound and voice
@@ -100,6 +104,7 @@ The choice between them, the price and the steps are in `generate.md` and `audio
 | Need | Tool | Take it | Mind |
 |---|---|---|---|
 | The project already uses Remotion | [Remotion](https://github.com/remotion-dev/remotion) 4.0.551 | `npm i -E remotion@4.0.551 @remotion/cli@4.0.551`. Its [skills](https://github.com/remotion-dev/skills) at commit `2d81424`: copy one folder | Companies with four or more people pay. The skills carry no licence file, so do not republish them. `npx remotion skills add` brings the newest files, not the ones you have read |
+| The person has a Lottie file from a designer | [lottie-web](https://github.com/airbnb/lottie-web) 5.13.0, MIT | `import lottie from 'lottie-web/build/player/lottie_light.js'`, `autoplay: false`, and `goToAndStop(t * fps, true)`. 0.2 MB | For new work take GSAP. No release since May 2025. Expressions in a file are code: the light build leaves them out |
 | Subtitles from speech in a video | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) 1.2.1, MIT | `pip install faster-whisper==1.2.1` in a virtual environment | `npx hyperframes transcribe` is often enough. Names come out wrong: the person reads them |
 | Recording the screen with camera and sound | [OBS Studio](https://github.com/obsproject/obs-studio) 33.0.3, GPL-2.0 | The person installs and uses it | For the game alone use the recorder in `parts.md` in `playreel:game` |
 
@@ -107,7 +112,7 @@ The choice between them, the price and the steps are in `generate.md` and `audio
 
 | Need | Tool | Take it | Mind |
 |---|---|---|---|
-| Why is it slow, what fills the memory | [chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp) 1.17.0, BSD-3-Clause | `claude mcp add chrome-devtools --env CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS=1 -- npx -y chrome-devtools-mcp@1.17.0 --no-usage-statistics --no-performance-crux` | Without the two flags it sends data to Google |
+| Why is it slow, what fills the memory | [chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp) 1.17.0, BSD-3-Clause | `claude mcp add chrome-devtools --env CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS=1 -- npx -y chrome-devtools-mcp@1.17.0 --no-usage-statistics --no-performance-crux` | Without the two flags it sends data to Google. It finds only Google Chrome: for Chromium `preflight.mjs web` prints this line with `--executablePath` |
 | Clicking through a page without a test file | [playwright-mcp](https://github.com/microsoft/playwright-mcp) 0.0.88, Apache-2.0 | `claude mcp add playwright -- npx -y @playwright/mcp@0.0.88 --isolated` | The tests in `playreel:playtest` are repeatable, so prefer them |
 | Hands, gestures, face or objects from the camera | [MediaPipe](https://github.com/google-ai-edge/mediapipe) | `body-control.md` in `playreel:game` | |
 
