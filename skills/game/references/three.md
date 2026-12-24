@@ -95,7 +95,8 @@ These traps give no error. The first three were measured with 0.21.0.
 
 Load GLB files with `GLTFLoader`. Before you load one, look at it with `inspect_glb.py` from `playreel:assets`. Check
 its size in metres, its triangles and its base height there: a wrong scale is hard to see inside the game. For people and animals
-read `characters.md` in `playreel:assets`.
+read `characters.md` in `playreel:assets`. For walls and rocks run `collide.py` from there: it writes boxes, cylinders and hulls that stop the
+player, and with `--check` it names solid places that let the player through.
 
 The build is one HTML file, so models, skies and sounds go into it as text. Take them as `?url&inline` and decode them yourself:
 

@@ -7,21 +7,24 @@
 // node find.mjs pictures <words> [--from commons|met|cleveland]        museum and archive pictures, free ones only
 // node find.mjs sounds <words>                                         recordings from Wikimedia Commons, free ones only
 // node find.mjs ambientcg <words> [--type material|hdri|decal|atlas]   surfaces and skies, CC0
+// node find.mjs sketchfab <words> [--licence cc0|by] [--max-tris 500000] [--sheet shots/petra.jpg]   models to download after a sign-in
+// node find.mjs took <Sketchfab link> <file ...>                       writes a model that the person downloaded there into the ledger
 // node find.mjs get <id ...> --to <folder> [--size 1k] [--yes]         without --yes it only prints the plan
 //   ids: rocketbox:*Male_Adult_01*  owner/repo@commit:path  polyhaven:ammo_box  commons:File:x.jpg  met:123  cleveland:123  ambientcg:Asphalt033
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, extname, join, posix, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { inflateRawSync } from 'node:zlib';
 
 const stop = (message, code = 2) => { console.error(message); process.exit(code); };
-const HELP = readFileSync(import.meta.filename, 'utf8').split('\n').slice(1, 11).map((l) => l.slice(3)).join('\n');
+const HELP = readFileSync(import.meta.filename, 'utf8').split('\n').slice(1, 13).map((l) => l.slice(3)).join('\n');
 const options = {
   type: { type: 'string' }, from: { type: 'string', default: 'commons' }, to: { type: 'string' }, size: { type: 'string', default: '1k' },
   limit: { type: 'string' }, yes: { type: 'boolean' }, licence: { type: 'string' }, author: { type: 'string' }, title: { type: 'string' },
+  sheet: { type: 'string' }, 'max-tris': { type: 'string' },
 };
 let parsed;
 try { parsed = parseArgs({ allowPositionals: true, options }); } catch (e) { stop(`${e.message}\n\n${HELP}`); }
@@ -258,6 +261,61 @@ async function polyhaven(words) {
   console.log(`\n${found.length} ${type}, all CC0, realistic. The search uses the free Poly Haven API: https://polyhaven.com`);
 }
 
+// ---- Sketchfab: search only. The person signs in and downloads in the browser ----------------------------------------
+
+const SKETCHFAB = 'https://api.sketchfab.com/v3';
+const uidOf = (text) => text.match(/([0-9a-f]{32})(?:[/?#].*)?$/)?.[1];
+/** Some authors forbid the use with AI. Sketchfab shows that as the tag "noai". */
+const noAI = (m) => (m.tags ?? []).some((t) => /^no-?ai$/i.test(t.slug ?? t.name)) || /\bno-?ai\b/i.test(`${m.name} ${m.description ?? ''}`);
+const LICENCES = { cc0: 'CC0-1.0', by: 'CC-BY-4.0' };
+
+async function sketchfab(words) {
+  const limit = Number(v.limit ?? 24);
+  const kinds = v.licence ? [v.licence.toLowerCase().replace(/^cc-(?=by)/, '')] : ['cc0', 'by'];
+  if (!LICENCES[kinds[0]]) stop('--licence cc0 or by. The other licences of Sketchfab forbid sale or changes, or ask you to share alike.');
+  const found = new Map();
+  let refused = 0;
+  for (const licence of kinds) {   // the service takes one licence for each question, and 24 models at most. A scan of points only has no faces
+    const query = new URLSearchParams({ type: 'models', downloadable: 'true', count: 24, license: licence, q: words, ...(v['max-tris'] ? { max_face_count: v['max-tris'] } : {}) });
+    for (const m of (await json(`${SKETCHFAB}/search?${query}`)).results) if (noAI(m)) refused++; else if (m.faceCount) found.set(m.uid, { ...m, licence: LICENCES[licence] });
+  }
+  // CC0 first, and then in the order of the service
+  const shown = [...found.values()].slice(0, limit);
+  const cols = 6;
+  shown.forEach((m, i) => {
+    const file = m.archives?.glb ?? m.archives?.gltf;
+    const facts = [m.user.displayName, m.licence, `${m.faceCount.toLocaleString('en')} triangles`, file && `${mb(file.size)}, ${file.textureMaxResolution ? `textures ${file.textureMaxResolution} px` : 'no textures'}`, m.animationCount && `${m.animationCount} clips`, /\bAI\b/.test(m.description ?? '') && 'the text speaks of AI: read it'];
+    console.log(`${String(i + 1).padStart(2)}  row ${Math.floor(i / cols) + 1}, column ${i % cols + 1}  ${m.name}\n    ${facts.filter(Boolean).join(' | ')}\n    https://sketchfab.com/3d-models/${m.uid}`);
+  });
+  console.log(`\n${shown.length} of ${found.size} models. ${refused} more are marked NoAI and not shown.`);
+  if (!shown.length) stop('Nothing found. The name of a real place or object finds more than a general description: "petra", not "ancient temple ruins".', 1);
+  if (v.sheet) {
+    const { sheet } = await import('../../playtest/scripts/sheet.mjs');
+    const folder = mkdtempSync(join(tmpdir(), 'sketchfab-'));
+    try {
+      await each(shown, async (m, i) => {
+        const picture = [...m.thumbnails.images].sort((a, b) => a.width - b.width).find((t) => t.width >= 250) ?? m.thumbnails.images[0];
+        writeFileSync(join(folder, `${String(i + 1).padStart(3, '0')}.jpg`), Buffer.from(await (await ask(picture.url)).arrayBuffer()));
+      }, 3);
+      mkdirSync(dirname(resolve(v.sheet)), { recursive: true });
+      sheet(folder, { out: resolve(v.sheet), count: shown.length, cols });
+    } finally { rmSync(folder, { recursive: true, force: true }); }
+    console.log(`Open ${v.sheet} and choose with your eyes.`);
+  }
+  console.log('Next: read the page of each one that you want. A model out of a known game or film is not free, whatever its licence says. Then the person signs in,\ndownloads the GLB with the button of the page, and you run: node find.mjs took <link> <file>');
+}
+
+async function took([link = '', ...files]) {
+  const uid = uidOf(link);
+  if (!uid || !files.length) stop('Usage: node find.mjs took https://sketchfab.com/3d-models/<name>-<id> <file ...>');
+  for (const f of files) if (!existsSync(f)) stop(`No such file: ${f}`);
+  const m = await json(`${SKETCHFAB}/models/${uid}`);
+  if (noAI(m)) stop(`${m.name} is marked NoAI. Take another model.`);
+  const licence = LICENCES[m.license?.slug] ?? stop(`${m.name}: its licence is ${m.license?.label ?? 'not named'}. This tool records CC0 and CC BY only.`);
+  record(files, { title: m.name, author: m.user.displayName, licence, licenceUrl: m.license.url, source: m.viewerUrl });
+  console.log(`Recorded ${files.length} file(s): ${m.name} by ${m.user.displayName}, ${licence}.`);
+}
+
 // ---- get -----------------------------------------------------------------------------------------------------------
 
 const safe = (path) => path.split('/').map((p) => p.normalize('NFC').replace(/[<>:"|?*\\\u0000-\u001f]/g, '_').replace(/[. ]+$/, '').replace(/^(con|prn|aux|nul|com\d|lpt\d)(?=\.|$)/i, '_$1').slice(-120)).filter(Boolean).join('/');
@@ -357,6 +415,14 @@ async function planOne(id) {
   return { items: [{ save: `${x.source}/${safe(x.name)}`, url: x.url, size: x.size, facts: { title: x.title, author: x.author, licence: x.licence, licenceUrl: x.licenceUrl, source: x.page }, check: { sha1: x.sha1 }, slow: true }], missing: [] };
 }
 
+function record(files, f) {
+  const facts = Object.entries({ licence: f.licence, 'licence-url': f.licenceUrl, source: f.source, author: f.author, title: f.title, via: f.via }).flatMap(([k, x]) => (x ? [`--${k}=${x}`] : []));
+  for (let n = 0; n < files.length; n += 60) {
+    const r = spawnSync(process.execPath, [join(import.meta.dirname, 'ledger.mjs'), 'add', ...files.slice(n, n + 60), ...facts], { encoding: 'utf8' });
+    if (r.status !== 0) stop(`The files are there, but not recorded: ${r.stderr}`);
+  }
+}
+
 async function get(ids) {
   if (!ids.length || !v.to) stop('Usage: node find.mjs get <id ...> --to <folder> [--yes]');
   const plans = [];
@@ -380,7 +446,7 @@ async function get(ids) {
     process.exit(3);
   }
 
-  const took = async (i) => {
+  const fetchOne = async (i) => {
     const file = resolve(v.to, i.save);
     i.files = [file];
     if (i.zip) {
@@ -413,18 +479,10 @@ async function get(ids) {
     writeFileSync(file, data);
     if (i.slow) await wait(1000);
   };
-  await each(items.filter((i) => !i.slow), took);
-  await each(items.filter((i) => i.slow), took, 1);
+  await each(items.filter((i) => !i.slow), fetchOne);
+  await each(items.filter((i) => i.slow), fetchOne, 1);
 
-  for (const [name, list] of groups) {
-    const f = JSON.parse(name);
-    const facts = Object.entries({ licence: f.licence, 'licence-url': f.licenceUrl, source: f.source, author: f.author, title: f.title, via: f.via }).flatMap(([k, x]) => (x ? [`--${k}=${x}`] : []));
-    const assets = list.filter((i) => !i.text).flatMap((i) => i.files);
-    for (let n = 0; n < assets.length; n += 60) {
-      const r = spawnSync(process.execPath, [join(import.meta.dirname, 'ledger.mjs'), 'add', ...assets.slice(n, n + 60), ...facts], { encoding: 'utf8' });
-      if (r.status !== 0) stop(`Downloaded, but not recorded: ${r.stderr}`);
-    }
-  }
+  for (const [name, list] of groups) record(list.filter((i) => !i.text).flatMap((i) => i.files), JSON.parse(name));
   console.log(`Downloaded ${mb(items.flatMap((i) => i.files).reduce((s, f) => s + statSync(f).size, 0))} and recorded in assets.ledger.json. Look at every model and picture before you build on it.`);
 }
 
@@ -432,7 +490,8 @@ const words = rest.join(' ');
 if (command === 'packs') searchPacks(words);
 else if (command === 'list') await list(rest);
 else if (command === 'get') await get(rest);
-else if (['repos', 'pictures', 'sounds', 'polyhaven', 'ambientcg'].includes(command)) {
+else if (command === 'took') await took(rest);
+else if (['repos', 'pictures', 'sounds', 'polyhaven', 'ambientcg', 'sketchfab'].includes(command)) {
   if (!words) stop(`Say what you look for, in English: node find.mjs ${command} chess board`);
-  await { repos, pictures, sounds, polyhaven, ambientcg }[command](words);
+  await { repos, pictures, sounds, polyhaven, ambientcg, sketchfab }[command](words);
 } else stop(HELP);

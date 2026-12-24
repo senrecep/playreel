@@ -66,7 +66,12 @@ The script prints one `CHARACTER` line and draws a sheet with one row per clip. 
 
 - `warnings` must be empty, or you can say why each one does not matter.
 - `lowest_cm` is near 0 when a foot stands on the floor. `loop_gap_cm` is near 0 when a clip can repeat.
-- `ground_speed` is how fast the feet push the floor back, in metres per second. Walk at that speed, and the feet do not slide.
+- `ground_speed` is how fast the feet push the floor back, in metres per second. Walk at that speed, and the feet do not slide. Give the speeds of
+  the game with `--speed "walk=1.4,run=4.5"`, also for a finished GLB as `--body`: it warns when they are more than 10 percent off. In one desert
+  game the run was a sprint at twice the speed, because nobody had measured the clip. In the running game `motion.mjs` in `playreel:playtest` checks the same: `ratio` should be near 1.
+
+`Meshopt decoder library not found` comes from the Blender package of Arch Linux, which lacks that library. The Mesh2Motion clips need it. Unpack
+them first: `npx --yes @gltf-transform/cli@4.5.1 copy walk.glb unpacked/walk.glb`. Run on Linux, the clip then worked.
 
 Look at the sheet as a strict animator would, one row at a time:
 
@@ -89,7 +94,7 @@ const mixer = new THREE.AnimationMixer(man);
 const clip = (name: string) => mixer.clipAction(THREE.AnimationClip.findByName(gltf.animations, name)!);
 clip('Idle_A').play();
 // change: next.reset().play(); old.crossFadeTo(next, 0.25, false);
-// legs: clip('Walk').timeScale = speed / ground_speed, between 0.8 and 1.25. Outside that, change the clip.
+// legs: clip('Walk').timeScale = speed / ground_speed, between 0.9 and 1.1 at full speed. Outside that, change the clip.
 // each frame: mixer.update(dt);
 ```
 

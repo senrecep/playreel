@@ -17,7 +17,7 @@ download after a yes, and what to do when nothing fits.
 
 Take the first source that is good enough:
 
-1. A CC0 pack from the catalog or from `references/sources.md`.
+1. A CC0 pack from the catalog or from `references/sources.md`. For a photo-like game also a scan: `find.mjs sketchfab petra --sheet shots/petra.jpg`.
 2. Code: SVG, canvas, or a Blender script.
 3. A CC-BY item, with credit.
 4. A generator, local or paid. Read `references/generate.md`.
@@ -63,7 +63,9 @@ triangles, size in metres and warnings.
 
 - To copy a picture, add `--ref front=front.png side=side.png`. It measures the outline and names the heights that differ. See `references/blender.md`.
 - `--bake 512` keeps grain and rust in the file, and `inspect_glb.py --size 768` gives a closer look.
-- `scripts/shrink_glb.py -- in.glb out.glb 512` writes the same model with smaller pictures.
+- `scripts/shrink_glb.py -- scan.glb rock.glb 1024 --tris 12000 --height 3.5 --far 1500 --change 60` turns a scan into a light model with a second
+  level for the distance. Without `--tris` it only makes the pictures smaller.
+- `scripts/collide.py -- rock.glb rock.collide.json` writes the shapes that stop the player and names solid places that would let him through.
 - `scripts/shot.py` renders a turn of the object for a video. `scripts/fall.py` lets things fall and saves it as a clip.
 - Without `--python-exit-code 1` Blender exits 0 after a Python error.
 - Give the script flags after `--`. Read `references/blender.md` before you model anything more complex than boxes.
@@ -92,5 +94,6 @@ Make it from code, or generate it as in `references/generate.md`. For another to
 ## Finished means
 
 - `ledger.mjs check` passes.
+- `inspect_glb.py` gives no warning that you cannot explain, and `collide.py` ends with 0 for everything solid that a player can reach.
 - You looked at each model and picture alone, and then inside the game or video.
 - The person has listened to the sounds.

@@ -27,6 +27,7 @@ Search with one or two plain words. Whole sentences find nothing. Try the thing 
 | Old pictures, paintings, maps, photographs | `pictures chess`, with `--from commons`, `met` or `cleveland` | Only free ones. Date and author come along |
 | Ground, walls, bark, cloth, leaves, decals | `ambientcg asphalt`, with `--type material`, `hdri`, `decal` or `atlas`, then `get ambientcg:<Id>` | CC0. About 10 MB at 1k and 36 MB at 2k. three.js, Godot and Blender use the `NormalGL` file |
 | Recorded sounds | `sounds "door creak"` | PD, CC0 and CC BY from Wikimedia Commons. Many hits are spoken words. Look into the sound packs of the catalog first |
+| Scans and detailed single models | `sketchfab petra --sheet shots/petra.jpg`, with `--licence cc0` or `by`, `--max-tris 500000` | CC0 and CC BY from Sketchfab. It only searches, see below |
 | Anything else | `repos "low poly office"` | GitHub repositories with licence and age |
 
 `list owner/repo` shows the files of any public repository, and `list owner/repo:folder` goes deeper when the repository is too large. Without a
@@ -37,6 +38,17 @@ To find names, https://3d.devanshutak.xyz/data.json lists about 5,400 places wit
 and it also names sites that agents may not use.
 
 After that, search the web for the thing plus `CC0`, `glb` or `rigged`, and read the page of the item.
+
+## Models from Sketchfab
+
+1. Search for the name of a place or a thing. In one desert game `petra` and `persepolis` found far better scans than "ancient temple ruins scan".
+2. Open the sheet and choose with your eyes. Models that their author marked NoAI are left out already.
+3. Read the page of each choice. What comes out of a known game or film is not free, even when the uploader wrote CC BY.
+4. The person signs in and presses the download button of the page. Do not automate the sign-in. Then record the file:
+   `node "<this skill>/scripts/find.mjs" took <link of the page> assets/downloads/petra.glb`
+5. Look at it from three sides before you plan with it. Of 19 downloads in that game several looked good only on the small picture.
+
+Most detailed models have 0.3 to 2.5 million triangles, and many figures have no skeleton. Make them light as `blender.md` describes.
 
 ## Read the licence of the file, not of the project
 
@@ -93,7 +105,7 @@ to put it in. Then add it to the ledger.
 | opengameart.org | Sprites, music | Licence per item, also GPL and CC-BY-SA |
 | quaternius.com | Characters, animals, guns, nature | CC0 on many packs. Read the pack page |
 | mixamo.com | Motion for people | Free with an account. Do not share the raw files |
-| sketchfab.com, poly.pizza, itch.io | Single models | Licence per item |
+| poly.pizza, itch.io | Single models | Licence per item |
 | freesound.org | Recorded sounds | CC0, CC-BY or CC-BY-NC, per item |
 
 Never get around a login, a robot check or a refused request. Take another source.
@@ -106,8 +118,8 @@ Never get around a login, a robot check or a refused request. Take another sourc
 - For a file made from others: `ledger.mjs add src/art/dwarf.glb --from assets/downloads/quaternius-people`. The strictest licence of its parts counts.
 - `ledger.mjs credits` writes the names for the end screen or the video description.
 
-A GLB that is too heavy: `npx --yes @gltf-transform/cli@4.5.1 inspect big.glb`, then
-`npx --yes @gltf-transform/cli@4.5.1 optimize big.glb small.glb --texture-size 1024`. Write to a new file and look at it again. `optimize` was not run
-while this page was written. It compresses geometry with Meshopt by default, so three.js needs `loader.setMeshoptDecoder(MeshoptDecoder)`.
+A model that is too heavy: `shrink_glb.py`, described in `blender.md`. For a model with a skeleton that has too many triangles, try
+`npx --yes @gltf-transform/cli@4.5.1 optimize big.glb small.glb --texture-size 1024`. That was not run while this page was written. It compresses
+geometry with Meshopt by default, so three.js needs `loader.setMeshoptDecoder(MeshoptDecoder)`.
 
 For interface ideas the person can browse gameuidatabase.com. The site does not allow automated reading.

@@ -1,6 +1,6 @@
 # Blender without its window
 
-Run on 5.3.1, macOS. The scripts avoid what is new in 5.x, but nobody ran them on 4.5 LTS. Only `shot.py` uses the graphics card. The others need
+Run on 5.3.1, on macOS and Linux. The scripts avoid what is new in 5.x, but nobody ran them on 4.5 LTS. Only `shot.py` uses the graphics card. The others need
 seconds, and the first start on a card can take minutes. Start each one with
 `blender -b --factory-startup --python-exit-code 1 -P "<this skill>/scripts/NAME.py" --`, followed by its arguments.
 
@@ -8,6 +8,8 @@ seconds, and the first start on a card can take minutes. Start each one with
 |---|---|---|
 | `make_prop.py` | `crate.glb --bake 512` | Template for a prop. Copy it together with `bake.py` and change `build()` |
 | `inspect_glb.py` | `crate.glb shots/crate --size 768` | Numbers, warnings and five pictures of the exported file. `--ref` measures it against a picture |
+| `shrink_glb.py` | `scan.glb rock.glb 1024 --tris 12000 --height 3.5` | A light model out of a heavy one. Without `--tris` only smaller pictures |
+| `collide.py` | `rock.glb rock.collide.json` | Shapes that stop the player, and the check that they do |
 | `shot.py` | `crate.glb frames/crate_ --size 1080x1920 --seconds 6` | One clean turn as transparent PNG frames |
 | `fall.py` | `fall.glb` | Template for things that fall, as a GLB with the clip `Fall` |
 | `card.py` | | `use_gpu()` for your own scripts that render for long. Copy it next to your script |
@@ -46,9 +48,44 @@ the material. Use `--size 768` for a door on a house or a similar small detail. 
 
 - **Will flicker:** two faces share one plane. Move one by 1 mm or delete it. Shields or books that share one hand also cause this.
 - **Inside out:** the faces of a closed part look inwards. Run `bmesh.ops.recalc_face_normals`. Open shapes are not checked.
-- **Touch nothing:** a part hangs in the air. Fine for a halo, a robot with loose hands, or a set of separate things.
+- **Touch neither the ground nor another part:** it hangs in the air. Fine for a halo or a robot with loose hands. In one desert game stones
+  of a temple and the ends of cables hung like this, and nobody saw it in the pictures. The ground is height 0.
+- **Baked black:** an open face got its light from samples that lay inside another part. Bake again with more points, or move the part.
+  Colour pictures, baked occlusion and point colours are read. A material that is plainly black is not reported.
 - **Follow no bone:** these points stay behind when the character moves.
 - Above 300,000 triangles these checks are skipped, and the warning says so.
+
+## Make a heavy model light
+
+A scan or a sculpture has up to millions of triangles. This makes one light mesh, and a normal map keeps the detail:
+
+`… shrink_glb.py" -- scan.glb src/art/rock.glb 1024 --tris 12000 --height 3.5 --far 1500 --change 60`
+
+- `--height` is the real height in metres. The origin moves to the middle of the base. `--turn 90` turns the front.
+- `--far` writes `rock_far.glb` for the camera beyond `--change` metres. In three.js: `lod.addLevel(near, 0); lod.addLevel(far, 60);`
+- Open `rock_look.png`: before, near and far, from two sides. Then `rock_change.png`: both outlines as large as they are on a 1440-line screen at
+  that distance, with the difference in colour. The script warns above 1 percent. Do not choose the far level by its triangle count alone.
+- `--fov` is the vertical angle of the game camera, 50 without it. `off_cm` says how far the light surface lies from the old one.
+- Thin poles and wires vanish first. Give them to another file, or raise the number.
+- It refuses a skeleton, glass and lamps. Leaves with a transparent picture also stop it.
+
+On a Linux machine, on the processor, a rock scan went from 305,000 to 12,000 triangles and from 35.5 to 1.2 MB in 64 seconds, and a rocket engine
+from 49,000 to 20,000 and from 13.6 to 1.2 MB in 40 seconds. Both times include a far level. Nobody tried more than 305,000 triangles.
+
+## Shapes that stop the player
+
+Make them from the model, not by hand. In one desert game the big part of a rock pile stopped the player, and the small parts let him through.
+
+`… collide.py" -- src/art/rock.glb src/art/rock.collide.json`
+
+It writes at most 24 boxes, cylinders and upright hulls, leaves gates open, and checks itself. A model of 12,000 triangles took 4 seconds.
+
+- `--low 0.4` is the step that the player climbs, `--high 1.8` the head. What is lower than the step gets no shape. A model that is sunk into the
+  ground needs both raised by that depth. A raised floor counts as solid, so export it apart.
+- `--check` tests a file that exists, also one written by hand. `passes` names the solid places that no shape covers, with part and position, and
+  the script ends with 1. `blocks` names open places that a shape closes. Raise `--max` when it closes a gate.
+- The numbers fit three.js as they are: `mesh.position.set(...centre)`, `mesh.rotation.y = turn`. Move and scale them together with the model.
+- Run it again after each change of the model. Then walk against the model in the game once, from each side.
 
 ## Build from a picture
 

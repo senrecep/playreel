@@ -94,7 +94,6 @@ A foot stops at once when it lands, so the start and the end of `planted` may ju
 record a few frames more on both sides. An ease that begins at full speed, such as `power3.out`, counts as a jump. For a title that is meant, so
 list it in `expected`.
 
-In one desert game the run was a sprint made for twice the speed of the rules, because nobody had measured the clip. `ground_speed` from
-`character.py` in `playreel:assets` tells the right speed before you start, and `ratio` checks it in the running game.
+`ground_speed` from `character.py` in `playreel:assets` tells the right speed before you start, and `ratio` checks it in the running game.
 
 Run on Linux: the 3D starter, the video template, and three CC0 clips of walking on the spot. In one of the clips the loop ended 3 cm off. The line for Blender ran on a small rig in 5.3.1.
