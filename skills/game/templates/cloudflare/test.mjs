@@ -26,7 +26,7 @@ let log = '';
 const migrate = spawnSync(process.execPath, [...wrangler, 'd1', 'migrations', 'apply', 'DB', ...local], { cwd: here, env, encoding: 'utf8' });
 assert.equal(migrate.status, 0, migrate.stdout + migrate.stderr);
 const server = spawn(process.execPath, [...wrangler, 'dev', '--ip', '127.0.0.1', '--port', new URL(base).port, '--inspector-port', String(await free()),
-  '--assets', join(work, 'dist'), '--var', 'KEEP_ROOM_HOURS:0.0005', '--show-interactive-dev-session=false', ...local], { cwd: here, env, detached: !windows });
+  '--assets', join(work, 'dist'), '--var', 'KEEP_ROOM_HOURS:0.001', '--show-interactive-dev-session=false', ...local], { cwd: here, env, detached: !windows });
 for (const out of [server.stdout, server.stderr]) out.on('data', (d) => { log += d; });
 const stop = () => {
   if (windows) spawnSync('taskkill', ['/pid', String(server.pid), '/t', '/f']);
@@ -140,11 +140,24 @@ const checks = {
     assert.equal((await tab.until((m) => m.t === 'welcome', 'the tab')).x, X + 2);
     assert.equal((await until(() => got.find((m) => m.t === 'end'), 'the first tab ends')).why, 'opened elsewhere');
     tab.ws.close();
-    await sleep(4500);   // the check keeps an empty room for 1.8 s, the real one for a day
+    await sleep(6500);   // the check keeps an empty room for 3.6 s, the real one for a day
     const later = await socket('room3', { cookie });
     assert.equal(sockets.length, 2, 'the first tab does not fight for the seat');
     assert.equal((await later.until((m) => m.t === 'welcome', 'a clean room')).x, X, 'an empty room is deleted');
     later.ws.close();
+  },
+  async 'the time of an empty room begins when the last player leaves'() {
+    const { cookie } = await guest();
+    const long = await socket('room4', { cookie });
+    const { seat } = await long.until((m) => m.t === 'welcome', 'the welcome');
+    long.move(X + 1, Y);
+    await long.until(at(seat, X + 1), 'the move');
+    await sleep(6000);   // the alarm of the join has come once and stands at 7.2 s now
+    long.ws.close();
+    await sleep(2200);
+    const back = await socket('room4', { cookie });
+    assert.equal((await back.until((m) => m.t === 'welcome', 'the way back')).x, X + 1, 'the room was deleted although it was empty only for a moment');
+    back.ws.close();
   },
   async 'too many calls are turned away'() {   // last, because it uses up the minute
     const answers = await Promise.all(Array.from({ length: 150 }, () => fetch(`${base}/api/save`).then((r) => r.status)));
