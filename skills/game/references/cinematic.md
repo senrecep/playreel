@@ -26,12 +26,17 @@ On an M3 Pro it ran at 60 frames per second at 2560x1440, with WebGPU and with W
 were not measured. On an RTX 4060 the graphics card needs 5.5 to 6.1 ms for a picture of that size.
 `keepUp()` lowers the resolution when frames take too long.
 
-A cloud sandbox or a CI server often has no graphics hardware at all. There one picture takes a second or much longer, and the full
-test run passes its time limit. Fewer effects hardly help. Test the rules with `npm run bot`, and the picture with the short run:
+Headless Chromium on Linux draws with the processor unless flags tell it to use the card. The tests set them when they see a card. With the
+RTX 4060 all page tests then took 34 seconds, drawn with WebGL 2, because that browser offered no WebGPU.
+
+A cloud sandbox or a CI server often has no card, or no Vulkan driver for it. There one picture takes a second or much longer, and most of the
+full test run fails at its time limit. Fewer effects hardly help. Test the rules with `npm run bot`, and the picture with the short run:
 
 ```
 npm run play -- -g "starts|fits" --workers=1 --timeout=600000
 ```
+
+With the card hidden, these 3 tests took 7 minutes on the same computer.
 
 Press T in the running game. Every number in `LOOK` has a slider there, so the person can set the light and send you
 "Copy changes".

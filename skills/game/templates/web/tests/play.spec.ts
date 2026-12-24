@@ -41,12 +41,12 @@ test('pauses and goes on', async ({ page }) => {
   await open(page);
   await start(page);
   await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
   const before = await state(page);
   expect(await advance(page, 500)).toEqual(before);
   await expect(page.getByRole('button', { name: 'Continue' })).toBeFocused();
   await page.screenshot({ path: 'shots/06-paused.png' });
-  await page.keyboard.press('p');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#menu')).toBeHidden();
   expect((await advance(page, 500)).time).toBeGreaterThan(before.time + 0.4);
 });
 

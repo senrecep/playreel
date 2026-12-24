@@ -5,6 +5,7 @@ import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 import { build } from 'vite';
+import { args } from './page.ts';
 
 // Two copies inside this folder, so that they find node_modules. The second one has a changed number.
 const out = 'dist-update', versions = {};
@@ -30,7 +31,7 @@ const server = createServer((q, r) => {
   r.end(readFileSync(file));
 });
 await new Promise((done) => server.listen(0, '127.0.0.1', done));
-const browser = await chromium.launch({ channel: 'chromium' });
+const browser = await chromium.launch({ channel: 'chromium', args });
 try {
   const page = await browser.newPage(), problems = [];
   page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });

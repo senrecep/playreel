@@ -1,5 +1,10 @@
 // What every test of the page needs.
 import type { Page } from '@playwright/test';
+import { existsSync } from 'node:fs';
+
+/** Headless Chromium on Linux draws with the processor unless it is told to use the graphics card. */
+const card = process.platform === 'linux' && ['/dev/dri/renderD128', '/dev/nvidia0'].some((path) => existsSync(path));
+export const args = card ? ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist'] : [];
 
 export async function open(page: Page): Promise<string[]> {
   const errors: string[] = [];
