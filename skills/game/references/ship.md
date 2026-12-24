@@ -36,7 +36,7 @@ Nothing was deployed to Cloudflare or Netlify.
 
 ## Let the person play while you work
 
-The dev server reloads the page at every edit and throws the player out. In one desert game that cost the player the round. Give a built copy on its own port:
+The dev server reloads the page at every edit and throws the player out. Give a built copy on its own port:
 
 ```
 npm run stable                         # on the computer with the game: builds, then serves http://localhost:4180

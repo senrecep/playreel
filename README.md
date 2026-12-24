@@ -66,8 +66,8 @@ Ask in your own words:
 - **Pictures are part of the test.** Every play test saves screenshots, and Claude has to open them.
 - **Ready-made before home-made.** Claude searches a catalog of checked free packs and the open libraries behind it, shows you names, size and licence, and
   downloads after your yes. The packs are not part of this repository, which stays below 5 MB.
-- **It asks before it builds.** The first questions settle what kind of game it is and what "no interface" means, and a film gets a shot brief with three checks
-  that can fail.
+- **It asks before it builds.** The first questions settle what kind of game it is and what "no interface" means, and a film gets a shot brief
+  with eight questions. The last one is how you would see that it failed.
 - **You can turn the knobs.** Press T in a running web game for sliders of every important number, and send the changes back to Claude.
 - **Each downloaded asset goes into a ledger** with its source and licence. A check fails when something is missing or cannot be sold.
 - **The set can grow.** When no template or page covers your idea, Claude looks into [a checked list of about 50 tools and skill packs](skills/playreel/references/tool-list.md),
@@ -81,7 +81,7 @@ read about.
 ## What to expect
 
 - A small game or a short video takes one session. A game with a story, many levels or a cast of characters takes many. For a large one there is
-  [a way to work with several agents](skills/playreel/references/big-build.md), with the times it took in one desert game.
+  [a way to work with several agents](skills/playreel/references/big-build.md), with the times it took once.
 - The cinematic template gives you low sun, haze, long shadows and motion blur without a single downloaded file. A picture close
   to a photograph also needs a rigged character, scanned textures and baked light. That is a project of its own.
 - Claude cannot hear sound and cannot tell whether a game is fun. You have to judge both.

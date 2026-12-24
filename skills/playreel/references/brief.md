@@ -14,8 +14,8 @@ If the sentence needs an "and also", cut the idea in half and keep the better pa
 
 Ask those that the request leaves open, in one message, and give your own guess with each:
 
-- **What kind of game is it?** A calm trip, survival with needs, or a fight. Rules, sounds and creatures all follow from it. In one desert game the
-  answer came after the third round of building, and food, fire and a health bar had to go into rules that were made for a walk.
+- **What kind of game is it?** A calm trip, survival with needs, or a fight. Rules, sounds and creatures all follow from it. An answer
+  that comes late means new rules, not a small change.
 - **What does "no interface" cover?** It often means the picture while playing. Pause menu, settings, map, a list of keys and saved progress are wanted all the
   same. Ask for each by name.
 - **Where does it run?** Which computer and screen, and who gets the link.
