@@ -46,6 +46,21 @@ const tests = {
     assert.ok(JSON.parse(node('video/scripts/check-video.mjs', 'black.mp4').out).black.length > 0);
     assert.deepEqual(JSON.parse(node('video/scripts/check-video.mjs', 'dark.mp4').out).black, []);
   },
+  'preflight hands a Chromium that is not Google Chrome to the browser tool'() {
+    const dir = join(work, 'bin');
+    mkdirSync(dir);
+    for (const f of ['chromium', 'chromium.exe', 'own browser']) writeFileSync(join(dir, f), '');
+    const base = Object.fromEntries(Object.entries(process.env).filter(([k]) => !['PATH', 'CHROME'].includes(k.toUpperCase())));
+    const row = (env) => JSON.parse(spawnSync(process.execPath, [script('playreel/scripts/preflight.mjs'), 'web', '--json'], { env: { ...base, PATH: dir, ...env }, encoding: 'utf8' }).stdout)
+      .tools.find((t) => t.name === 'Google Chrome');
+    const own = row({ CHROME: join(dir, 'own browser') });
+    assert.ok(own.fix.includes(`--executablePath=${JSON.stringify(join(dir, 'own browser'))}`), own.fix);
+    assert.ok(readFileSync(script('playreel/references/tool-list.md'), 'utf8').includes(own.fix.match(/chrome-devtools-mcp@[\d.]+/)[0]), 'both name the same version');
+    const found = row({ CHROME: join(dir, 'missing') });   // a wrong path is not passed on
+    assert.ok(found.ok || found.command.startsWith(join(dir, 'chromium')), found.command);
+    const none = row({ PATH: work });
+    assert.ok(none.ok || none.command !== null || /then run this check again/.test(none.fix), none.fix);
+  },
   'sheet works from a video and from a folder'() {
     assert.equal(node('playtest/scripts/sheet.mjs', 'good.mp4', '-o', 'a.png', '--from', '1', '--to', '2', '--count', '9', '--cols', '3').status, 0);
     mkdirSync(join(work, 'shots'));

@@ -4,6 +4,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, statfsSync } from 'node:fs';
 import { arch, homedir, platform, release, totalmem } from 'node:os';
+import { delimiter, join } from 'node:path';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');
@@ -65,6 +66,25 @@ check('blender', '3D models and renders', ['blender'], text([process.env.BLENDER
     : fix('brew install --cask blender', 'winget install BlenderFoundation.Blender', 'sudo snap install blender --classic'));
 check('uv', 'isolated Python for Manim', ['manim'], text(['uv'], ['--version']), [0, 5, 0],
   fix('brew install uv', 'winget install astral-sh.uv', 'See https://docs.astral.sh/uv/getting-started/installation/'));
+
+if (wanted.has('web')) {
+  // Looks for files and starts nothing: on Windows even "chrome --version" opens a window.
+  const programs = [process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA].filter(Boolean);
+  const usual = fix(['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'], programs.map((p) => join(p, 'Google/Chrome/Application/chrome.exe')), ['/opt/google/chrome/chrome']);
+  const names = os === 'win32' ? ['chrome.exe', 'chromium.exe'] : ['google-chrome-stable', 'google-chrome', 'chromium', 'chromium-browser'];
+  const folders = Object.entries(process.env).find(([k]) => k.toUpperCase() === 'PATH')?.[1]?.split(delimiter).filter(Boolean) ?? [];
+  const own = [process.env.CHROME].filter((p) => p && existsSync(p));
+  const chrome = usual.find(existsSync);
+  const other = [...own, ...names.flatMap((n) => folders.map((f) => join(f, n))), '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    ...programs.map((p) => join(p, 'Microsoft/Edge/Application/msedge.exe'))].find(existsSync);
+  const ready = !!chrome && !own.length;
+  rows.push({
+    name: 'Google Chrome', use: 'speed and memory reports with chrome-devtools-mcp', ok: ready, optional: true, version: null, command: (ready ? chrome : other) ?? null,
+    fix: ready ? null : other
+      ? `That tool looks only for Google Chrome in its usual place. Give it the browser that is here:\n        claude mcp add chrome-devtools --env CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS=1 -- npx -y chrome-devtools-mcp@1.17.0 --no-usage-statistics --no-performance-crux --executablePath=${JSON.stringify(other)}`
+      : fix('brew install --cask google-chrome', 'winget install Google.Chrome', 'Install chromium with the package manager of the system, or set CHROME to the path of a Chromium browser') + ', then run this check again',
+  });
+}
 
 const disk = statfsSync(homedir());
 const machine = {
