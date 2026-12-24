@@ -48,8 +48,8 @@ the material. Use `--size 768` for a door on a house or a similar small detail. 
 
 - **Will flicker:** two faces share one plane. Move one by 1 mm or delete it. Shields or books that share one hand also cause this.
 - **Inside out:** the faces of a closed part look inwards. Run `bmesh.ops.recalc_face_normals`. Open shapes are not checked.
-- **Touch neither the ground nor another part:** it hangs in the air. Fine for a halo or a robot with loose hands. In one desert game stones
-  of a temple and the ends of cables hung like this, and nobody saw it in the pictures. The ground is height 0.
+- **Touch neither the ground nor another part:** it hangs in the air. Fine for a halo or a robot with loose hands. Pictures
+  hardly show it. The ground is height 0.
 - **Baked black:** an open face got its light from samples that lay inside another part. Bake again with more points, or move the part.
   Colour pictures, baked occlusion and point colours are read. A material that is plainly black is not reported.
 - **Follow no bone:** these points stay behind when the character moves.
@@ -74,7 +74,7 @@ from 49,000 to 20,000 and from 13.6 to 1.2 MB in 40 seconds. Both times include 
 
 ## Shapes that stop the player
 
-Make them from the model, not by hand. In one desert game the big part of a rock pile stopped the player, and the small parts let him through.
+Make them from the model, not by hand, or small parts are forgotten and the player walks through them.
 
 `… collide.py" -- src/art/rock.glb src/art/rock.collide.json`
 

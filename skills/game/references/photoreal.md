@@ -1,13 +1,12 @@
 # A photo-like game
 
 Read this when the person wants pictures close to photographs. `cinematic.md` gives the starting look, and this page the way from there.
-It comes from one desert game made with three.js 0.187.0 and WebGPU: a walk at golden hour past wrecks and a temple. Numbers without another source
-were measured in it, on Linux with an RTX 4060.
+Numbers without another source were measured in one desert game made with three.js 0.187.0 and WebGPU, on Linux with an RTX 4060.
 
 ## What to promise
 
 - **Realistic:** wide views and a camera that follows a few metres behind.
-- **Not realistic:** a face close up, every wall at arm's length, the same look with WebGL 2, or a small download. The desert game was 47.6 MB.
+- **Not realistic:** a face close up, every wall at arm's length, the same look with WebGL 2, or a small download. That game was 47.6 MB.
 - **Time:** the look took three waves of nine agents each, of about 1.5, 2.7 and 3.3 hours, and a list of faults was still left.
 - **Frame rate:** promise milliseconds of the graphics card, not frames per second, until somebody has seen them on a real screen.
 
@@ -26,7 +25,7 @@ the picture:
 4. **Grey version and assets at the same time.** The rules and the bot need no models, and finding, shrinking and rigging models takes long.
 5. **Prove the light** with the cards below, before anyone tunes a colour.
 6. **Ground, then hero, then dust, grains and footprints.** Each is judged in the light of the one before.
-7. **The look loop** in `playreel:playtest`, place by place. Its `look.md` has the pictures to take and the faults this game had.
+7. **The look loop** in `playreel:playtest`, place by place. Its `look.md` has the pictures to take and common faults.
 
 ## Prove the light with known values
 
@@ -51,11 +50,11 @@ console.log(p[0], p[4], p[8]);   // 1, 0.5, 0
 ```
 
 Then do the same in your real scene, which was not run as a script here: only the sun on, white, at intensity π, one card facing it in the open and one
-in full shade. The answers must be 1 and 0. In the desert game a fault in the shadow map gave fully lit sand half of the sun, and every colour chosen before that was found had to be chosen again.
+in full shade. The answers must be 1 and 0. A fault in the shadow map can give fully lit ground half of the sun. Then every colour chosen before must be chosen again.
 
 ## Frame budget
 
-Desert game at 2560x1440 with WebGPU. 60 frames per second leave 16.7 ms, and the plan stopped at 11 so that weaker moments fit.
+The same game at 2560x1440 with WebGPU. 60 frames per second leave 16.7 ms, and the plan stopped at 11 so that weaker moments fit.
 
 | Part | Measured, ms | Planned, ms |
 |---|---|---|
@@ -87,7 +86,7 @@ It opens a window, saves a picture of each view, and prints the time of the card
 - The time of the card is the number to trust. The test window showed 27 pictures a second even with an empty page, and nobody found out why.
 - A card that saves power needs up to three times as long for the same picture. The script keeps it busy with WebGPU. With WebGL 2 it cannot, so read the MHz column.
 - Clock and load come from `nvidia-smi`. Without it those columns stay empty. The script ran on Linux only.
-- Software drawing, as in headless Chromium on Linux, counts as a fault.
+- Software drawing, as in headless Chromium on Linux without flags, counts as a fault.
 
 When the budget breaks, cut in this order: scene at 0.75 of the size with `TAAUNode`, contact shade, number of grains, steps of the air,
 near models. Keep shadows, footprints and light through cloth. This order was planned and not tried.

@@ -41,7 +41,7 @@ After that, search the web for the thing plus `CC0`, `glb` or `rigged`, and read
 
 ## Models from Sketchfab
 
-1. Search for the name of a place or a thing. In one desert game `petra` and `persepolis` found far better scans than "ancient temple ruins scan".
+1. Search for the name of a place or a thing. `petra` and `persepolis` found far better scans than "ancient temple ruins scan".
 2. Open the sheet and choose with your eyes. Models that their author marked NoAI are left out already.
 3. Read the page of each choice. What comes out of a known game or film is not free, even when the uploader wrote CC BY.
 4. The person signs in and presses the download button of the page. Do not automate the sign-in. Then record the file:

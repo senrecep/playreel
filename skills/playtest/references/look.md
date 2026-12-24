@@ -14,13 +14,13 @@ Write these as named scenes (`scenario`) before you build the place, and take al
 | Far, where the player first sees it | Outline, haze, patterns that end or repeat |
 | Against the sun | Glare, outline of the hero, glowing dust |
 
-In one desert game no scene showed the sunny side of a temple. The stone there was pure white, and everybody who built and merged it missed it.
-Two more pictures pay off: footprints and other marks in the ground from two directions of the sun, and a far model next to the near one at the
+What no scene shows, nobody checks. Two more pictures pay off: footprints and other marks in the ground from two directions of the sun, and a far
+model next to the near one at the
 distance where they change.
 
 ## Numbers first
 
-`scripts/compare.mjs` measures every picture. For a daylight scene, the desert game took these limits from about 20 photographs:
+`scripts/compare.mjs` measures every picture. For a daylight scene, one desert game took these limits from about 20 photographs:
 
 | Number | Limit | Its grey version | After the work on light |
 |---|---|---|---|
@@ -33,7 +33,7 @@ three photographs of it first. A photograph can be the first picture of `compare
 
 ## From what you see to the cause
 
-All of these happened in the desert game. The numbers come from its plan and its code: a start for your own scene, not a law. Repair light first and
+The numbers come from the plan and the code of the same game: a start for your own scene, not a law. Repair light first and
 colours last, because each colour is only right in the light it was chosen in.
 
 | You see | Cause | Fix |

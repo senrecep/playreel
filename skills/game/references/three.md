@@ -41,7 +41,7 @@ radius of 0.2 to 0.35.
 
 ## Traps of WebGPURenderer
 
-Met in one desert game with three 0.187.0. None of them gives an error.
+Met in one large game with three 0.187.0. None of them gives an error.
 
 - **Settings in `userData` do not reach the shader.** Two materials that differ only there share one shader, so one gets the shadow or the edge of the
   other. Put the setting on the material itself as a string or a number: `Object.assign(material, { sunSide: 'ground' })`. Repeat it after `clone()`.
