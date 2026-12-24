@@ -40,6 +40,7 @@ Ask in your own words:
 - "Make a 20 second video that explains how a hash table works."
 - "Make a video about the history of chess."
 - "Make a short film in Blender: a traveller walks over desert dunes in low sun, and the wind moves the cape."
+- "Film this three.js scene as a loop of 8 seconds, and prove that the end meets the start."
 - "Make a military shooting range in first person."
 - "Make a game where developers fight AI agents."
 - "I need a dwarf with an axe who can walk, swing and fall over." It works the same way for people, animals and robots.
@@ -63,6 +64,8 @@ Ask in your own words:
 - **Pictures are part of the test.** Every play test saves screenshots, and Claude has to open them.
 - **Ready-made before home-made.** Claude searches a catalog of checked free packs and the open libraries behind it, shows you names, size and licence, and
   downloads after your yes. The packs are not part of this repository, which stays below 5 MB.
+- **It asks before it builds.** The first questions settle what kind of game it is and what "no interface" means, and a film gets a shot brief with three checks
+  that can fail.
 - **You can turn the knobs.** Press T in a running web game for sliders of every important number, and send the changes back to Claude.
 - **Each downloaded asset goes into a ledger** with its source and licence. A check fails when something is missing or cannot be sold.
 - **The set can grow.** When no template or page covers your idea, Claude looks into [a checked list of about 50 tools and skill packs](skills/playreel/references/tool-list.md),
@@ -74,13 +77,14 @@ read about.
 
 ## What to expect
 
-- A small game or a short video takes one session. A game with a story, many levels or a cast of characters takes many.
+- A small game or a short video takes one session. A game with a story, many levels or a cast of characters takes many. For a large one there is
+  [a way to work with several agents](skills/playreel/references/big-build.md), with the times it took in one desert game.
 - The cinematic template gives you low sun, haze, long shadows and motion blur without a single downloaded file. A picture close
   to a photograph also needs a rigged character, scanned textures and baked light. That is a project of its own.
 - Claude cannot hear sound and cannot tell whether a game is fun. You have to judge both.
-- A film from Blender renders for minutes to hours. Claude measures one frame and tells you the time first. A graphics card shortens it. Only Apple's
-  was tried, not those of NVIDIA, AMD and Intel.
-- The templates and scripts were tested by hand on macOS with Apple Silicon. `.github/workflows/check.yml` runs most of them again after each
+- A film from Blender renders for minutes to hours. Claude measures one frame and tells you the time first. A graphics card shortens it. Apple's
+  and one from NVIDIA were tried, not those of AMD and Intel.
+- The templates and scripts were tested by hand on macOS with Apple Silicon, the scripts and the video tools also on Linux with an NVIDIA RTX 4060. `.github/workflows/check.yml` runs most of them again after each
   push: the scripts and the 2D game template on Linux, macOS and Windows, the 3D and video templates on Linux. Godot and Blender are not
   installed there. Pages that describe something untested say so.
 - Unity and Unreal have one page that says where to start. Nothing there was tested.
