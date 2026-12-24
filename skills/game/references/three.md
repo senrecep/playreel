@@ -39,6 +39,27 @@ radius of 0.2 to 0.35.
 - Lamps that move cost the most: three on a computer, one on a phone. Keep them in the scene with intensity 0 instead of adding
   and removing them, because a new light makes every shader compile again.
 
+## Traps of WebGPURenderer
+
+Met in one desert game with three 0.187.0. None of them gives an error.
+
+- **Settings in `userData` do not reach the shader.** Two materials that differ only there share one shader, so one gets the shadow or the edge of the
+  other. Put the setting on the material itself as a string or a number: `Object.assign(material, { sunSide: 'ground' })`. Repeat it after `clone()`.
+- **Velocity is not a distance in the picture.** It counts up the screen and from -1 to 1. Multiply it by `vec2(0.5, -0.5)` before you add
+  it to a UV, or vertical blur runs the wrong way. `MotionBlur.js` leaves this to you, and also makes the picture 8 % brighter.
+- **A vertex shader that moves things must also set `positionPrevious`.** Otherwise `traa` and the blur take the movement for none, and the thing smears.
+- **Frozen shadow maps lose their shadows.** The parts of `SunLight` are fitted to the view. When the camera turns, an old map covers the wrong place.
+  Let simple stand-ins throw the shadow instead, on a layer that only the shadow cameras see.
+- **`GodraysNode` takes point and directional lights only.** It does not work with `SunLight`.
+- **Noise in a large shader is dear.** Without `mx_noise_float` in the ground, the whole frame went from 5.2 to 2.4 ms. Use a texture.
+- **Bones drift apart** when you add a lean to the pose of the last frame. Go back to the pose of the clip first, then add it.
+- **Heavy loops belong in WebAssembly.** Cloth in TypeScript took 6 ms of every frame. One sweep over a height map took 65 ms in JavaScript and 3.5 ms in C. Work at the
+  start blocks the page all the same: the dunes took 2 s, so show a still picture before it.
+- **Errors before the first frame stay silent** if the listener sits in the game itself, and a lost graphics card comes only through `renderer.onDeviceLost`.
+  The template handles both: "What the template already has" in `parts.md`.
+
+What a view costs: `scripts/measure.mjs`, described in `photoreal.md`. It works with both renderers.
+
 ## Physics with Rapier
 
 ```ts

@@ -1,0 +1,233 @@
+#!/usr/bin/env node
+// What one picture of the game costs the graphics card, view by view. Run it in the folder of the game. It opens a visible window.
+// node measure.mjs [view,view@2000 ...] [--keys KeyW,ShiftLeft] [--size 2560x1440] [--limit 11] [--query off=grain] [--out shots/measure] [--url http://...]
+// A view is `start` or a scenario() of the game; `@2000` plays on for 2000 ms with the --keys held. Then the world stands still.
+// Works without a change to the game: it times every pass from outside, with WebGPU and with WebGL 2.
+import { execFile } from 'node:child_process';
+import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+
+/** Below this share of its highest clock the card saves power, and the same picture takes longer. */
+const AWAKE = 0.7, TRIES = 3;
+
+/** Runs in the page before the game does. Collects into window.__measure while `on` is true. */
+export function probe() {
+  const PASSES = 256;
+  const M = globalThis.__measure = { on: false, card: '', gpu: [], cpu: [], frame: [], draws: 0, passes: 0, missed: 0 };
+  let device, gl, timer, counting = false, used = 0, draws = 0, last = 0, waiting = null, busy = false, tools, stove, hot = false;
+
+  const adapter = globalThis.GPUAdapter?.prototype, plain = adapter?.requestDevice;
+  if (plain) adapter.requestDevice = async function (wish = {}) {
+    const extra = this.features.has('timestamp-query') ? ['timestamp-query'] : [];
+    device = await plain.call(this, { ...wish, requiredFeatures: [...new Set([...(wish.requiredFeatures ?? []), ...extra])] });
+    M.card = [this.info?.vendor, this.info?.architecture, this.info?.description].filter(Boolean).join(' ');
+    return device;
+  };
+  const before = (type, names, each) => {
+    for (const name of names) {
+      const own = type?.prototype[name];
+      if (own) type.prototype[name] = function (...args) { return each.call(this, own, args); };
+    }
+  };
+  before(globalThis.GPUCommandEncoder, ['beginRenderPass', 'beginComputePass'], function (own, args) {
+    if (!counting || !tools) return own.apply(this, args);
+    if (used >= PASSES) { M.missed++; return own.apply(this, args); }
+    const plan = args[0] ?? {}, theirs = plan.timestampWrites;
+    plan.timestampWrites = { querySet: tools.set, beginningOfPassWriteIndex: used * 2, endOfPassWriteIndex: used * 2 + 1 };
+    used++;
+    try { return own.call(this, plan); } finally { plan.timestampWrites = theirs; }
+  });
+  before(globalThis.GPURenderPassEncoder, ['draw', 'drawIndexed', 'drawIndirect', 'drawIndexedIndirect'], function (own, args) { draws++; return own.apply(this, args); });
+  before(globalThis.WebGL2RenderingContext, ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements'], function (own, args) {
+    draws++;
+    if (gl !== this && !device) {
+      gl = this; timer = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+      const names = gl.getExtension('WEBGL_debug_renderer_info');
+      M.card = String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    }
+    return own.apply(this, args);
+  });
+
+  const begin = () => {
+    used = draws = 0;
+    if (waiting && gl.getQueryParameter(waiting, gl.QUERY_RESULT_AVAILABLE)) {
+      if (M.on && !gl.getParameter(timer.GPU_DISJOINT_EXT)) M.gpu.push(gl.getQueryParameter(waiting, gl.QUERY_RESULT) / 1e6);
+      gl.deleteQuery(waiting); waiting = null;
+    }
+    if (!M.on) return;
+    if (device?.features.has('timestamp-query')) {
+      const bytes = PASSES * 16;
+      tools ??= { set: device.createQuerySet({ type: 'timestamp', count: PASSES * 2 }), near: device.createBuffer({ size: bytes, usage: 0x0200 | 0x0004 }), out: device.createBuffer({ size: bytes, usage: 0x0008 | 0x0001 }) }; // QUERY_RESOLVE | COPY_SRC, COPY_DST | MAP_READ
+      counting = !busy;
+    } else if (timer && !waiting) { waiting = gl.createQuery(); gl.beginQuery(timer.TIME_ELAPSED_EXT, waiting); counting = true; }
+  };
+  const end = () => {
+    if (!counting) return;
+    counting = false;
+    if (!device) return gl.endQuery(timer.TIME_ELAPSED_EXT);
+    if (!used) return;
+    M.passes = used;
+    const count = used, { set, near, out } = tools, pen = device.createCommandEncoder();
+    pen.resolveQuerySet(set, 0, count * 2, near, 0);
+    pen.copyBufferToBuffer(near, 0, out, 0, count * 16);
+    device.queue.submit([pen.finish()]);
+    busy = true;
+    out.mapAsync(1).then(() => {
+      const t = new BigUint64Array(out.getMappedRange(0, count * 16));
+      let sum = 0;
+      for (let i = 0; i < count; i++) if (t[i * 2 + 1] > t[i * 2]) sum += Number(t[i * 2 + 1] - t[i * 2]);
+      out.unmap(); busy = false;
+      if (M.on && sum) M.gpu.push(sum / 1e6);
+    }, () => { busy = false; });
+  };
+  /** A card that waits for us half of the time lowers its clock. Work of our own between the pictures keeps it awake, and no time contains it. */
+  const heat = async () => {
+    if (hot || !device) return;
+    hot = true;
+    const d = device;
+    if (!stove) {
+      const line = d.createComputePipeline({ layout: 'auto', compute: { entryPoint: 'main', module: d.createShaderModule({ code: `
+        @group(0) @binding(0) var<storage, read_write> a: array<f32>;
+        @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) g: vec3u) { var x = a[g.x]; for (var i = 0u; i < 1500u; i++) { x = sin(x + f32(i)); } a[g.x] = x; }` }) } });
+      const buffer = d.createBuffer({ size: 1 << 20, usage: 0x0080 }); // STORAGE
+      stove = { line, bind: d.createBindGroup({ layout: line.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer } }] }) };
+    }
+    const pen = d.createCommandEncoder(), pass = pen.beginComputePass();
+    pass.setPipeline(stove.line); pass.setBindGroup(0, stove.bind);
+    for (let i = 0; i < 30; i++) pass.dispatchWorkgroups(4096);
+    pass.end(); d.queue.submit([pen.finish()]);
+    await d.queue.onSubmittedWorkDone(); // never more than one at a time, so a slow card does not choke
+    hot = false;
+  };
+
+  // All callbacks of the page run inside one of ours, so one picture is one measurement.
+  const real = globalThis.requestAnimationFrame.bind(globalThis);
+  let next = new Map(), now = new Map(), id = 0, booked = false;
+  const frame = (time) => {
+    booked = false; now = next; next = new Map();
+    begin();
+    const from = performance.now();
+    for (const [key, call] of now) { now.delete(key); try { call(time); } catch (e) { globalThis.reportError?.(e); } }
+    const spent = performance.now() - from;
+    end();
+    if (!M.on) { last = 0; return; }
+    if (draws) { M.cpu.push(spent); M.draws = draws; }
+    if (last) M.frame.push(time - last);
+    last = time;
+    heat().catch(() => {});
+  };
+  globalThis.requestAnimationFrame = (call) => { next.set(++id, call); if (!booked) { booked = true; real(frame); } return id; };
+  globalThis.cancelAnimationFrame = (key) => { next.delete(key); now.delete(key); };
+}
+
+const at = (list, q) => (list.length ? +[...list].sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * q))].toFixed(2) : null);
+
+/** The lines of the table, and what is wrong with them. `blank` is the time between two pictures of an empty page. */
+export function judge(views, { blank, limit = Infinity }) {
+  const rows = [], problems = [], notes = [];
+  for (const v of views) {
+    const row = { view: v.view, gpuMs: at(v.gpu, 0.5), p10: at(v.gpu, 0.1), p90: at(v.gpu, 0.9), cpuMs: at(v.cpu, 0.5), frameMs: at(v.frame, 0.5), draws: v.draws, passes: v.passes || null, MHz: v.mhz ?? null, 'load %': v.load ?? null };
+    rows.push(row);
+    if (/swiftshader|llvmpipe|software|basic render/i.test(v.card)) problems.push(`${v.view}: drawn in software (${v.card}), so the times say nothing about a graphics card`);
+    else if (v.gpu.length < 10) problems.push(`${v.view}: only ${v.gpu.length} times came from the card. Does the browser have timer queries, and does the game draw in requestAnimationFrame?`);
+    else if (row.gpuMs > limit) problems.push(`${v.view}: ${row.gpuMs} ms, the limit is ${limit}`);
+    if (v.missed) problems.push(`${v.view}: ${v.missed} passes were not timed`);
+    if (v.mhz < v.most * AWAKE) notes.push(`${v.view}: the card ran at ${v.mhz} of ${v.most} MHz, so the real time is shorter`);
+  }
+  if (blank > 20) notes.push(`An empty page shows only ${Math.round(1000 / blank)} pictures a second in this window. Trust gpuMs and not the frame rate.`);
+  return { rows, problems, notes };
+}
+
+/** Clock now, highest clock and load of the card. null without nvidia-smi. */
+const card = () => new Promise((done) => execFile('nvidia-smi', ['--query-gpu=clocks.gr,clocks.max.gr,utilization.gpu,name', '--format=csv,noheader,nounits'], (error, text) => {
+  if (error) return done(null);
+  const [mhz, most, load, name] = text.split('\n')[0].split(', ');
+  done({ mhz: +mhz, most: +most, load: +load, name });
+}));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function watch(ms) {
+  const seen = [], end = Date.now() + ms;
+  while (Date.now() < end) { const c = await card(); if (!c) { await wait(end - Date.now()); break; } seen.push(c); await wait(Math.min(400, Math.max(0, end - Date.now()))); }
+  const middle = (key) => seen.map((c) => c[key]).sort((a, b) => a - b)[seen.length >> 1];
+  return seen.length ? { mhz: middle('mhz'), load: middle('load'), most: seen[0].most, name: seen[0].name } : {};
+}
+
+async function main() {
+  const { values: o, positionals } = parseArgs({ allowPositionals: true, options: {
+    keys: { type: 'string', default: '' }, size: { type: 'string', default: '2560x1440' }, limit: { type: 'string' }, query: { type: 'string', default: '' },
+    out: { type: 'string', default: 'shots/measure' }, url: { type: 'string' }, help: { type: 'boolean', short: 'h' },
+  } });
+  const views = (positionals.join(',') || 'start').split(',').map((v) => v.split('@')), [width, height] = o.size.split('x').map(Number), limit = o.limit === undefined ? undefined : Number(o.limit);
+  if (o.help || !(width > 0 && height > 0) || (limit !== undefined && !(limit > 0)) || views.some(([name, ms = 0]) => !/^[\w-]+$/.test(name) || !(+ms >= 0))) {
+    console.error('node measure.mjs [start,scenario@2000 ...] [--keys KeyW] [--size 2560x1440] [--limit 11] [--query off=grain] [--out shots/measure] [--url http://...]');
+    return o.help ? 0 : 2;
+  }
+  const project = createRequire(join(process.cwd(), 'package.json'));
+  let chromium, server, browser, home = o.url;
+  try { ({ chromium } = project('@playwright/test')); } catch { console.error('No Playwright here. Run this in the folder of the game, after npm install.'); return 2; }
+  mkdirSync(o.out, { recursive: true });
+  const measured = [];
+  let blank, idle;
+  try {
+    if (!home) {
+      const { createServer } = await import(pathToFileURL(project.resolve('vite')));
+      server = await createServer({ server: { host: '127.0.0.1', port: 5390, watch: null, hmr: false }, logLevel: 'error' }); // takes the next free port
+      await server.listen();
+      home = server.resolvedUrls.local[0];
+    }
+    // Headless Chromium on Linux draws WebGPU in software. Without the developer features a time is rounded to 0.1 ms.
+    browser = await chromium.launch({ headless: false, channel: 'chromium', args: ['--enable-unsafe-webgpu', '--enable-webgpu-developer-features', '--ignore-gpu-blocklist', ...(process.platform === 'linux' ? ['--enable-features=Vulkan'] : [])] });
+    const page = await browser.newPage({ viewport: { width, height } }), errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
+    const empty = page.evaluate(() => new Promise((done) => {
+      const times = [], end = performance.now() + 2000;
+      let last;
+      requestAnimationFrame(function next(t) { if (last) times.push(t - last); last = t; if (performance.now() < end) requestAnimationFrame(next); else done(times); });
+    }));
+    idle = await watch(1800);
+    blank = at(await empty, 0.5);
+
+    await page.addInitScript(probe);
+    const address = new URL(home);
+    address.search = new URLSearchParams([['test', '1'], ...new URLSearchParams(o.query)]).toString();
+    await page.goto(address.href);
+    const hook = await page.waitForFunction(() => window.__GAME__?.ready, null, { timeout: 90_000 }).then(() => true, () => false);
+    if (!hook) throw new Error(`The game never got ready: ${errors.join('; ') || 'window.__GAME__ is missing. It needs the dev server or a playtest build.'}`);
+    for (const [name, ms = 0] of views) {
+      await page.evaluate(async (v) => { __GAME__.seed(1); if (v !== 'start') await __GAME__.scenario(v); }, name);
+      const keys = o.keys.split(',').filter(Boolean);
+      for (const key of keys) await page.keyboard.down(key);
+      await page.evaluate(async (n) => { for (; n > 0; n -= 50) await __GAME__.advance(Math.min(n, 50)); }, +ms);
+      for (const key of keys) await page.keyboard.up(key);
+      await page.evaluate(async () => { for (let i = 0; i < 12; i++) await __GAME__.advance(0); }); // the picture settles
+      await page.screenshot({ path: join(o.out, `${name}.png`) });
+      let best;
+      for (let go = 0; go < TRIES; go++) {
+        await page.evaluate(() => { __measure.on = true; });
+        await wait(2000); // the card wakes up
+        await page.evaluate(() => { __measure.gpu = []; __measure.cpu = []; __measure.frame = []; __measure.missed = 0; });
+        const c = await watch(3000);
+        const got = await page.evaluate(() => { __measure.on = false; return structuredClone(__measure); });
+        if (!best || c.mhz > best.mhz) best = { view: ms ? `${name}@${ms}` : name, ...got, ...c };
+        if (!c.mhz || c.mhz >= c.most * AWAKE) break;
+      }
+      measured.push(best);
+    }
+    if (errors.length) console.log(`Errors in the page:\n${[...new Set(errors)].join('\n')}`);
+  } finally { await browser?.close(); await server?.close(); }
+
+  const { rows, problems, notes } = judge(measured, { blank, limit });
+  console.log(`${idle.name ?? measured[0]?.card}, ${o.size}. Empty page: ${blank} ms between two pictures. Load from other programs: ${idle.load ?? 'not known'}${idle.load === undefined ? '' : ' %'}.`);
+  console.table(rows);
+  for (const line of [...notes, ...problems.map((p) => `PROBLEM ${p}`)]) console.log(line);
+  writeFileSync(join(o.out, 'measure.json'), JSON.stringify({ card: idle.name ?? measured[0]?.card, size: o.size, blankMs: blank, loadBefore: idle.load ?? null, rows, problems, notes }, null, 1));
+  return problems.length ? 1 : 0;
+}
+
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().then((code) => { process.exitCode = code; }, (e) => { console.error(e.message); process.exitCode = 1; });
+}

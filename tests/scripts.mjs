@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const root = resolve(import.meta.dirname, '..');
 const work = mkdtempSync(join(tmpdir(), 'playreel '));   // the space is deliberate
@@ -170,6 +171,51 @@ const tests = {
     assert.ok(reference.side.overlap < 0.9 && warnings.some((w) => w.includes('side view covers only')), `side ${reference.side.overlap}`);
     const broken = inspect('--ref', 'front=package.json');
     assert.ok(broken.status === 1 && broken.err.includes('not a picture'), broken.err);
+  },
+  async 'measure times the passes of a page from outside, and refuses what proves nothing'() {
+    const { judge, probe } = await import(pathToFileURL(script('game/scripts/measure.mjs')));
+    // A stand-in for the browser: every pass of this card takes 2 ms.
+    const kept = {}, frames = [], times = [];
+    const fake = (name, value) => { kept[name] = Object.getOwnPropertyDescriptor(globalThis, name); Object.defineProperty(globalThis, name, { value, configurable: true, writable: true }); };
+    const buffer = () => ({ mapAsync: async () => {}, getMappedRange: () => new BigUint64Array(times).buffer, unmap() {} });
+    const pass = { setPipeline() {}, setBindGroup() {}, dispatchWorkgroups() {}, end() {} };
+    class Pass { draw() {} end() {} }
+    class Encoder {
+      beginRenderPass(plan) { const w = plan.timestampWrites; if (w) { times[w.beginningOfPassWriteIndex] = 5_000_000n; times[w.endOfPassWriteIndex] = 7_000_000n; } return new Pass(); }
+      beginComputePass() { return pass; }
+      resolveQuerySet() {} copyBufferToBuffer() {} finish() {}
+    }
+    class Adapter {
+      features = new Set(['timestamp-query']);
+      info = { vendor: 'test' };
+      async requestDevice({ requiredFeatures }) {
+        return { features: new Set(requiredFeatures), createQuerySet: () => ({}), createBuffer: buffer, createCommandEncoder: () => new Encoder(), createShaderModule() {}, createComputePipeline: () => ({ getBindGroupLayout() {} }), createBindGroup() {}, queue: { submit() {}, onSubmittedWorkDone: async () => {} } };
+      }
+    }
+    for (const [name, value] of Object.entries({ GPUAdapter: Adapter, GPUCommandEncoder: Encoder, GPURenderPassEncoder: Pass, requestAnimationFrame: (f) => frames.push(f), cancelAnimationFrame() {} })) fake(name, value);
+    try {
+      probe();
+      const device = await new Adapter().requestDevice(), plan = {};
+      const picture = () => { for (let i = 0; i < 3; i++) device.createCommandEncoder().beginRenderPass(plan).draw(3); requestAnimationFrame(picture); };
+      requestAnimationFrame(picture);
+      __measure.on = true;
+      for (let i = 0; i < 20; i++) { frames.shift()(i * 16); await new Promise((r) => setImmediate(r)); }
+      assert.equal(plan.timestampWrites, undefined, 'the plan of the game is as it was');
+      const seen = { view: 'start', ...structuredClone(__measure) };
+      assert.ok(seen.gpu.length > 10 && seen.gpu.every((ms) => ms === 6), `3 passes of 2 ms, not ${seen.gpu}`);
+      const good = judge([{ ...seen, mhz: 2800, most: 3000 }], { blank: 16.7, limit: 11 });
+      assert.deepEqual([good.rows[0].gpuMs, good.rows[0].draws, good.rows[0].frameMs, good.problems, good.notes], [6, 3, 16, [], []]);
+      const wrong = (more, limit = 11) => judge([{ ...seen, ...more }], { blank: 16.7, limit }).problems.join();
+      assert.match(wrong({}, 5), /6 ms, the limit is 5/);
+      assert.match(wrong({ card: 'google swiftshader' }), /software/);
+      assert.match(wrong({ gpu: [] }), /only 0 times/);
+      assert.match(judge([{ ...seen, mhz: 900, most: 3000 }], { blank: 37 }).notes.join(), /900 of 3000 MHz.*27 pictures/);
+    } finally {
+      for (const [name, old] of Object.entries(kept)) if (old) Object.defineProperty(globalThis, name, old); else delete globalThis[name];
+      delete globalThis.__measure;
+    }
+    assert.equal(node('game/scripts/measure.mjs', 'start', '--limit', 'fast').status, 2);
+    assert.equal(node('game/scripts/measure.mjs').status, 2, 'no game in this folder');
   },
   'plugin files and links between skills are intact'() {
     for (const f of ['plugin.json', 'marketplace.json']) JSON.parse(readFileSync(join(root, '.claude-plugin', f), 'utf8'));

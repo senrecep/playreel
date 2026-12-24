@@ -2,27 +2,34 @@
 // WebGPU where the browser has it, WebGL 2 otherwise: the same code runs on both.
 import * as THREE from 'three/webgpu';
 import {
-  cameraPosition, convertToTexture, float, fog, mrt, output, pass, pmremTexture, positionWorld, screenUV,
-  densityFogFactor, uniform, vec3, vec4, velocity,
+  cameraPosition, convertToTexture, densityFogFactor, float, Fn, fog, int, Loop, mix, mrt, output, pass, pmremTexture, positionWorld, screenUV,
+  uniform, uv, vec2, vec3, vec4, velocity,
 } from 'three/tsl';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { SunLightNode } from 'three/addons/lights/SunLightNode.js';
 import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { film } from 'three/addons/tsl/display/FilmNode.js';
-import { motionBlur } from 'three/addons/tsl/display/MotionBlur.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
 
 export const LOOK = {
   sunElevation: 8, sunAzimuth: 204, // degrees; azimuth 180 = straight ahead along -Z
   sunColor: 0xff9a4a, sunIntensity: 9,
-  skyBrightness: 0.42, skyLight: 1.5, hazeDensity: 0.0011, hazeBrightest: 1.6,
+  skyBrightness: 0.36, skyLight: 1.5, hazeDensity: 0.0011, hazeBrightest: 1.6,
   exposure: 0.5, shadowDistance: 140, brightest: 6,
-  blur: 0.35, bloom: 0.18, grain: 0.12, vignette: 0.35,
+  blur: 0.7, bloom: 0.05, grain: 0.12, vignette: 0.35,
 };
 
 /** A number of LOOK that the shaders read again for every picture, so it can change while the game runs. */
 const live = (key: keyof typeof LOOK) => uniform(LOOK[key]).onRenderUpdate(() => LOOK[key]);
+
+/** The shutter is open for `open` of each frame, 0..1. Velocity counts up the screen and from -1 to 1, the picture counts down and
+ *  from 0 to 1, hence (0.5, -0.5). MotionBlur.js of three 0.187.0 does not turn it, and makes the picture 8 % brighter. */
+const shutter = (sharp: any, motion: any, open: any) => Fn(() => {
+  const at = uv(), move = motion.sample(at).xy.mul(vec2(0.5, -0.5)).mul(open).toVar(), sum: any = vec3(0).toVar();
+  Loop({ start: int(0), end: int(9), type: 'int', condition: '<' }, ({ i }) => { sum.addAssign(sharp.sample(at.add(move.mul(float(i).div(8).sub(0.5)))).rgb); });
+  return vec4(sum.div(9), 1);
+})();
 
 /** `?off=blur,bloom` turns effects off, so one screenshot can be compared with another. */
 const off = new Set((new URLSearchParams(location.search).get('off') ?? '').split(','));
@@ -38,7 +45,9 @@ export async function createLook(scene: THREE.Scene, camera: THREE.PerspectiveCa
   sky.turbidity.value = 4; sky.rayleigh.value = 2.2;
   sky.mieCoefficient.value = 0.004; sky.mieDirectionalG.value = 0.8;
   const skyMaterial = sky.material as THREE.NodeMaterial;
-  skyMaterial.colorNode = vec4((skyMaterial.colorNode as any).rgb.mul(live('skyBrightness')), 1);
+  const air = (skyMaterial.colorNode as any).rgb;
+  // Between blue and gold this sky turns green. In photographs green is never the strongest colour of a clear sky.
+  skyMaterial.colorNode = vec4(vec3(air.r, air.g.min(air.r.max(air.b)), air.b).mul(live('skyBrightness')), 1);
   const skyScene = new THREE.Scene();
 
   SunLight.registerNode(SunLightNode);
@@ -86,9 +95,10 @@ export async function createLook(scene: THREE.Scene, camera: THREE.PerspectiveCa
   // The sun disc is thousands of times brighter than the ground. Without a ceiling the glow whites out the picture.
   let image: any = world.getTextureNode('output');
   if (!off.has('traa')) image = traa(image, world.getTextureNode('depth'), motion, camera);
-  if (!off.has('blur')) image = motionBlur(convertToTexture(image), motion.mul(live('blur')), 12 as any);
+  if (!off.has('blur')) image = shutter(convertToTexture(image), motion, live('blur'));
   image = vec4(image.rgb.min(live('brightest')), 1);
-  if (!off.has('bloom')) image = image.add(bloom(image, live('bloom') as any, 0.6, 1.2));
+  // Mixed in and not added: a lens scatters a share of all light. Added, the glow of a low sun turns a third of the sky white.
+  if (!off.has('bloom')) image = vec4(mix(image.rgb, (bloom(image, 1, 0.6, 0) as any).rgb.div(3), live('bloom')) as any, 1);
   if (!off.has('grain')) image = film(image, live('grain'));
   if (!off.has('vignette')) {
     const edge = screenUV.sub(0.5).length().smoothstep(0.35, 0.85).mul(live('vignette')).oneMinus();
