@@ -70,7 +70,7 @@ Ask in your own words:
   with eight questions. The last one is how you would see that it failed.
 - **You can turn the knobs.** Press T in a running web game for sliders of every important number, and send the changes back to Claude.
 - **Each downloaded asset goes into a ledger** with its source and licence. A check fails when something is missing or cannot be sold.
-- **The set can grow.** When no template or page covers your idea, Claude looks into [a checked list of about 50 tools and skill packs](skills/playreel/references/tool-list.md),
+- **The set can grow.** When no template or page covers your idea, Claude looks into [a checked list of about 70 tools and skill packs](skills/playreel/references/tool-list.md),
   then searches further. It tells you licence, size and risks before it adds one.
 - **No server and no key are needed.** Godot, Blender and ffmpeg run from the command line. To publish a game with saves and rooms on Cloudflare you need a free
   account, and you approve each publish: [the Cloudflare page](skills/game/references/cloudflare.md) comes with a tested server.
