@@ -1,0 +1,56 @@
+# From what looks fake to its cause
+
+Read this when nothing is broken and the picture still looks like a computer made it. For a black, empty or wrong picture read `symptoms.md`.
+
+## The pictures every place needs
+
+Write these as named scenes (`scenario`) before you build the place, and take all of them after every change:
+
+| Picture | What only this one shows |
+|---|---|
+| Sunny side | Burnt-out surfaces |
+| Shaded side | Black holes, light from nowhere |
+| Near, 3 to 4 m | Texture size, edges, the line where things touch the ground |
+| Far, where the player first sees it | Outline, haze, patterns that end or repeat |
+| Against the sun | Glare, outline of the hero, glowing dust |
+
+In one desert game no scene showed the sunny side of a temple. The stone there was pure white, and everybody who built and merged it missed it.
+Two more pictures pay off: footprints and other marks in the ground from two directions of the sun, and a far model next to the near one at the
+distance where they change.
+
+## Numbers first
+
+`scripts/compare.mjs` measures every picture. For a daylight scene, the desert game took these limits from about 20 photographs:
+
+| Number | Limit | Its grey version | After the work on light |
+|---|---|---|---|
+| `whitePercent`, pixels brighter than 0.9 | 5 | 18.7 | 1.7 |
+| `darkest`, brightness that 1 percent of the pixels stay below | 0.12 with the sun ahead, 0.2 with the sun behind | 0.11 | 0.04 |
+| `greenSkyPercent`, green as the highest channel in the upper fifth | 0.5 | 15.8 | 0 |
+
+The last two columns are the opening view at 1280x720. The limits do not fit night, fog, snow, a cartoon, or trees at the top of the picture. For another place measure
+three photographs of it first. A photograph can be the first picture of `compare.mjs`.
+
+## From what you see to the cause
+
+All of these happened in the desert game. The numbers come from its plan and its code: a start for your own scene, not a law. Repair light first and
+colours last, because each colour is only right in the light it was chosen in.
+
+| You see | Cause | Fix |
+|---|---|---|
+| Walls glow at their foot like embers | A rim light made for one figure is in the shader of every material | Off by default. Only cloth, hair and dusty leather switch it on, and it falls off steeply: edge to the power of 7, towards the sun to the power of 4 |
+| Stone is white on the sunny side | Its colour was multiplied to make the shaded side readable | Undo that. Lift only the indirect light on the shaded side, there 1.2 to 4 times, for example through `aoNode` |
+| The sun is a white third of the sky | Haze and glow add up | Limit the brightness before the glow, mix it in at 4 to 5 percent, make the disc small |
+| Lit ground looks dull | A fault in the shadow map let only half of the sun through | Test the light with known values, see `photoreal.md` in `playreel:game`. Lit sand was about 7 times as bright as shaded sand in linear light |
+| Things stand on the sand, not in it | Flat ground meets a clean edge | Sink them. Pile sand up to about 40 percent of the visible height on the lee side, and scour it a little on the windy side. Dust and small stones along the first 0.3 to 1 m. Feet go 4 to 5 cm deep |
+| Stones hang in the air, cables end in nothing | The build script never tested what holds what | `inspect_glb.py` in `playreel:assets` names parts that touch nothing |
+| Nobody can tell how large the wreck is | Nothing on it has the size of a person | A door of 2.1 m, a ladder or a rail every 20 m |
+| Ripples stop at a distance, and the ground behind is smooth | One wave size, faded out at 34 m | Three sizes that take over from each other: 0.1 m waves up to 70 to 130 m, 4 times as long from 9 to 420 m, 16 times as long from 90 to 1100 m |
+| Carving looks like corduroy or a wooden board | Lines at even distances | One large motif, a few small ones, and lines that start, fork and end. Look at it from the distance of play |
+| Masonry looks printed | Every block has the same size and place | Courses of 1.8 to 2.4 m, blocks 2.5 to 5 m long, each moved by 1 to 4 cm, brightness 12 percent up or down |
+| Beams are black after baking | Only the corners were sampled, and those sit inside other parts | Start the samples a little towards the middle of the face. `inspect_glb.py` names faces that stayed black |
+| Smears run the wrong way | The vertical motion is upside down in the blur | Check blur with a camera that only looks up |
+| Dust looks like flames | It was coloured in an older, darker light, in round clouds in front of a dark dune | Light it with the same sun as the ground, never brighter than sunny sand. Stretch it along the wind, opacity at most 0.45 |
+| Footprints are neon rings | A low sun hits the steep rim head-on | Flatten the slope for the light only: `slope / (1 + 2.4 * length(slope))`. Break the rim with noise, never a closed ring |
+
+Found a new one? Write what you saw, the cause and the number that fixed it into `NOTES.md` of the project.

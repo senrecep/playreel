@@ -52,6 +52,56 @@ const tests = {
     assert.equal(node('playtest/scripts/sheet.mjs', 'shots', '-o', 'b.png', '--match', 'burst_', '--count', '6').status, 0);
     assert.ok(statSync(join(work, 'a.png')).size > 1000 && statSync(join(work, 'b.png')).size > 1000);
   },
+  'compare puts two pictures side by side and holds the new one to its limits'() {
+    // 10 percent white and 2 percent black on grey; then a green sky over a white ground
+    ffmpeg('-f', 'lavfi', '-i', 'color=0x808080:s=200x100', '-vf', 'format=rgb24,drawbox=0:90:200:10:white:fill,drawbox=0:0:4:100:black:fill', '-frames:v', '1', 'old.png');
+    ffmpeg('-f', 'lavfi', '-i', 'color=0x406040:s=400x200', '-vf', 'format=rgb24,drawbox=0:100:400:100:white:fill', '-frames:v', '1', 'new.png');
+    const limits = ['--max-white', '20', '--max-dark', '0.12', '--max-green', '0.5'];
+    const good = node('playtest/scripts/compare.mjs', 'new.png', 'old.png', '-o', 'pair.png', ...limits);
+    assert.equal(good.status, 0, good.out + good.err);
+    const [green, grey] = JSON.parse(good.out).pictures;
+    assert.ok(Math.abs(grey.whitePercent - 9.8) < 0.01 && grey.darkest === 0 && grey.greenSkyPercent === 0, JSON.stringify(grey));
+    assert.ok(Math.abs(grey.mean - (0.098 + 0.882 * 128 / 255)) < 0.01, JSON.stringify(grey));
+    assert.ok(green.whitePercent === 50 && green.greenSkyPercent === 100 && green.darkest > 0.3, JSON.stringify(green));
+    assert.equal(run('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', 'pair.png']).out.trim(), '408,100');
+    const bad = node('playtest/scripts/compare.mjs', 'old.png', 'new.png', '-o', 'pair.png', ...limits);
+    assert.equal(bad.status, 1);
+    assert.equal(JSON.parse(bad.out).over.length, 3, bad.out);
+    assert.equal(node('playtest/scripts/compare.mjs', 'old.png', 'package.json').status, 1, 'not a picture');
+    assert.equal(node('playtest/scripts/compare.mjs', 'old.png', 'new.png', '--max-white', 'five').status, 2);
+  },
+  'motion passes a clean walk and names every fault put into it'() {
+    // One second at 60 pictures: the hips go 1.5 m/s, the foot stands from 0.2 to 0.6 s and swings in between.
+    const ease = (x) => x * x * x * (10 + x * (6 * x - 15)), foot = (t) => (t < 0.2 ? 0.3 * ease((t + 0.4) / 0.6) : t < 0.6 ? 0.3 : 0.3 + 1.5 * ease((t - 0.6) / 0.6));
+    const make = (change = {}, bend = (tracks) => tracks) => {
+      const at = Array.from({ length: 61 }, (_, i) => i / 60);
+      const tracks = bend({ hips: at.map((t) => [0, 1 + 0.03 * Math.sin(t * 4 * Math.PI), 1.5 * t]), foot: at.map((t) => [0.1, 0, foot(t)]) });
+      writeFileSync(join(work, 'walk.json'), JSON.stringify({ fps: 60, height: 1.8, points: tracks, planted: { foot: [[0.2, 0.6]] }, body: 'hips', ...change }));
+      const r = node('playtest/scripts/motion.mjs', 'walk.json');
+      return { status: r.status, err: r.err, ...(r.out && JSON.parse(r.out)) };
+    };
+    const has = (r, ...words) => { assert.equal(r.status, 1, JSON.stringify(r)); for (const w of words) assert.ok(r.problems.some((p) => p.includes(w)), `${w}: ${JSON.stringify(r)}`); };
+    const clean = make();
+    assert.equal(clean.status, 0, JSON.stringify(clean));
+    assert.equal(clean.planted[0].ratio, 1);
+    const skip = (tracks) => { tracks.hips = tracks.hips.map(([x, y, z], i) => [x, y, z + (i >= 50 ? 0.1 : 0)]); return tracks; };
+    has(make({}, skip), 'hips: speed jumps at 0.8');
+    assert.equal(make({ expected: [0.82] }, skip).status, 0, 'an expected jump is no problem');
+    has(make({}, (tracks) => { tracks.hips.forEach((p, i) => { p[0] = i % 2 ? 0.01 : 0; }); return tracks; }), 'hips: speed jumps');
+    assert.equal(make({}, (tracks) => { tracks.nod = tracks.hips.map((_, i) => [0, i % 10 < 5 ? 0.002 * (i % 10) : 0.002 * (10 - i % 10), 0]); return tracks; }).status, 0, 'corners too small to see');
+    const drag = make({}, (tracks) => { for (let i = 12; i <= 60; i++) tracks.foot[i][2] += 0.3 * (Math.min(i, 36) - 12) / 60; return tracks; });
+    has(drag, 'foot: slides 0.12', '0.8 of the speed of the body');
+    // a clip on the spot: the foot goes back 0.6 m in 0.4 s, so it fits 1.5 m/s and not 3
+    const spot = (tracks) => ({ foot: tracks.foot.map((_, i) => [0, 0, -1.5 * i / 60]) }), clip = { body: undefined };
+    assert.equal(make({ ...clip, speed: 1.5 }, spot).status, 0);
+    has(make({ ...clip, speed: 3 }, spot), '0.5 of the speed');
+    const round = (turns) => () => ({ hand: Array.from({ length: 61 }, (_, i) => [Math.cos(i / 60 * turns * 2 * Math.PI), Math.sin(i / 60 * turns * 2 * Math.PI)]) }), loop = { body: undefined, planted: {}, loop: true };
+    assert.equal(make(loop, round(1)).status, 0);
+    has(make(loop, round(0.75)), 'away from its start', 'where the loop starts again');
+    has(make({ body: undefined, planted: {} }, () => ({ hand: Array(30).fill([1, 2]) })), 'Nothing moves');
+    const holes = make({}, (tracks) => { tracks.foot[7][1] = NaN; return tracks; });
+    assert.ok(holes.status === 1 && holes.err.includes('foot has no usable position in frame 7'), holes.err);
+  },
   'ledger finds gaps and non-commercial files'() {
     mkdirSync(join(work, 'src'));
     for (const f of ['own.png', 'nc.png']) copyFileSync(join(work, 'a.png'), join(work, 'src', f));
