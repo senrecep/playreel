@@ -1,18 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-
-async function open(page: Page): Promise<string[]> {
-  const errors: string[] = [];
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url().slice(0, 200)}`); });
-  await page.goto('/?test=1');
-  await page.waitForFunction(() => window.__GAME__?.ready, null, { timeout: 60_000 })
-    .catch(() => { throw new Error(`The game never got ready: ${errors.join('; ') || 'no error in the console'}`); });
-  await page.evaluate(() => window.__GAME__!.seed(1));
-  return errors;
-}
-const advance = (page: Page, ms: number) => page.evaluate((t) => window.__GAME__!.advance(t), ms);
-const state = (page: Page) => page.evaluate(() => window.__GAME__!.state());
+import { advance, open, start, state } from './page.ts';
 
 /** How much of the picture has the same colour. 1 is an empty picture. */
 async function sameColour(page: Page): Promise<number> {
@@ -30,12 +17,6 @@ async function sameColour(page: Page): Promise<number> {
     }
     return Math.max(...counts.values()) / (160 * 90);
   }, png.toString('base64'));
-}
-
-async function start(page: Page): Promise<void> {
-  await page.keyboard.down('Space');
-  await advance(page, 17);
-  await page.keyboard.up('Space');
 }
 
 test('starts, reacts to held keys, and has no console errors', async ({ page }) => {
@@ -63,6 +44,7 @@ test('pauses and goes on', async ({ page }) => {
   await page.keyboard.press('Escape');
   const before = await state(page);
   expect(await advance(page, 500)).toEqual(before);
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeFocused();
   await page.screenshot({ path: 'shots/06-paused.png' });
   await page.keyboard.press('p');
   expect((await advance(page, 500)).time).toBeGreaterThan(before.time + 0.4);

@@ -4,7 +4,9 @@ import { createEffects, createTrail } from './effects.ts';
 import { createHarness } from './harness.ts';
 import { auditHud, showHud } from './hud.ts';
 import { createInput } from './input.ts';
+import { settings, use } from './settings.ts';
 import { Sim, type GameEvent } from './sim.ts';
+import { playEvent, playMusic } from './sound.ts';
 import { TUNING as T } from './tuning.ts';
 
 const sim = new Sim(Date.now());
@@ -61,7 +63,7 @@ function place(mesh: THREE.InstancedMesh, bodies: { x: number; y: number }[], ra
 }
 
 function resize(): void {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, { low: 0.75, medium: 1.25, high: 2 }[settings.quality]));
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
   // Below 3:2 keep the horizontal view constant, so narrow screens still show the whole floor.
@@ -70,11 +72,12 @@ function resize(): void {
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
-resize();
+use('quality', resize);
 
 const home = camera.position.clone();
 const effects = createEffects(scene), trail = createTrail(scene, 0x4cc9f0), here = new THREE.Vector3();
 function feedback(event: GameEvent): void {
+  playEvent(event);
   if (event === 'start') trail.reset();
   if (event === 'coin') { effects.burst(here, harness.clock, { color: 0xffd166 }); effects.kick(0.15); }
   if (event === 'hit') { effects.burst(here, harness.clock, { color: 0xef476f, count: 40, speed: 7, life: 0.9 }); effects.kick(0.7); }
@@ -84,6 +87,7 @@ const timer = new THREE.Timer();
 renderer.setAnimationLoop((now) => {
   timer.update(now);
   harness.tick(timer.getDelta() * 1000);
+  playMusic(harness.clock);
   const s = sim.state;
   here.set((s.player.x - T.width / 2) / SCALE, T.playerRadius / SCALE, (s.player.y - T.height / 2) / SCALE);
   for (const event of sim.events.splice(0)) feedback(event);

@@ -86,6 +86,7 @@ harness = createHarness(sim, read, auditHud);
 - A press can be shorter than one step. Keep it until a step has read it, or fast clicks get lost.
 - Escape always ends the lock, so it only pauses and never goes on. The end of the lock pauses too. Ask for a click or P to go on.
   A new request for the lock in the first second after Escape fails in Chrome.
+- The pause menu lists the keys. Change `KEYS` in `menu.ts` to those of your game: mouse, aim, reload, weapons.
 - Aim down the sights on the right button *and* on a key, lower `SENSE` by the same factor as the field of view, and offer "hold" and "press once".
 - Limit `pitch` to 85 degrees. Clear all keys on `blur`.
 - Phone: `input.ts` has no touch buttons yet. The left half of the screen moves, the right half looks, and fire, aim and reload are buttons of at least 48 pixels.

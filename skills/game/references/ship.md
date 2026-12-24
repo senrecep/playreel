@@ -3,7 +3,7 @@
 ## One HTML file
 
 `npm run build` writes `dist/index.html` with code and imported assets inside. It opens from a link, a mail
-attachment or a file. Above about 15 MB, build separate files instead: remove `viteSingleFile()` from `vite.config.ts`.
+attachment or a file. This is right for jams, artifacts and games up to about 15 MB.
 
 Before you share it:
 
@@ -11,6 +11,49 @@ Before you share it:
    In PowerShell: `$env:PLAYREEL_BUILD=1; npm run play; Remove-Item Env:PLAYREEL_BUILD`.
 2. `node "<this skill>/../assets/scripts/ledger.mjs" check --commercial` passes, and the game shows its credits.
 3. The title, the icon and the description in `index.html` are yours.
+
+## Separate files, for a game that gets updates
+
+A browser asks for a page again at each visit. When one line of a 50 MB page changes, everybody downloads 50 MB again. Cloudflare Workers also
+takes [at most 25 MiB per file](https://developers.cloudflare.com/workers/platform/limits/) (read on 2026-12-24). Then use:
+
+```
+npm run release     # writes dist-release/
+npm run update      # builds two versions, updates from one to the other and checks that the round goes on
+```
+
+- `index.html` has a few KB. Every other file has a name made from its content, so browsers may keep it for ever.
+- `_headers` says so, in the form that Cloudflare and Netlify read. On Cloudflare browsers ask again
+  for all other files by default. Netlify's default was not read. On another server set it yourself: `/assets/*` gets `public, max-age=31536000, immutable`, `index.html` and `version.json` get `no-cache`.
+- `version.json` holds the version, which is made from the page, so you have no number to raise. An open game asks for it when the player
+  comes back to the tab and every 5 minutes. For another version it shows "A new version is ready" with "Update" and "Later". It never interrupts, and "Update" saves the round first.
+- Import large files with `?url`. With `?url&inline` they stay inside the script. Files in `public/` keep their names, so a change there is no
+  new version and may come late.
+- A part that the game loads late can be gone after an update. The notice then comes at once, but the game must survive the missing part.
+
+Cloudflare needs a `wrangler.jsonc` with a name, a `compatibility_date` and `"assets": { "directory": "./dist-release" }`. The update test ran against a
+small server with these headers, not against Cloudflare or Netlify.
+
+## Let the person play while you work
+
+The dev server reloads the page at every edit and throws the player out. In one desert game that cost the player the round. Give a built copy on its own port:
+
+```
+npm run stable                         # on the computer with the game: builds, then serves http://localhost:4180
+npx vite build --outDir dist-play      # there too, in a second terminal: puts a new version in place
+```
+
+The open page does not reload by itself. The person reloads when it suits them, and the round goes on.
+
+**From another device.** Say for every command on which computer to type it. In one desert game a command was typed on the wrong one.
+
+| Way | On the computer with the game | On the other device |
+|---|---|---|
+| SSH, for a laptop | `npm run stable` | `ssh -N -L 4180:localhost:4180 user@game-computer`, leave it open, then open `http://localhost:4180` |
+| Same Wi-Fi, for a phone | `npm run stable -- --host`. It prints a "Network" address | Open that address |
+
+Browsers give WebGPU only to `https` and `localhost`. So a WebGPU game needs the SSH way, or it falls back to WebGL. With `--host` everybody in the same
+network can open the game. `npm run stable` was run on Linux, the two ways to other devices were not.
 
 ## As a claude.ai artifact
 

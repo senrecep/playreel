@@ -1,4 +1,5 @@
 // Sliders for every number of the game, for the person who plays it. T opens it. Not in the release build.
+import { el } from './menu.ts';
 import type { Replay } from './replay.ts';
 
 type Table = Record<string, number | boolean>;
@@ -26,11 +27,6 @@ export function createPanel(tables: object, replay: () => Replay): void {
   const refresh = () => refreshers.forEach((f) => f());
   const use = (values: Tables) => { for (const name in live) Object.assign(live[name], values[name]); refresh(); };
 
-  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: object, ...children: Node[]): HTMLElementTagNameMap[K] => {
-    const node = Object.assign(document.createElement(tag), props);
-    node.append(...children);
-    return node;
-  };
   const button = (textContent: string, onclick: () => void) => el('button', { type: 'button', textContent, onclick });
 
   const row = (name: string, key: string, title: string) => {
@@ -82,7 +78,7 @@ export function createPanel(tables: object, replay: () => Replay): void {
     setTimeout(() => URL.revokeObjectURL(href), 1000);
   });
 
-  const stored = (): Record<string, Tables> => JSON.parse(localStorage.getItem(PRESETS) ?? '{}');
+  const stored = (): Record<string, Tables> => { try { return JSON.parse(localStorage.getItem(PRESETS) ?? '{}'); } catch { return {}; } };
   const presets = el('select', { onchange: () => { const values = stored()[presets.value]; if (values) { mine = undefined; use(values); } } });
   presets.setAttribute('aria-label', 'Presets');
   const list = (chosen = '') => { presets.replaceChildren(new Option('Presets', ''), ...Object.keys(stored()).map((name) => new Option(name))); presets.value = chosen; };

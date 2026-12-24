@@ -1,5 +1,5 @@
 // The rules of the game. No DOM, no engine, no clock: it runs in the browser and in plain Node.
-import { makeRng } from './rng.ts';
+import { makeRng, type Rng } from './rng.ts';
 import { TUNING as T } from './tuning.ts';
 
 export const STEP = 1 / 60;
@@ -16,6 +16,9 @@ export interface State {
   rocks: Body[];
   coins: Body[];
 }
+/** Everything a round needs to go on later. Plain data. */
+export interface Saved { state: State; seed: number; random: number; nextRock: number; nextCoin: number; nextId: number }
+export const isSaved = (d: any): d is Saved => Number.isFinite(d?.random) && Number.isFinite(d.nextId) && Number.isFinite(d.state?.player?.x) && Array.isArray(d.state.rocks) && Array.isArray(d.state.coins);
 export type GameEvent = 'start' | 'coin' | 'hit' | 'win';
 
 export class Sim {
@@ -23,7 +26,7 @@ export class Sim {
   /** Events since the last render. The view reads them for sound and effects, then empties the list. */
   events: GameEvent[] = [];
   seed!: number;
-  private random!: () => number;
+  private random!: Rng;
   private nextRock = 0;
   private nextCoin = 0;
   private nextId = 1;
@@ -84,6 +87,16 @@ export class Sim {
       s.phase = 'won';
       this.events.push('win');
     }
+  }
+
+  save(): Saved {
+    const { state, seed, nextRock, nextCoin, nextId } = this;
+    return structuredClone({ state, seed, nextRock, nextCoin, nextId, random: this.random.state() });
+  }
+
+  load(saved: Saved): void {
+    const { random, ...rest } = structuredClone(saved);
+    Object.assign(this, rest, { events: [], random: makeRng(random) });
   }
 
   /** Named set-ups for screenshots and tests of states that are slow to reach by playing. */

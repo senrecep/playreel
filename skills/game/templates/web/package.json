@@ -6,10 +6,13 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "vite build",
+    "release": "vite build --mode release --outDir dist-release",
+    "stable": "vite build --outDir dist-play && vite preview --outDir dist-play --port 4180 --strictPort",
     "bot": "node tests/bot.ts",
     "play": "playwright test",
     "replay": "node tests/replay.ts",
-    "live": "vite build && node tests/live.mjs"
+    "live": "vite build && node tests/live.mjs",
+    "update": "node tests/update.mjs"
   },
   "dependencies": {
     "phaser": "4.3.0"

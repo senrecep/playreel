@@ -45,9 +45,10 @@ from `tool-list.md` in `playreel:playreel`. In first person make shards smaller 
 - Send all feedback through one function, such as `feedback(event)`. It picks sound, shake, flash and particles together,
   so that a small event never gets a big response.
 - Give each important event at least two channels, for example sound and shape. Colour alone fails for some players.
-- Offer a setting that turns shake and flashes off, and follow `prefers-reduced-motion`. Never flash more than three times per second.
+- The setting "Shake and flashes" is off at first with `prefers-reduced-motion`. `effects.ts` follows it. Ask it for your own flashes too:
+  `use('shake', (on) => ...)`. Never flash more than three times per second.
 - Vary repeated sounds: three to five versions, and a random pitch within 5 percent.
-- Browsers block sound until the first tap or key. Start the audio inside that first input.
+- Send every sound into a channel of `sound.ts`. It also starts the audio at the first tap or key, because browsers block it before.
 - Teach by the first ten seconds of the level, not by a page of text.
 
 ## Text and buttons over the game
@@ -55,7 +56,7 @@ from `tool-list.md` in `playreel:playreel`. In first person make shards smaller 
 `hud.ts` in the 3D templates follows these rules, and its `auditHud()` reports text that overlaps or is cut off.
 
 - The layer has `pointer-events: none`, and only buttons turn it back on. Otherwise the game under it gets no taps.
-- Order by need: staying alive first, then the goal, then feedback. Goal and time go top left, score and pause top right, touch
+- Order by need: staying alive first, then the goal, then feedback. Goal and time go top left, score and the menu button top right, touch
   controls into the lower corners. A message stands about 18 percent from the top, not in the middle of the action.
 - Use `font-variant-numeric: tabular-nums`, or the score jumps sideways. Try the longest value at 390x844.
 - Buttons for fingers are at least 44 CSS pixels wide and high. Respect `env(safe-area-inset-*)` on all four sides.

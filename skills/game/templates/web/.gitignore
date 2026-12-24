@@ -3,3 +3,6 @@ dist
 shots
 test-results
 dist-playtest
+dist-release
+dist-play
+dist-update

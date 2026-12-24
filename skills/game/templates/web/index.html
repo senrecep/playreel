@@ -5,16 +5,44 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>My game</title>
     <link rel="icon" href="data:," />
+    <script>
+      // Here and not in the game, which may already fail while its first modules load.
+      {
+        const show = (text) => {
+          document.querySelector('#load p').textContent = text;
+          document.querySelector('#load').classList.add('failed');
+        };
+        const start = () => { if (!document.querySelector('#load.gone')) show('The game could not start. Try a current Chrome, Edge, Safari or Firefox with hardware acceleration on.'); };
+        addEventListener('error', (e) => { if (e.target === window || e.target.tagName === 'SCRIPT') start(); }, true);
+        addEventListener('unhandledrejection', start);
+        // The engine draws nothing from now on and throws no error. Often the browser gives the card back by itself.
+        addEventListener('webglcontextlost', () => show('The graphics card stopped drawing. Wait a moment, or try again.'), true);
+        addEventListener('webglcontextrestored', () => document.querySelector('#load').classList.remove('failed'), true);
+      }
+    </script>
     <style>
       html, body { margin: 0; height: 100%; background: #10131c; overflow: hidden; touch-action: none; }
       #game { height: 100%; }
-      .paused::after {
-        content: "Paused. Press P or tap to go on"; position: fixed; inset: 0; display: grid; place-items: center;
-        padding: 24px; text-align: center; background: #000a; color: #fff; font: 600 24px system-ui, sans-serif; pointer-events: none;
-      }
+      /* The loading screen. src/loading.ts sets --p, 0 to 1. Only transform and opacity move, because the page itself is busy. */
+      #load { --p: .1; position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 20px; padding: 24px; box-sizing: border-box;
+        text-align: center; background: #10131c; color: #fff; font: 18px/1.5 system-ui, sans-serif; transition: opacity .4s; }
+      #load.gone { opacity: 0; visibility: hidden; transition: opacity .4s, visibility 0s .4s; }
+      #load b { font-size: 32px; }
+      #load .bar { width: min(280px, 70vw); height: 4px; overflow: hidden; background: #fff3; }
+      #load i { display: block; height: 100%; background: #ffd166; transform-origin: left; transform: scaleX(var(--p)); transition: transform .5s; }
+      #load p, #load button, #load.failed .bar { display: none; }
+      #load.failed { opacity: 1; visibility: visible; transition: none; }
+      #load.failed p, #load.failed button { display: block; margin: 0; max-width: 32em; }
+      #load button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 6px; background: #ffd166; color: #10131c; font: inherit; }
     </style>
   </head>
   <body>
+    <div id="load">
+      <b>My game</b>
+      <div class="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="10"><i></i></div>
+      <p role="alert"></p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </div>
     <div id="game"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
