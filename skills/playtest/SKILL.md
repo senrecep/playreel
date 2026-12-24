@@ -1,6 +1,6 @@
 ---
 name: playtest
-description: Play a game by script and judge it from screenshots and contact sheets, then report bugs and visual problems with evidence. Use for "test my game", "does it work", "why does it look wrong", a visual review of a game or video, or to add a test hook to an existing web game.
+description: Play a game by script and judge it from screenshots and contact sheets, then report bugs and visual problems with evidence. Use for "test my game", "does it work", "why does it look wrong" or "fake", a visual review of a game or video, or to add a test hook to an existing web game.
 ---
 
 # Play test
@@ -49,8 +49,8 @@ Ask of each picture:
 
 When a picture is black, empty or wrong and no error appears, read `references/symptoms.md`.
 
-**After a visual change** take the same three camera frames as before it, on the same seed and the same route, and put them side by side. Then
-watch it once at normal speed.
+For anything that walks, repeats or moves the camera also run `scripts/motion.mjs`. It reads positions per frame and reports feet that slide, skipped
+pictures and loops that do not close. Read `references/motion.md`.
 
 **To trust a check, break the game on purpose.** Record the fault, repair it, and play the same inputs again: the fault must be gone and the
 allowed way must still work. Undo the repair for a moment and see the fault come back. A check that never failed proves little.
@@ -71,17 +71,33 @@ gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_W
 If it names SwiftShader or llvmpipe, do not report a frame rate. To ask for the real card, start Chromium with `--use-angle=metal` on macOS,
 `--use-angle=d3d11` on Windows, or `--use-angle=vulkan --enable-features=Vulkan --ignore-gpu-blocklist` on Linux.
 
-To find out why it is slow, use `chrome-devtools-mcp`. The line to start it is in `tool-list.md` in `playreel:playreel`.
+To find out why it is slow, use `chrome-devtools-mcp`. The line to start it is in `tool-list.md` in `playreel:playreel`. Without Google
+Chrome, `preflight.mjs web` there prints the line for Chromium.
 
-## 4. A second pair of eyes
+## 4. The look loop
 
-After you have worked on a game for a while you see what you meant, not what is there. Give the pictures and the brief to a fresh subagent,
-without your explanation, and ask for the five worst problems. Fix them and repeat once. Two rounds are enough.
+For a picture that works and still looks like a computer made it. First write down what would make you reject it, and take the pictures that
+`references/look.md` lists for every place.
 
-The same helps with a model or a film. Put the reference and the render next to each other in one picture, and ask for at most five differences, the
+1. **List three faults, the most disturbing one on top.** Each with its place and what is wrong there: "the stone left of the gate is pure white". "It needs
+   more detail" is not a fault. `references/look.md` leads from what you see to the cause and a number.
+2. **Repair the top one and nothing else.** Otherwise a good change can hide a bad one.
+3. **Take the same pictures again**, on the same seed and route, and join the pair:
+   `node "<this skill>/scripts/compare.mjs" old/ship.png new/ship.png -o shots/pair.png --max-white 5 --max-dark 0.12 --max-green 0.5`
+   It prints the numbers of both, and exits with 1 when the new one breaks a limit. The limits are for daylight outside.
+4. **Take the change back when the pair does not show a gain.** If it does, also watch the game once at normal speed.
+5. **Light and ground touch every picture.** After a change there, measure the whole list, because one place often gets too bright.
+
+Show the person where it stands after three rounds. It is done when nobody finds the next fault without searching for it.
+
+**A second pair of eyes.** After a while you see what you meant, not what is there. Give the pictures and the brief to a fresh subagent. Keep to
+yourself what was repaired and which picture is the new one. Ask which looks more real, and for the three worst problems. After the repair ask another
+fresh one: a repair can bring faults of its own.
+
+With a reference, for a game, a model or a film, put it next to your picture in the same way. Ask for at most five differences, the
 worst first, each with a fix in numbers: "the backrest is 6 cm too low", not "the proportions are off". For a film give the contact sheet too.
 
 ## 5. Report
 
-For each problem: what happens, how to repeat it (seed, keys, time), the picture that shows it, and how bad it is. Then list what you did not test:
-sound, fun, real phones, other browsers.
+For each problem: what happens, how to repeat it (seed, keys, time), the picture that shows it, and how bad it is. Then say what is only
+imitated, such as a painted shadow or a wall without a room behind it, and list what you did not test: sound, fun, real phones, other browsers.

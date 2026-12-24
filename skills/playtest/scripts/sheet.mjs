@@ -7,10 +7,10 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-export function run(command, args) {
-  const r = spawnSync(command, args, { encoding: 'utf8', maxBuffer: 1 << 28 });
+export function run(command, args, encoding = 'utf8') {
+  const r = spawnSync(command, args, { encoding, maxBuffer: 1 << 28 });
   if (r.error) throw new Error(`Cannot run ${command}: ${r.error.message}`);
-  if (r.status !== 0) throw new Error(`${command} failed:\n${r.stderr.trim().split('\n').slice(-8).join('\n')}`);
+  if (r.status !== 0) throw new Error(`${command} failed:\n${String(r.stderr).trim().split('\n').slice(-8).join('\n')}`);
   return r;
 }
 
