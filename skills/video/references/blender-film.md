@@ -256,14 +256,16 @@ bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath("film.blend"))
 blender -b --factory-startup --python-exit-code 1 -P film.py
 blender -b film.blend -f 60 -- --cycles-device METAL
 blender -b film.blend -a -- --cycles-device METAL
-ffmpeg -framerate 24 -i frames/f_%04d.png -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart film.mp4
+ffmpeg -nostdin -framerate 24 -i frames/f_%04d.png -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart film.mp4
 ```
 
 - **The `.blend` does not remember the card.** Without the last part of the command Blender may render on the processor and says nothing. Use
-  `OPTIX` or `CUDA` for NVIDIA, `HIP` for AMD, `METAL` for a Mac, `ONEAPI` for Intel. Without a card use `CPU`. Only Metal was tried.
+  `OPTIX` or `CUDA` for NVIDIA, `HIP` for AMD, `METAL` for a Mac, `ONEAPI` for Intel. Without a card use `CPU`. Metal ran on a Mac, `OPTIX` and
+  `CUDA` on Linux with an RTX 4060.
 - The first render on a card took two and a half minutes longer here, because Blender prepares its programs once.
 - `use_overwrite = False` makes a stopped render continue. Killed after 18 of 48 frames, the second start made the other 30. Delete `frames/`
   after every change, or old pictures stay in the film.
+- Before the long run add `-s 60 -e 69` in front of `-a`: ten frames at the heaviest moment, and Blender prints `Time:` for each. Multiply the middle one.
 - Run one render at a time. Three at once ran out of graphics memory.
 - 32 samples with the denoiser looked like 64 on a still. The air took about a third of the time, the other effects little.
 - The longest run was a draft: 120 frames at 640x360 with 16 samples in under 3 minutes. Sky and haze did not flicker, and a foot on the ground
