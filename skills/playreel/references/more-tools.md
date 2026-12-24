@@ -29,9 +29,17 @@ Write one sentence: "The game needs …, and … does not give it." Then stop at
 | [magictools](https://github.com/ellisonleao/magictools) | Editors, engines, sound tools, asset sites | Its marks show the price, not the licence |
 | [awesome-gamedev](https://github.com/Calinou/awesome-gamedev) | Only free software and free assets | Skip `wall-of-shame.md`, which names the ones that are not free |
 | [3d-resources](https://github.com/devanshutak25/3d-resources) | About 5,400 places for 3D models, textures and tools | "Free" is the label of the list, not a licence. Filter `https://3d.devanshutak.xyz/data.json` with a script |
+| [awesome-ai-3d-modeling-robotics](https://github.com/Frank-ZY-Dou/awesome-ai-3d-modeling-robotics), from a [survey by MIT CSAIL](https://mit-cdfg.github.io/Survey-AI-for-3D-modeling-Robotics/) | Games, films and rigs that people made with AI, with code, licence and demo for each. Good when you want to see how others built this kind of game | The list has no licence: link to it, copy nothing. Many projects have none either, so read those for ideas only. What it says about quality comes mostly from the makers |
 
 ```
 curl -fsSL https://raw.githubusercontent.com/ellisonleao/magictools/HEAD/README.md -o "<new folder>/magictools.md"
+```
+
+In the last list one line is a whole project, so print only its end. This shows the code and licence of every tower defence game in it:
+
+```
+curl -fsSL https://raw.githubusercontent.com/Frank-ZY-Dou/awesome-ai-3d-modeling-robotics/HEAD/README.md -o "<new folder>/made-with-ai.md"
+grep -iE "tower defen[cs]e" "<new folder>/made-with-ai.md" | grep -oE "Code: .{0,200}"
 ```
 
 A place in a list is no proof of quality. Neither are stars, install counts and "safe" badges, because they can be bought.
