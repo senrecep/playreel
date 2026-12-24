@@ -4,7 +4,7 @@ Read this for a game told through lines and choices, and for the saves of any ga
 
 ```bash
 R="<this skill>/templates/rules"
-cp "$R"/src/{search,story,story-text,saves}.ts src/ && cp "$R"/tests/story.ts tests/ && node tests/story.ts
+cp "$R"/src/{search,story,story-text}.ts src/ && cp "$R"/tests/story.ts tests/ && node tests/story.ts
 ```
 
 ## The story is data
@@ -35,6 +35,9 @@ In HTML use two spans and give the second one `visibility: hidden`. The first pr
 each choice. Leave 30 percent free width for translations (starting value).
 
 ## Saves
+
+`src/saves.ts` is in every web game. The harness keeps the running round with it, see "What the template already has" in `parts.md`. For a story
+of its own kind, or several slots:
 
 ```ts
 const saves = createSaves<Place>({

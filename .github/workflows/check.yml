@@ -60,6 +60,7 @@ jobs:
       - run: npm run play
       - run: npm run play
         env: { PLAYREEL_BUILD: 1 }
+      - run: npm run update
 
   views:
     strategy:

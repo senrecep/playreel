@@ -34,11 +34,17 @@ For a game through the eyes of the player read `references/first-person.md`. It 
 | `src/tuning.ts` | Every number a designer would change |
 | `src/main.ts` | The view: draws the state and plays effects |
 | `src/input.ts` | Keyboard and touch, turned into one neutral input |
-| `src/harness.ts` | Fixed steps, pause, and `window.__GAME__` for tests |
+| `src/harness.ts` | Fixed steps, pause, the saved round, and `window.__GAME__` for tests |
+| `src/menu.ts`, `src/settings.ts` | The pause menu, its settings and the list of keys |
+| `src/sound.ts` | A volume for each channel, with placeholder tones |
+| `src/saves.ts` | Saves that survive a full storage, a broken file and an update |
+| `src/loading.ts` | The bar of the loading screen, which is in `index.html` with its error messages |
+| `src/update.ts` | Offers a new version while an old one is open. Only in `npm run release` |
 | `src/panel.ts` | Sliders for every number in `tuning.ts`, opened with the T key. A release build leaves it out |
 | `src/replay.ts` | Records a round as a seed, the inputs and the number changes |
 | `tests/bot.ts` | Plays 100 seeded games without a browser |
 | `tests/play.spec.ts` | Plays the real page and saves screenshots |
+| `tests/shell.spec.ts` | Menu by keys and touch, settings and round after a reload, a start that fails |
 | `tests/replay.ts` | Plays a saved round again without a browser: `npm run replay -- round.json` |
 | `tests/live.mjs` | Plays the built file with real keys and a real clock: `npm run live -- ArrowRight` |
 
@@ -52,10 +58,13 @@ For a game through the eyes of the player read `references/first-person.md`. It 
 3. **Play it in the page.** Run `npm run play`, then open the pictures in `shots/`. Make a contact sheet of the
    burst with `playreel:playtest`.
 4. **Show the person the grey version.** Ask whether the core action is worth keeping. Changing it later costs more.
+   Give an address that stays still while you work: `npm run stable`, see `references/ship.md`.
    Let them press T, move the sliders and send you "Copy changes". A round that went wrong comes back with "Save replay".
 5. **Art and sound, one at a time**, from `playreel:assets`. Look at each one in the game before you add the next.
 6. **Feel.** Read `references/feel.md`.
-7. **Screens.** Title, end, sound on and off. Pause is already there: P, Escape or a hidden tab, and P or a click goes on. Check 390x844 and 1440x900.
+7. **Screens.** Title and end. The menu, the settings, the saved round and the loading screen are already there: "What the template already has" in
+   `references/parts.md` says what to change with your rules. "No interface" is a wish for the picture during play, so keep the
+   menu. Check 390x844 and 1440x900.
 8. **Build and ship.** `npm run typecheck && npm run build`, then `PLAYREEL_BUILD=1 npm run play` against the build.
    In PowerShell: `$env:PLAYREEL_BUILD=1; npm run play; Remove-Item Env:PLAYREEL_BUILD`.
    Run `npm run live` for the real speed. Read `references/ship.md`.
@@ -96,5 +105,6 @@ For a game through the eyes of the player read `references/first-person.md`. It 
 | A person falls without a clip, a cape or a flag, recording a clip of the game | `references/parts.md` |
 | The player steers with their body in front of a camera | `references/body-control.md` |
 | The game works but feels flat | `references/feel.md` |
-| Building, sharing, a claude.ai artifact, itch.io, desktop or phone | `references/ship.md` |
+| Menu, settings, sound channels, saved round, loading screen | `references/parts.md` |
+| Building, sharing, updates, playing from another device, a claude.ai artifact, itch.io, desktop or phone | `references/ship.md` |
 | None of these covers it: smoke, thousands of particles, paths over several floors, another engine or package | `more-tools.md` in `playreel:playreel` |

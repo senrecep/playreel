@@ -108,7 +108,9 @@ const sky = new HDRLoader().parse(bytes('./art/sky.hdr')); // data, width, heigh
 const shot = await audio.decodeAudioData(bytes('./art/shot.mp3'));
 ```
 
-Do not `fetch` such an address, because the rules of some frames forbid it. `?inline` without `url` gives an error for a GLB.
+For a release with separate files (`ship.md`) take `?url` without `&inline`, or everything stays inside the script.
+
+Do not `fetch` an inlined address, because the rules of some frames forbid it. `?inline` without `url` gives an error for a GLB.
 Text is a third bigger than the file, so shrink the pictures inside a model with `shrink_glb.py` from `playreel:assets` first.
 
 A budget that runs on phones: under 100 draw calls, under 200,000 triangles in view, textures of 1024 pixels.

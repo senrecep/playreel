@@ -7,7 +7,9 @@ import { auditHud, showHud } from './hud.ts';
 import { createInput } from './input.ts';
 import { createLook, LOOK } from './look.ts';
 import { HALF, LENGTH, roadX, roadY } from './road.ts';
+import { use } from './settings.ts';
 import { Sim } from './sim.ts';
+import { playEvent, playMusic } from './sound.ts';
 import { TUNING as T } from './tuning.ts';
 import { buildWorld, stoneGeometry } from './world.ts';
 
@@ -16,6 +18,9 @@ const harness = createHarness(sim, createInput(), auditHud);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 6000);
 const look = await createLook(scene, camera);
+// WebGL tells the page about a lost graphics card by itself, WebGPU does not. index.html shows the message.
+const lost = look.renderer.onDeviceLost;
+look.renderer.onDeviceLost = (info) => { lost.call(look.renderer, info); dispatchEvent(new Event('webglcontextlost')); };
 document.querySelector('#game')!.append(look.renderer.domElement);
 const world = buildWorld(scene, look.sunDirection);
 
@@ -86,6 +91,7 @@ function resize(): void {
 }
 addEventListener('resize', resize);
 resize();
+use('quality', look.setQuality);
 
 // The floor for the shards is far below, because this road goes up and down. They write no motion, or motion blur smears them.
 const effects = createEffects(scene, 256, -1e4), here = new THREE.Vector3();
@@ -97,6 +103,7 @@ look.renderer.setAnimationLoop((now) => {
   timer.update(now);
   const dt = timer.getDelta();
   harness.tick(dt * 1000);
+  playMusic(harness.clock);
   const { state } = sim;
   showHud(state);
   // shortcut: after LENGTH metres the road starts again with a cut, long runs need a longer or looping road
@@ -118,6 +125,7 @@ look.renderer.setAnimationLoop((now) => {
   camera.lookAt(roadX(s + 12) + follow * 0.5, roadY(s + 12) + 1.2, -s - 12);
   here.copy(rider.position).y += 0.8;
   for (const event of sim.events.splice(0)) {
+    playEvent(event);
     if (event === 'coin') { effects.burst(here, harness.clock, { color: 0xffd166 }); effects.kick(0.15); }
     if (event === 'hit') { effects.burst(here, harness.clock, { color: 0xef476f, count: 40, speed: 5, life: 0.9 }); effects.kick(0.7); }
   }

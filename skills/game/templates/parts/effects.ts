@@ -2,8 +2,10 @@
 // Everything is computed from a clock you pass in, so the same seed gives the same pictures. Works with WebGLRenderer and WebGPURenderer.
 import * as THREE from 'three';
 import { makeRng } from './rng.ts';
+import { use } from './settings.ts';
 
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let calm = false;
+use('shake', (on) => { calm = !on; });
 
 export interface Burst { color: number; count?: number; speed?: number; size?: number; life?: number; gravity?: number }
 

@@ -11,6 +11,7 @@ import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { film } from 'three/addons/tsl/display/FilmNode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
+import type { Settings } from './settings.ts';
 
 export const LOOK = {
   sunElevation: 8, sunAzimuth: 204, // degrees; azimuth 180 = straight ahead along -Z
@@ -109,6 +110,7 @@ export async function createLook(scene: THREE.Scene, camera: THREE.PerspectiveCa
   // Slow machines get fewer pixels instead of fewer frames. It starts below zero, because shaders compile in the first seconds.
   let ratio = Math.min(devicePixelRatio, 1.5), slow = -3;
   const resize = () => { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); };
+  const setQuality = (quality: Settings['quality']) => { ratio = Math.min(devicePixelRatio, { low: 0.75, medium: 1.5, high: 2 }[quality]); slow = -3; resize(); };
   const keepUp = (dt: number) => {
     slow = dt > 1 / 45 ? slow + dt : slow > 0 ? Math.max(0, slow - dt) : slow;
     if (slow < 1.5 || ratio <= 0.6) return;
@@ -116,5 +118,5 @@ export async function createLook(scene: THREE.Scene, camera: THREE.PerspectiveCa
     ratio = Math.max(0.6, ratio * 0.8);
     resize();
   };
-  return { renderer, sunDirection, resize, keepUp, render: () => { relight(); pipeline.render(); } };
+  return { renderer, sunDirection, resize, setQuality, keepUp, render: () => { relight(); pipeline.render(); } };
 }
