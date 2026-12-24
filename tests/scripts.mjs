@@ -297,6 +297,13 @@ save("walker.glb")
     const light = line(tool('shrink_glb.py', 'rock.glb', 'light.glb', '128', '--tris', '2000', '--height', '3', '--far', '60', '--change', '15'), 'LIGHT');
     assert.ok(light.triangles.near <= 2000 && light.triangles.far <= 60 && light.size_m.height === 3, JSON.stringify(light));
     assert.ok(light.warnings.some((w) => w.includes('outlines differ')), 'a far level of 60 triangles is seen from 15 m');
+    const rock = readFileSync(join(work, 'rock.glb'));
+    copyFileSync(join(work, 'rock.glb'), join(work, 'moon_far.glb'));
+    for (const [from, to] of [['rock.glb', './rock.glb'], ['moon_far.glb', 'moon.glb']]) {
+      const same = tool('shrink_glb.py', from, to, '128', '--tris', '2000', '--far', '60', '--change', '15');
+      assert.ok(same.status !== 0 && same.err.includes('is the original'), same.out + same.err);
+      assert.ok(readFileSync(join(work, from)).equals(rock), 'the original is untouched');
+    }
     const small = line(tool('inspect_glb.py', 'light.glb', 'light', '--size', '64'), 'GLB');
     assert.ok(Math.abs(small.size_m.height - 3) < 0.03);
     assert.deepEqual(small.warnings, []);
