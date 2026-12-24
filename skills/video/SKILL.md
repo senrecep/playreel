@@ -17,6 +17,7 @@ Write the video as HTML with a timeline, look at still frames, and render once t
 | A realistic 3D object | Blender through `playreel:assets`, then place the frames here. `../assets/scripts/shot.py` makes a turntable |
 | People, animals, creatures | `../assets/references/characters.md`, then place the frames here |
 | A scene that looks filmed: a place, a person, weather, a camera | Blender. Read `references/blender-film.md`, and say first how long it renders |
+| A scene in three.js, on a canvas or from a simulation | HyperFrames with your own drawing code. Read `references/hyperframes.md` |
 | A map, or a journey on one | HyperFrames. Read `references/maps.md` |
 
 ## Start
@@ -35,16 +36,17 @@ build. `npm run stills` prints the paths of its contact sheets: open them.
 ## Order of work
 
 1. **Brief.** Where it is shown, length, language, voice. Defaults: 1920x1080, 30 fps, 20 to 30 seconds, no voice.
-   For a real subject write `facts.md` first, as in `../playreel/references/brief.md`.
+   For a real subject write `facts.md` first. For a scene that looks filmed fill in the shot brief. Both are in `../playreel/references/brief.md`.
 2. **Script.** One line per scene: what is said, what is seen, seconds. One idea per scene. Get a yes for it.
 3. **Sound first, if there is any.** Measure the voice with `ffprobe` and set the scene lengths from it.
 4. **Still frames.** Build every scene in its final position, without motion. `npm run stills` finds the scenes
    itself and shows each one after 0.3 s, in its middle, and around every cut. For other moments, such as the first and the last frame:
    `npx hyperframes snapshot --at 0,17.9`. Fix the layout here. This is the cheap place to be wrong.
-5. **Motion.** Add it on the timeline. Look at stills again, also in the middle of transitions.
+5. **Motion.** Add it on the timeline. Look at stills again, also in the middle of transitions. When something walks or loops, measure it with
+   `motion.mjs` in `playreel:playtest`.
 6. **Draft.** `npm run draft`, then the check:
    `node "<this skill>/scripts/check-video.mjs" out/draft.mp4 --sheet out/sheet.png`. Open the sheet.
-7. **Final.** `npm run final`, then the same check on `out/final.mp4` with `--width` and `--height`.
+7. **Final.** Say first how long a slow scene takes, and render it in parts: `references/hyperframes.md`. `npm run final`, then the same check on `out/final.mp4` with `--width` and `--height`.
 
 Stop after three rounds of fixes and show the person where it stands.
 
@@ -92,8 +94,8 @@ Give the path, length, size, frame rate and loudness, say which frames you looke
 
 | When | Read |
 |---|---|
-| Portrait video, several scene files, transparency, voice, captions | `references/hyperframes.md` |
-| Levels, fades, soft chimes and whooshes | `references/sound.md` |
+| Your own drawing code, long or stopped renders, a loop, portrait, several scene files, transparency, voice, captions | `references/hyperframes.md` |
+| Levels, fades, soft chimes and whooshes, and whether each sound lands on its moment | `references/sound.md` |
 | Maths and algorithms | `references/manim.md` |
 | Cutting, captions on footage, GIF, conversion | `references/footage.md` |
 | A film scene in Blender: sand, footprints, cloth, haze, camera | `references/blender-film.md` |
