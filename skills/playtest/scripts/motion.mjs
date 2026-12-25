@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // Finds bad motion in positions per frame. ../references/motion.md describes the file and what to do about each problem.
 // node motion.mjs walk.json [--jump 0.25] [--slide 0.01] [--ratio 0.1]
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -86,14 +85,13 @@ export function motion(data, { jump = 0.25, slide = 0.01, ratio = 0.1 } = {}) {
   return { ok: !problems.length, problems, seconds: round((frames - 1) / fps), points: report, planted: stands };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const text = { type: 'string' };
-  const { values: v, positionals } = parseArgs({ allowPositionals: true, options: { jump: text, slide: text, ratio: text } });
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const text = { type: 'string' }, usage = (why = '') => { console.error(`${why}Usage: node motion.mjs walk.json [--jump 0.25] [--slide 0.01] [--ratio 0.1]`); process.exit(2); };
+  let parsed;
+  try { parsed = parseArgs({ allowPositionals: true, options: { jump: text, slide: text, ratio: text } }); } catch (e) { usage(`${e.message}\n`); }
+  const { values: v, positionals } = parsed;
   const limits = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, Number(x)]));
-  if (positionals.length !== 1 || !Object.values(limits).every((x) => x > 0)) {
-    console.error('Usage: node motion.mjs walk.json [--jump 0.25] [--slide 0.01] [--ratio 0.1]');
-    process.exit(2);
-  }
+  if (positionals.length !== 1 || !Object.values(limits).every((x) => x > 0)) usage();
   try {
     const report = motion(JSON.parse(readFileSync(positionals[0], 'utf8')), limits);
     console.log(JSON.stringify(report, null, 2));

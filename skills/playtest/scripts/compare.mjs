@@ -3,6 +3,7 @@
 // `changed` says how many pixels differ and where: an effect that is switched on and changes none is not there.
 // For the threshold, draw one frozen moment twice.
 // node compare.mjs <old> <new> [-o compare.png] [--height 1080] [--sky 0.2] [--max-white 5] [--max-dark 0.12] [--max-green 0.5] [--threshold 0] [--max-changed 0]
+import { realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -12,9 +13,11 @@ const round = (x, digits) => +x.toFixed(digits);
 const NOISE = 10; // of 255. One edge that moves by a pixel gives far more, and a threshold as high as that hides an effect on the whole picture.
 
 function pixels(file) {
-  const [width, height] = run('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0:s=x', file]).stdout.trim().split('x').map(Number);
-  const p = run('ffmpeg', ['-v', 'error', '-i', file, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], 'buffer').stdout;
-  if (!width || p.length !== width * height * 3) throw new Error(`${file} is not one picture that ffmpeg can read.`);
+  // The size comes from the decoded picture: ffmpeg turns the photograph of a phone upright, and ffprobe names the sides from before.
+  const ppm = run('ffmpeg', ['-v', 'error', '-i', file, '-frames:v', '1', '-f', 'image2pipe', '-c:v', 'ppm', '-pix_fmt', 'rgb24', '-'], 'buffer').stdout;
+  const head = /^P6\s(\d+)\s(\d+)\s255\s/.exec(ppm.subarray(0, 40).toString('latin1')), [width, height] = head ? [+head[1], +head[2]] : [];
+  const p = head && ppm.subarray(head[0].length);
+  if (p?.length !== width * height * 3) throw new Error(`${file} is not one picture that ffmpeg can read.`);
   return { width, height, p };
 }
 
@@ -64,7 +67,7 @@ export function compare(before, after, { out = 'compare.png', height, sky, limit
   return { ok: !over.length, out, over, notes, sameSize: !!changed, changed, pictures };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const usage = (why = '') => {
     console.error(`${why}Usage: node compare.mjs <old> <new> [-o compare.png] [--height 1080] [--sky 0.2] [--max-white percent] [--max-dark 0..1] [--max-green percent] [--threshold 0..255] [--max-changed percent]`);
     process.exit(2);
@@ -75,6 +78,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const { values: v, positionals } = parsed;
   const number = (name) => (v[name] === undefined ? undefined : v[name].trim() && Number(v[name]) >= 0 ? Number(v[name]) : usage());
   if (positionals.length !== 2) usage();
+  const same = (a, b) => { try { return realpathSync.native(a) === realpathSync.native(b); } catch { return false; } }; // One of them is not there.
+  if (positionals.some((file) => same(file, v.out ?? 'compare.png'))) usage('The output would replace one of the two pictures. Give another name with -o.\n');
   const limits = { whitePercent: number('max-white'), darkest: number('max-dark'), greenSkyPercent: number('max-green') };
   for (const key in limits) if (limits[key] === undefined) delete limits[key];
   try {

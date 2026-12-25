@@ -8,7 +8,7 @@
 // node flicker.mjs <video> [--from 2] [--to 5] [--below 1.35] [--least 0.5]
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { resolve } from 'node:path';
+import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -70,7 +70,7 @@ export async function flicker(file, { from, to, below = 1.35, least = 0.5 } = {}
   };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const text = { type: 'string' }, usage = (why = '') => { console.error(`${why}Usage: node flicker.mjs <video> [--from s] [--to s] [--below 1.35] [--least 0.5]`); process.exit(2); };
   let parsed;
   try { parsed = parseArgs({ allowPositionals: true, options: { from: text, to: text, below: text, least: text } }); } catch (e) { usage(`${e.message}\n`); }
