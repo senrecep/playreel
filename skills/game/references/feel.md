@@ -60,5 +60,20 @@ from `tool-list.md` in `playreel:playreel`. In first person make shards smaller 
   controls into the lower corners. A message stands about 18 percent from the top, not in the middle of the action.
 - Use `font-variant-numeric: tabular-nums`, or the score jumps sideways. Try the longest value at 390x844.
 - Buttons for fingers are at least 44 CSS pixels wide and high. Respect `env(safe-area-inset-*)` on all four sides.
+- A button must not wait for `click`: the browser may give none to a finger while another one is down. `touch.ts` in the web template takes care of it.
 - Release a touch button on `pointerup`, `pointercancel`, `lostpointercapture` and `blur`, or it stays pressed.
 - Text is at least 18 pixels high at 1080p, with a contrast of 4.5 to 1.
+
+## Phones
+
+The web template follows the first three rules, and its tests check them at 390x844 and 744x340.
+
+- **No zoom by accident.** A page that grew in a menu cannot be made small again over the game. Every element needs `touch-action: pan-x pan-y`, the game `none`. The page alone is not
+  enough: on the iPhone a box that scrolls forgets the ban of its parents ([WebKit](https://github.com/WebKit/WebKit/blob/main/Source/WebCore/style/StyleAdjuster.cpp), `computeUsedTouchAction`), and
+  `manipulation` allows zoom. WebKit also needs `preventDefault()` on `gesturestart`, and since iOS 10 it ignores `user-scalable=no`. Read in the sources, not yet tried on an iPhone.
+- **Text that is written into** has at least 16 pixels, or the iPhone zooms in to it.
+- **A swipe that begins on a slider moves the list,** not the value. `touch-action` does not do this: Chromium 161 sets the value at the first touch, whatever it says. `touch.ts` remembers
+  the value on `pointerdown` and puts it back on `pointercancel`, which comes when the list moves. If you draw your own slider, decide by the direction after the first 8 pixels.
+- Without zoom, people who see badly lose a help. Keep the menu text at 16 pixels or more.
+- Put the buttons on the arc of each thumb, near the lower corners. Keep displays small and at the edges, never over the hero, who stands in the middle.
+- A game that needs width can ask for the phone to be turned, or turn the page with CSS. The second way has a price: Chromium then no longer moved lists and sliders, and both were written by hand.
