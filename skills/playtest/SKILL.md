@@ -55,6 +55,9 @@ pictures and loops that do not close. Read `references/motion.md`.
 **To trust a check, break the game on purpose.** Record the fault, repair it, and play the same inputs again: the fault must be gone and the
 allowed way must still work. Undo the repair for a moment and see the fault come back. A check that never failed proves little.
 
+**Play like a player, not like a camera.** Reach every scene and every object while running, turning the mouse and coming from the wrong side. A tester who
+stops and looks sees a scene that half of the players miss.
+
 **Test what the camera hides with a number:** a body under the floor, a door that is open behind a wall, two enemies in one place. Return such
 findings from `audit()`.
 
@@ -73,6 +76,8 @@ If it names SwiftShader or llvmpipe, do not report a frame rate. To ask for the 
 
 To find out why it is slow, use `chrome-devtools-mcp`. The line to start it is in `tool-list.md` in `playreel:playreel`. Without Google
 Chrome, `preflight.mjs web` there prints the line for Chromium.
+
+Before strangers play it, read `references/devices.md`: slow machines, old browsers, phones, two fingers, heat.
 
 ## 4. The look loop
 
@@ -96,6 +101,9 @@ With a reference, for a game, a model or a film, put it next to your picture in 
 worst first, each with a fix in numbers: "the backrest is 6 cm too low", not "the proportions are off". For a film give the contact sheet too.
 
 ## 5. Report
+
+When a list of wishes or faults was worked off, one reviewer plays it as the player, point by point with real keys. Reading the code does not show a colour that jumps
+or a camera stuck to a back.
 
 For each problem: what happens, how to repeat it (seed, keys, time), the picture that shows it, and how bad it is. Then say what is only
 imitated, such as a painted shadow or a wall without a room behind it, and list what you did not test: sound, fun, real phones, other browsers.

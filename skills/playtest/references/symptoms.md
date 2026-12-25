@@ -10,9 +10,13 @@ come from other people's reports and from the source of the libraries.
 | A metal model is black * | `scene.environment` is missing |
 | One part of a GLB is black | It carries vertex colours that were meant as a mask. Set `material.vertexColors = false` and `needsUpdate = true` |
 | All instances are white with `WebGPURenderer` * | `instanceColor` was made after the first frame. Make it together with the mesh |
+| One thing is missing on another computer, its shadow is there, and the game shows no error | WebGPU refused its shader, which the browser writes only to the console there. Open the game in an old Chrome: `devices.md`. Often `smoothstep` has its larger limit first: write `smoothstep(low, high).oneMinus()` |
+| The start fails only on slow devices | Something shared was changed across an `await`, and a frame was drawn in between: "Traps of WebGPURenderer" in `three.md` of `playreel:game` |
+| The page grew on a phone and does not shrink back | A box that scrolls allows zoom again on the iPhone. See "Phones" in `feel.md` of `playreel:game` |
 | "Feedback loop" error from WebGL | A mesh shows the texture that is being drawn. Hide it during that pass |
 | Taps and drags do nothing | An HTML layer lies on top. Give it `pointer-events: none`, and `auto` on its buttons |
 | A key or a touch button stays pressed | `pointercancel`, `lostpointercapture` or `blur` is not handled |
+| A touch button does nothing while the other thumb is on the stick | It waits for `click`. Use `pointerdown` |
 | Everything is twice as fast after a restart | Two loops or two sets of listeners are running |
 | A character lies on its face with a new clip | The clip was made for another rest pose. Read `characters.md` in `playreel:assets` |
 | Works in development, empty after the build | Absolute paths. Set `base: './'` in Vite and load assets by relative path |
