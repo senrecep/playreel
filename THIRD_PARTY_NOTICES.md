@@ -10,6 +10,7 @@ registries, under their own licences.
 | Rapier (`@dimforge/rapier3d-compat`) | Apache-2.0 | 3D web template, optional physics |
 | Vite, vite-plugin-singlefile, `@types/node` | MIT | Web templates |
 | TypeScript, Playwright | Apache-2.0 | Web templates |
+| wrangler | MIT or Apache-2.0 | Cloudflare server template |
 | HyperFrames | Apache-2.0 | Video template |
 | GSAP | GreenSock standard licence: free, not open source | Video template |
 | Inter (`@fontsource-variable/inter`) | OFL-1.1 | Video template |
@@ -27,4 +28,4 @@ The scripts in `skills/assets/scripts/` that end in `.py` use Blender's `bpy` mo
 The catalog in `skills/assets/catalog.json` names packs with their authors, licences and addresses. No file of those packs is in this repository. A large part
 of the list of CC0 packs points to `series-ai/jam-ready-assets` on GitHub.
 
-These projects gave ideas, and no code was copied from them: WaveFunctionCollapse by mxgmn (MIT), awesome-gamedev-agent-skills (Apache-2.0).
+These projects gave ideas, and no code was copied from them: WaveFunctionCollapse by mxgmn (MIT), awesome-gamedev-agent-skills (Apache-2.0), MengTo/Skills (MIT).

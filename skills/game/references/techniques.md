@@ -90,12 +90,13 @@ These four change no object. They change how a camera would have seen it, so the
 | Technique | It adds | Usual failure | Leave it out | ms | % |
 |---|---|---|---|---|---|
 | **Depth of field** `dof` from `DepthOfFieldNode.js` | The eye goes to one thing, and a far wall without detail is forgiven | The focus stays at one distance while the subject moves. Measure the distance to the subject in every frame | While the player aims or reads the ground. Keep it for a menu, a photo mode and a film | 1.4 | 8.1 |
-| **Motion blur** `motionBlur` from `MotionBlur.js`, with `velocity` in the pass | A fast turn is a streak and not eight sharp pictures | It takes a texture: after bloom the picture is a sum, and three says `inputNode.sample is not a function` and draws nothing. Wrap it in `convertToTexture` | Above 90 pictures a second, and for anyone who gets sick from it: give it a switch | 0.4 | 6.3 |
+| **Motion blur** `motionBlur` from `MotionBlur.js`, with `velocity` in the pass | A fast turn is a streak and not eight sharp pictures | It takes a texture: after bloom the picture is a sum, and three says `inputNode.sample is not a function` and draws nothing. Wrap it in `convertToTexture` | Above 90 pictures a second, and for anyone who gets sick from it: give it a switch | 0.4 | 1.9 |
 | **Colour grading** `cdl` from `three/tsl`, or `lut3D` from `Lut3DNode.js` with a table | One mood over all places: warm lights, cool shadows, a little less colour | Used to repair light that is wrong. Run before the tone curve, it shifts colours that the curve then shifts again | While you still change lights and materials | 0.1 | 19 |
 | **Film grain** `film` from `FilmNode.js` | Flat sky and smooth haze stop looking like a gradient | It only adds light: the mean of this picture went from 0.498 to 0.533. It moves in every frame, so a test that compares pictures fails | In pictures that a test compares, and in a small video file, where grain eats the bit rate | 0.1 | 52 |
 
-Motion blur was counted while the camera moved sideways, 1.2 cm in each frame. With a still camera it changed 0.01 %, which is right:
-check it in a move, never in a still. All four together took 1.7 ms and changed 81 % of the picture, and no object in it is better. That is why they are not in the twelve.
+Motion blur was counted while the camera moved sideways, 1.2 cm in each frame. Check it in a move, never in a still: with a still camera only 0.01 % passed the
+threshold of 10. That hides a fault. The function also makes the whole picture a little brighter, and with a threshold of 2 nearly every pixel had changed.
+All four together took 1.7 ms and changed 81 % of the picture, and no object in it is better. That is why they are not in the twelve.
 The same folder of three has `chromaticAberration`, `lensflare`, `sharpen`, `lensDirt`, `bleach` and `rgbShift`. Those and `lut3D` were not run here. "Leave it out" is a judgement.
 
 ```js
@@ -104,7 +105,7 @@ import { film } from 'three/addons/tsl/display/FilmNode.js';
 import { motionBlur } from 'three/addons/tsl/display/MotionBlur.js';
 world.setMRT(mrt({ output, velocity })); // traa needs the same
 image = dof(image, world.getViewZNode(), 5.6, 3, 2); // metres to the subject, metres until it is fully soft, size of the discs
-image = motionBlur(convertToTexture(image), world.getTextureNode('velocity'));
+image = motionBlur(convertToTexture(image), world.getTextureNode('velocity').mul(vec2(0.5, -0.5))); // why: three.md
 const pipeline = new THREE.RenderPipeline(renderer, image);
 // Grading and grain work on finished colours: run the tone curve here, and tell the pipeline not to run it again.
 image = renderOutput(image); pipeline.outputColorTransform = false;

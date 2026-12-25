@@ -98,7 +98,7 @@ read about.
 - The first version was tested by hand on macOS with Apple Silicon. The scripts, the web templates and the video tools also ran on Linux with
   an NVIDIA RTX 4060. What came later (menu, saves, touch, updates, the server) was run by hand on Linux only. `.github/workflows/check.yml` runs most of them again after each push: the scripts, the 2D game template and the Cloudflare server on
   Linux, macOS and Windows, the 3D and video templates on Linux. Godot and Blender are not installed there. Pages that describe something untested say so.
-- The newest parts were run on Linux only, and the CI above has not run them yet. [The twelve techniques](skills/game/references/techniques.md) come from one small
+- The newest parts were run by hand on Linux only. [The twelve techniques](skills/game/references/techniques.md) come from one small
   scene on the RTX 4060. [Filming a running game](skills/video/references/film-a-game.md) was tried with the 2D template in a visible Chromium, not with the 3D
   templates. The checks for films and pictures have tests on made files; no real judges have judged blind yet.
 - The phone part of the templates was tested in Chromium with artificial fingers, not on a real phone. Safari and Firefox were not tried.
