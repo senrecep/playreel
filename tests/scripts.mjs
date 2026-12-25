@@ -1,7 +1,7 @@
 // Runs every helper script on small generated files. Needs Node and ffmpeg. node tests/scripts.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { mock } from 'node:test';
@@ -91,6 +91,18 @@ const tests = {
     assert.ok(box.changed.percent === 1 && !box.notes.length, JSON.stringify(box));
     assert.equal(node('playtest/scripts/compare.mjs', 'old.png', 'package.json').status, 1, 'not a picture');
     assert.equal(node('playtest/scripts/compare.mjs', 'old.png', 'new.png', '--max-white', 'five').status, 2);
+    const kept = readFileSync(join(work, 'new.png')), over = node('playtest/scripts/compare.mjs', 'old.png', 'new.png', '-o', join(work, 'new.png'));
+    assert.ok(over.status === 2 && /replace/.test(over.err) && kept.equals(readFileSync(join(work, 'new.png'))), 'the output never replaces a picture that is compared');
+  },
+  'compare reads the photograph of a phone as it is seen'() {
+    // Stored lying, with the note "turn me" (EXIF orientation 6) behind the first two bytes. Its left half is green, so the upper half of what is seen.
+    ffmpeg('-f', 'lavfi', '-i', 'color=0x406040:s=400x200', '-vf', 'drawbox=200:0:200:200:white:fill', '-frames:v', '1', 'lying.jpg');
+    const jpeg = readFileSync(join(work, 'lying.jpg')), exif = Buffer.from('ffe1002245786966000049492a0008000000010012010300010000000600000000000000', 'hex');
+    writeFileSync(join(work, 'turned.jpg'), Buffer.concat([jpeg.subarray(0, 2), exif, jpeg.subarray(2)]));
+    ffmpeg('-f', 'lavfi', '-i', 'color=0x406040:s=200x400', '-vf', 'drawbox=0:200:200:200:white:fill', '-frames:v', '1', 'upright.jpg');
+    const r = JSON.parse(node('playtest/scripts/compare.mjs', 'upright.jpg', 'turned.jpg', '-o', 'pair.png', '--threshold', '10').out), [, turned] = r.pictures;
+    assert.deepEqual([turned.width, turned.height, turned.greenSkyPercent, r.sameSize], [200, 400, 100, true]);
+    assert.ok(r.changed.percent < 2, JSON.stringify(r.changed));
   },
   'compare counts the pixels that changed and draws the box around them'() {
     const picture = (name, filter) => ffmpeg('-f', 'lavfi', '-i', 'testsrc2=s=200x100', '-vf', `format=rgb24${filter}`, '-frames:v', '1', name);
@@ -118,9 +130,16 @@ const tests = {
     assert.deepEqual(pair('one.png', 'dim.png', '--threshold', '10').notes, []);
   },
   'an unknown option prints the usage and ends with 2'() {
-    for (const path of ['playtest/scripts/compare.mjs', 'playtest/scripts/flicker.mjs', 'playtest/scripts/blind.mjs', 'video/scripts/check-video.mjs', 'video/scripts/film-game.mjs']) {
+    for (const path of ['playtest/scripts/compare.mjs', 'playtest/scripts/flicker.mjs', 'playtest/scripts/motion.mjs', 'playtest/scripts/sheet.mjs', 'playtest/scripts/blind.mjs', 'video/scripts/check-video.mjs', 'video/scripts/film-game.mjs']) {
       const r = node(path, '--bogus');
       assert.ok(r.status === 2 && /bogus/.test(r.err) && /\nUsage: /.test(r.err) && !/\n\s+at /.test(r.err), `${path}: ${r.err}`);
+    }
+  },
+  'a script that is started through a link still does its work'() {
+    symlinkSync(join(root, 'skills'), join(work, 'linked'), 'junction');   // skills are often installed as links
+    for (const path of ['playtest/scripts/compare.mjs', 'playtest/scripts/flicker.mjs', 'playtest/scripts/motion.mjs', 'playtest/scripts/sheet.mjs', 'video/scripts/film-game.mjs', 'game/scripts/measure.mjs']) {
+      const r = run(process.execPath, [join(work, 'linked', path), '--bogus']);
+      assert.ok(r.status && /bogus/.test(r.err), `${path}: ${r.status} ${r.out}${r.err}`);
     }
   },
   'check-video finds a stray frame and leaves cuts, flashes and noise alone'() {

@@ -2,7 +2,7 @@
 // One picture from many frames, so motion can be judged at a glance.
 // node sheet.mjs <video | folder of images> [-o sheet.png] [--match burst_] [--count 12] [--cols 4] [--width 320] [--from 2.0] [--to 3.0]
 import { spawnSync } from 'node:child_process';
-import { readdirSync, statSync } from 'node:fs';
+import { readdirSync, realpathSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -39,18 +39,15 @@ export function sheet(input, { out = 'sheet.png', match = '', count = 12, cols =
   return { out, frames: n, first: picked[0], last: picked.at(-1) };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { values: v, positionals } = parseArgs({
-    allowPositionals: true,
-    options: {
-      out: { type: 'string', short: 'o' }, match: { type: 'string' }, count: { type: 'string' }, cols: { type: 'string' },
-      width: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' },
-    },
-  });
-  if (positionals.length !== 1) {
-    console.error('Usage: node sheet.mjs <video | folder> [-o sheet.png] [--match prefix] [--count 12] [--cols 4] [--width 320] [--from s] [--to s]');
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const text = { type: 'string' }, usage = (why = '') => {
+    console.error(`${why}Usage: node sheet.mjs <video | folder> [-o sheet.png] [--match prefix] [--count 12] [--cols 4] [--width 320] [--from s] [--to s]`);
     process.exit(2);
-  }
+  };
+  let parsed;
+  try { parsed = parseArgs({ allowPositionals: true, options: { out: { ...text, short: 'o' }, match: text, count: text, cols: text, width: text, from: text, to: text } }); } catch (e) { usage(`${e.message}\n`); }
+  const { values: v, positionals } = parsed;
+  if (positionals.length !== 1) usage();
   const number = (x) => (x === undefined ? undefined : Number(x));
   try {
     console.log(JSON.stringify(sheet(positionals[0], {
