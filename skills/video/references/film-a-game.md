@@ -77,7 +77,8 @@ Look at those yourself.
 
 The 2D web template on Linux, in a visible Chromium window, with a route like the one above, and with a CSS transition of random length and an endless CSS
 animation added to its page. Two takes of seed 1 were the same file, byte for byte. Seed 2 gave another film. A take of 212 pictures at 1280x720 took about
-40 seconds. After that the handling of animations was rewritten, so that ended and paused ones stay as they are. That was tested with a stand-in for the page, not
-yet in a browser. The start of its own dev server was tried only with a stand-in for the browser. The 3D and cinematic templates, WebGPU, `--headless`, `--scenario`, macOS and Windows were not tried with it.
+40 seconds. The same page then got an animation that had ended, one that was paused and later let go, one that was stopped in the middle of the take and one
+at double speed. Each stood or moved as it should, and two takes were again the same file. The start of its own dev server was tried only with a stand-in for
+the browser. The 3D and cinematic templates, WebGPU, `--headless`, `--scenario`, macOS and Windows were not tried with it.
 
 The check for wrong pictures was quiet on 10 real films and found a black picture and a red box planted in each of them.
