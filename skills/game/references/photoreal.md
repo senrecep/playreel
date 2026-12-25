@@ -83,6 +83,7 @@ node "<this skill>/scripts/measure.mjs" start,ruin@2000,ruin-shade --keys KeyW -
 Run it in the folder of the game. A view is a `scenario()` of `sim.ts`, so write one for the sunny and one for the shaded side of every place.
 It opens a window, saves a picture of each view, and prints the time of the card, its clock and the load of other programs.
 
+- Open the picture before you believe the time. A view with a missing part is fast.
 - The time of the card is the number to trust. The test window showed 27 pictures a second even with an empty page, and nobody found out why.
 - A card that saves power needs up to three times as long for the same picture. The script keeps it busy with WebGPU. With WebGL 2 it cannot, so read the MHz column.
 - Clock and load come from `nvidia-smi`. Without it those columns stay empty. The script ran on Linux only.

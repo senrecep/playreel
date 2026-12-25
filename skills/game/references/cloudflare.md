@@ -88,6 +88,7 @@ Keep the save in the browser as well and send it when a level ends or once a min
   there", the room checks reload time, range and walls, and takes the health away.
 - **WebSockets with hibernation** (`ctx.acceptWebSocket`). The room sleeps while nobody sends anything and the connections stay open.
 - **Statistics: Analytics Engine.** 100,000 points a day are free, data stays three months, and it is not billed yet. Send no names and no e-mail addresses.
+  Run every query once on the real data after the release: it refused `if(x, 60, y)` with whole and broken numbers mixed, which a local ClickHouse took. Write `60.0`.
 - **R2 for large files.** One static file may have 25 MiB. Larger ones, and everything players upload, go to R2 behind your own domain: the first 10 GB
   are free, then 0.0185 USD per GB and month for new accounts from 2027 on. The `r2.dev` address is not meant for real use.
 - **Bots.** Turnstile on the feedback form and the account form; the server must check the token, which is valid once and for five minutes.
@@ -140,6 +141,9 @@ if the free plan counts them the same way; the table assumes it. Stored position
 **Files and versions**
 - A single-file game above 25 MiB is refused, and the page itself is asked for again on each visit. Build separate files: `ship.md`.
 - A page that is open during a release asks for files the new version no longer has. The version notice in `ship.md` is for that.
+- In the first minute after a release a new file can answer 404 or 500, seen on two releases of one game: it is not yet in every place. Load again two or three times with a pause.
+- With files only, a missing file also got the header "keep for a year" of `/assets/*` there. So ask again with `fetch(url, { cache: 'reload' })`, or the browser repeats the stored 404.
+  In the template the Worker answers for missing files, without that header.
 - Static assets answer a `Range` request with the whole file, and the docs name video in Safari as a case that breaks. Put long video and music in R2.
 - An old page can meet a new room. `RULES.protocol` is compared at the door, and the page gets the message `end` with "new version".
   A release also restarts the rooms, after up to five minutes, so every client must be able to reconnect.
@@ -168,6 +172,8 @@ if the free plan counts them the same way; the table assumes it. Stored position
 **People**
 - An e-mail address, an IP address and an id that follows a player are personal data. Collect the least, write a short privacy page, and offer "delete my data": the
   template has `DELETE /api/save`, add every new table there. Ask before statistics that store something on the device.
+- A "no" counts at once in every open tab. Read the answer again before each send and listen to the `storage` event. Test it with two tabs: here the second tab went on
+  sending and later turned the "no" back into a "yes".
 - D1 databases and objects can be tied to the EU, but only when they are created. Decide before the first deploy:
   `npx wrangler d1 create my-game --jurisdiction eu` for the database, `env.ROOM.jurisdiction('eu')` before `getByName` for the rooms.
 - Children need more care. This is not legal advice: with real players or money, ask someone who knows the law of your country.
@@ -189,7 +195,17 @@ The person logs in and approves each publish, because it is visible to others. N
 **Own domain.** Add the domain to Cloudflare, take the comment away from `routes` in `wrangler.jsonc`, set `"workers_dev": false` and deploy. The certificate comes by itself.
 The old address must close, because a WAF rule or an Access login on your domain does not cover it.
 
+**Without a key on this computer.** `wrangler login` keeps a login here. When the person does not want that, somebody who is signed in, or a Cloudflare connector of the session, can open and close the
+upload, and this computer gets only a key that is valid for one hour. The [direct upload page](https://developers.cloudflare.com/workers/static-assets/direct-upload/) has the calls:
+1. Signed in: `POST .../assets-upload-session` with the list of files, each with size and hash. The answer has a `jwt` and the groups of files that are missing.
+2. Here: send each group with that `jwt`. The last answer has the closing `jwt`.
+3. Signed in: `PUT .../workers/scripts/NAME` with the closing `jwt`, the text of `_headers` and the bindings.
+
+This suits a game of files with a small Worker. The template needs a database and rooms too, so use `wrangler` for it.
+
 **Back to the last version.** `npx wrangler deployments list`, then `npx wrangler rollback`. The code and the files go back, the data does not.
+Try it once before you need it, with the person's yes. When a release is broken, **go back first and search afterwards**: the players wait. Pages that are already open
+may then ask for files that the older version does not have, and the older game leaves a save with a higher `version` alone and starts without it.
 It is refused when a room class was added, renamed or deleted in between. Data goes back with `npx wrangler d1 time-travel restore`, 7 days on
 the free plan and 30 on the paid one, and everything saved after that moment is lost.
 
@@ -210,5 +226,7 @@ The template is not for this case: its rooms and its database are Cloudflare's. 
 - **Run** on 2026-12-24, on Linux with Node 26 and wrangler 4.177.0, on one computer without an account: everything `npm run check` prints, the same page in headless
   Chromium with two players, a room that fell asleep after 14 quiet seconds and kept its place, the same room with an interval that did not
   sleep, a score played again in the Worker, and `deploy --dry-run` with and without the preview database.
-- **Only read:** prices and limits, everything under Publish after the dry run, own domain, rollback, Tunnel, Access, WAF, Turnstile, Email Sending, R2,
-  Analytics Engine, Queues, KV, Containers and Realtime. Passkeys and e-mail codes are advice, not code from here. No load test was made.
+- **Seen in one desert game,** published as files with a small Worker for statistics: the upload without a key, going back to the last version by one API call,
+  and rows in Analytics Engine about a minute after they were sent.
+- **Only read:** prices and limits, everything under Publish after the dry run with this template, own domain, `wrangler rollback`, Tunnel, Access, WAF, Turnstile, Email Sending, R2,
+  Queues, KV, Containers and Realtime. Passkeys and e-mail codes are advice, not code from here. No load test was made.

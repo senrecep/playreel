@@ -41,13 +41,14 @@ radius of 0.2 to 0.35.
 
 ## Traps of WebGPURenderer
 
-Met in one large game with three 0.187.0. None of them gives an error.
+Met in one large game with three 0.187.0. None of them shows an error on the screen.
 
 - **Settings in `userData` do not reach the shader.** Two materials that differ only there share one shader, so one gets the shadow or the edge of the
   other. Put the setting on the material itself as a string or a number: `Object.assign(material, { sunSide: 'ground' })`. Repeat it after `clone()`.
 - **Velocity is not a distance in the picture.** It counts up the screen and from -1 to 1. Multiply it by `vec2(0.5, -0.5)` before you add
   it to a UV, or vertical blur runs the wrong way. `MotionBlur.js` leaves this to you, and also makes the picture 8 % brighter.
 - **A vertex shader that moves things must also set `positionPrevious`.** Otherwise `traa` and the blur take the movement for none, and the thing smears.
+  Skeletons and instances already do that in the library. A motion of your own on top counts twice and frays the edge, but only while the body runs.
 - **Frozen shadow maps lose their shadows.** The parts of `SunLight` are fitted to the view. When the camera turns, an old map covers the wrong place.
   Let simple stand-ins throw the shadow instead, on a layer that only the shadow cameras see.
 - **`GodraysNode` takes point and directional lights only.** It does not work with `SunLight`.
@@ -55,6 +56,12 @@ Met in one large game with three 0.187.0. None of them gives an error.
 - **Bones drift apart** when you add a lean to the pose of the last frame. Go back to the pose of the clip first, then add it.
 - **Heavy loops belong in WebAssembly.** Cloth in TypeScript took 6 ms of every frame. One sweep over a height map took 65 ms in JavaScript and 3.5 ms in C. Work at the
   start blocks the page all the same: the dunes took 2 s, so show a still picture before it.
+- **A refused shader leaves its object out and the game goes on.** The message goes to `renderer.onError`, which only writes to the console. Take it there, keep the old
+  handler, and show or report it. `smoothstep` with the larger limit first is such a case: new Chrome draws it, Chrome 129 refuses the whole material.
+- **WebGL 2 is no safe way out of that.** On one phone it drew everything, at 4 to 5 frames per second. Offer it, and repair the shader.
+- **Never leave a shared setting changed across an `await`,** such as `renderer.depth` or the render target. The loop draws in between with the wrong value. Set it, call, put it
+  back, and only then wait for the promise.
+- **The library reads the name of the browser.** With "Android" in it, shadows take another path. Copy the user agent too when you test: `devices.md` in `playreel:playtest`.
 - **Errors before the first frame stay silent** if the listener sits in the game itself, and a lost graphics card comes only through `renderer.onDeviceLost`.
   The template handles both: "What the template already has" in `parts.md`.
 
