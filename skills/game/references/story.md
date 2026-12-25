@@ -34,6 +34,14 @@ this.line.setText(lines.slice(0, Math.floor(seconds * 40)));
 In HTML use two spans and give the second one `visibility: hidden`. The first press shows the whole line, the second goes on. Skipping stops at
 each choice. Leave 30 percent free width for translations (starting value).
 
+## Scenes that play once
+
+A player who runs and turns the mouse misses a scene that a tester, standing still, sees in full.
+
+- Start it when it is in view, or take the camera for that time and say how to skip. Test it with a script that keeps running and turning.
+- Count it as seen when it was in the picture, not when it began. After a reload in the middle it starts again.
+- Give a way to watch it again, for example from the menu. This also makes it testable.
+
 ## Saves
 
 `src/saves.ts` is in every web game. The harness keeps the running round with it, see "What the template already has" in `parts.md`. For a story
