@@ -120,7 +120,7 @@ that gives no picture is skipped. Only Apple's Metal was tried. Draft with `--si
 `--safe LEFT BOTTOM RIGHT TOP` keeps room for text: `0.06 0.08 0.64 0.92` leaves the right third free, and `0.11 0.35 0.82 0.85` suits a
 phone video. Clips in the GLB stand still. The frames are transparent and carry a soft shadow, so put a colour behind them:
 
-`ffmpeg -f lavfi -i color=0x20242a:s=1080x1920:r=30 -framerate 30 -i crate_%04d.png -filter_complex "[0][1]overlay=shortest=1,format=yuv420p" -c:v libx264 -crf 18 -movflags +faststart turn.mp4`
+`ffmpeg -f lavfi -i color=0x20242a:s=1080x1920:r=30,format=gbrp -framerate 30 -i crate_%04d.png -filter_complex "[0][1]overlay=shortest=1:format=gbrp,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv" -c:v libx264 -crf 18 -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart turn.mp4`
 
 The colour view is `Khronos PBR Neutral`. Change it to `Standard` when flat colours must match a brand. EEVEE fails on most servers.
 

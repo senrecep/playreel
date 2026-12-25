@@ -85,4 +85,4 @@ const clip = await rec.stop();                   // null when nothing was record
 - Keep clips under about 30 seconds.
 
 For a trailer with exact frames use the test harness and `playreel:video` instead: a recording of live play drops frames when the
-machine is busy.
+machine is busy. Its `scripts/film-game.mjs` steps this game and takes one picture per rule step, see `film-a-game.md` there.
