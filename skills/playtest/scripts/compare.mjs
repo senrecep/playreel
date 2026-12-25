@@ -8,6 +8,7 @@ import { parseArgs } from 'node:util';
 import { run } from './sheet.mjs';
 
 const round = (x, digits) => +x.toFixed(digits);
+const NOISE = 8; // of 255. One edge that moves by a pixel gives far more, and a threshold as high as that hides an effect on the whole picture.
 
 function pixels(file) {
   const [width, height] = run('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0:s=x', file]).stdout.trim().split('x').map(Number);
@@ -33,7 +34,7 @@ export function numbers(file, sky = 0.2, { width, height, p } = pixels(file)) {
   return { file, width, height, whitePercent: round((100 * white) / all, 2), darkest: round(dark / 255, 3), greenSkyPercent: round((100 * green) / top, 2), mean: round(sum / all / 255, 3) };
 }
 
-/** Pixels where a colour channel differs by more than `threshold` of 255. `largest` of two pictures of one frozen moment is the threshold to use. */
+/** Pixels where a colour channel differs by more than `threshold` of 255. `largest` of two pictures of one frozen moment is the threshold to use, as long as it is small: see NOISE. */
 export function changes(a, b, threshold = 0) {
   if (a.width !== b.width || a.height !== b.height) return null;
   let count = 0, largest = 0, left = a.width, top = a.height, right = -1, bottom = -1;
@@ -58,16 +59,19 @@ export function compare(before, after, { out = 'compare.png', height, sky, limit
   if (maxChanged !== undefined && !changed) over.push('the pictures have different sizes, so no pixel can be compared');
   // Pixels, not the rounded percent: one pixel of a large picture must not pass a limit of 0.
   else if (maxChanged !== undefined && (100 * changed.pixels) / (a.width * a.height) > maxChanged) over.push(`${changed.pixels} pixels (${changed.percent} %) changed by up to ${changed.largest} of 255, the limit is ${maxChanged} %`);
-  return { ok: !over.length, out, over, sameSize: !!changed, changed, pictures };
+  const notes = threshold > NOISE ? [`A threshold of ${threshold} hides every change up to ${threshold} of 255, even one of the whole picture. Up to ${NOISE} is noise. Above that something still moves: find it.`] : [];
+  return { ok: !over.length, out, over, notes, sameSize: !!changed, changed, pictures };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const usage = () => {
-    console.error('Usage: node compare.mjs <old> <new> [-o compare.png] [--height 1080] [--sky 0.2] [--max-white percent] [--max-dark 0..1] [--max-green percent] [--threshold 0..255] [--max-changed percent]');
+  const usage = (why = '') => {
+    console.error(`${why}Usage: node compare.mjs <old> <new> [-o compare.png] [--height 1080] [--sky 0.2] [--max-white percent] [--max-dark 0..1] [--max-green percent] [--threshold 0..255] [--max-changed percent]`);
     process.exit(2);
   };
   const text = { type: 'string' };
-  const { values: v, positionals } = parseArgs({ allowPositionals: true, options: { out: { ...text, short: 'o' }, height: text, sky: text, 'max-white': text, 'max-dark': text, 'max-green': text, threshold: text, 'max-changed': text } });
+  let parsed;
+  try { parsed = parseArgs({ allowPositionals: true, options: { out: { ...text, short: 'o' }, height: text, sky: text, 'max-white': text, 'max-dark': text, 'max-green': text, threshold: text, 'max-changed': text } }); } catch (e) { usage(`${e.message}\n`); }
+  const { values: v, positionals } = parsed;
   const number = (name) => (v[name] === undefined ? undefined : v[name].trim() && Number(v[name]) >= 0 ? Number(v[name]) : usage());
   if (positionals.length !== 2) usage();
   const limits = { whitePercent: number('max-white'), darkest: number('max-dark'), greenSkyPercent: number('max-green') };

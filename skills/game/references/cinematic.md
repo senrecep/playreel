@@ -58,7 +58,8 @@ Say which of these the person will get, before you start.
 4. **Compare one change at a time**, with the look loop in section 4 of `playreel:playtest`. `?off=bloom,blur,grain,vignette,traa`
    turns effects off, and `?off=webgpu` shows what a browser without WebGPU gets.
 5. **Judge it in motion.** Play for ten seconds and record the burst. A still hides flicker, popping and a camera
-   that shakes. `flicker.mjs` in `playreel:playtest` finds the places that flicker in a film of a slow, steady camera with the grain off.
+   that shakes. `flicker.mjs` in `playreel:playtest` finds the places that flicker in a film of a slow, steady camera with
+   the grain off. It misses light that stays on or off for several frames.
 6. **Then the hero.** The player looks at the rider all the time, so the largest part of the model budget goes there. Take a
    ready-made person, as `characters.md` in `playreel:assets` describes. To put hands on a handlebar or feet on a board, turn the
    two upper bones of each limb with `reach()` from `templates/first-person/viewmodel.ts`.

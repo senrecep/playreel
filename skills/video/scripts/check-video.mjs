@@ -7,12 +7,15 @@ import { parseArgs } from 'node:util';
 import { difference, frames } from '../../playtest/scripts/flicker.mjs';
 import { run, sheet } from '../../playtest/scripts/sheet.mjs';
 
-const { values: v, positionals: [file] } = parseArgs({
+const usage = (why = '') => { console.error(`${why}Usage: node check-video.mjs <video> [--sheet sheet.png] [--width w --height h] [--max-still s] [--known s,s]`); process.exit(2); };
+let parsed;
+try { parsed = parseArgs({
   allowPositionals: true,
   options: { sheet: { type: 'string' }, width: { type: 'string' }, height: { type: 'string' }, 'max-still': { type: 'string', default: '3' }, known: { type: 'string', default: '' } },
-});
+}); } catch (e) { usage(`${e.message}\n`); }
+const { values: v, positionals: [file] } = parsed;
 const known = v.known.split(',').filter((t) => t.trim()).map(Number);
-if (!file || known.some(Number.isNaN)) { console.error('Usage: node check-video.mjs <video> [--sheet sheet.png] [--width w --height h] [--max-still s] [--known s,s]'); process.exit(2); }
+if (!file || known.some(Number.isNaN)) usage();
 
 /** True when the index comes before the picture data, so a browser can start playing at once. */
 function startsFast(path) {
@@ -37,6 +40,7 @@ function startsFast(path) {
 /**
  * Frames that do not belong: a block of the picture jumps, and one to three frames later it is back where it was. A cut does not come back, a flash
  * fades over more frames, and noise and motion are as far from the old picture after the jump as during it.
+ * shortcut: a jump of less than 8 of 255 over a block (1/18 of the picture), or less than 3 times its normal change, is not found: small things, fast camera moves.
  * shortcut: a wrong first or last frame looks like a cut and is not found. Look at both in the contact sheet.
  */
 async function strayFrames(path, fps) {
@@ -104,8 +108,9 @@ try {
   }
   if (video.pix_fmt !== 'yuv420p') problems.push(`Pixel format is ${video.pix_fmt}. Many players need yuv420p.`);
   const colour = { matrix: video.color_space, primaries: video.color_primaries, transfer: video.color_transfer };
-  const other = Object.entries(colour).filter(([, tag]) => tag !== 'bt709').map(([name, tag]) => `${name} ${tag && tag !== 'unknown' ? `is ${tag}` : 'is missing'}`);
-  if (other.length) warnings.push(`Colour tags are not all bt709: ${other.join(', ')}. Players then guess, and the same film looks different in each. See "Colour" in film-a-game.md.`);
+  const none = Object.keys(colour).filter((name) => !colour[name] || colour[name] === 'unknown'), other = Object.keys(colour).filter((name) => !none.includes(name) && colour[name] !== 'bt709');
+  if (none.length) warnings.push(`Colour tags are missing: ${none.join(', ')}. Players then guess, and the same film looks different in each. See "Colour" in film-a-game.md.`);
+  if (other.length) warnings.push(`Colour tags are not bt709: ${other.map((name) => `${name} is ${colour[name]}`).join(', ')}. That is right for HDR or old SD footage, wrong for a film from pictures.`);
   const stray = await strayFrames(file, n / d);
   if (stray.length) warnings.push(`${stray.length} time${stray.length > 1 ? 's' : ''} the picture jumps and is back within 3 frames: see "stray". Look at them with sheet.mjs. Name the ones that belong there with --known.`);
   if (v.width && video.width !== Number(v.width)) problems.push(`Width is ${video.width}, expected ${v.width}.`);

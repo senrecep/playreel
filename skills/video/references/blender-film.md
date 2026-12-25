@@ -256,8 +256,10 @@ bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath("film.blend"))
 blender -b --factory-startup --python-exit-code 1 -P film.py
 blender -b film.blend -f 60 -- --cycles-device METAL
 blender -b film.blend -a -- --cycles-device METAL
-ffmpeg -nostdin -framerate 24 -i frames/f_%04d.png -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart film.mp4
+ffmpeg -nostdin -framerate 24 -i frames/f_%04d.png -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv" -c:v libx264 -crf 16 -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart film.mp4
 ```
+
+The long middle part of the last line keeps the colours right: see "Colour" in `film-a-game.md`.
 
 - **The `.blend` does not remember the card.** Without the last part of the command Blender may render on the processor and says nothing. Use
   `OPTIX` or `CUDA` for NVIDIA, `HIP` for AMD, `METAL` for a Mac, `ONEAPI` for Intel. Without a card use `CPU`. Metal ran on a Mac, `OPTIX` and
