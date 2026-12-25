@@ -83,6 +83,11 @@ const tests = {
     const bad = node('playtest/scripts/compare.mjs', 'old.png', 'new.png', '-o', 'pair.png', ...limits);
     assert.equal(bad.status, 1);
     assert.equal(JSON.parse(bad.out).over.length, 3, bad.out);
+    assert.equal(JSON.parse(bad.out).changedPercent, null, 'two sizes cannot be counted');
+    // one box of 20x10 changes 1 percent of 200x100; a step of 8 of 255 is under the threshold
+    ffmpeg('-i', 'old.png', '-vf', 'drawbox=50:20:20:10:red:fill,drawbox=100:20:40:40:0x888888:fill', '-frames:v', '1', 'box.png');
+    const box = JSON.parse(node('playtest/scripts/compare.mjs', 'old.png', 'box.png', '-o', 'pair.png').out);
+    assert.ok(box.changedPercent === 1 && !('pixels' in box.pictures[0]), JSON.stringify(box));
     assert.equal(node('playtest/scripts/compare.mjs', 'old.png', 'package.json').status, 1, 'not a picture');
     assert.equal(node('playtest/scripts/compare.mjs', 'old.png', 'new.png', '--max-white', 'five').status, 2);
   },

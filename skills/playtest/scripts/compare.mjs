@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Two pictures side by side in one, with the numbers of each. A photograph can be one of them. Limits judge the second picture.
+// For two pictures of one size it also counts the pixels that changed: an effect that is switched on and changes none is not there.
 // node compare.mjs <old> <new> [-o compare.png] [--height 1080] [--sky 0.2] [--max-white 5] [--max-dark 0.12] [--max-green 0.5]
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +26,7 @@ export function numbers(file, sky = 0.2) {
   const white = count.slice(230).reduce((a, n) => a + n, 0); // above 0.9
   let dark = 0;
   for (let seen = count[0]; seen < all * 0.01; seen += count[dark]) dark++;
-  return { file, width, height, whitePercent: round((100 * white) / all, 2), darkest: round(dark / 255, 3), greenSkyPercent: round((100 * green) / top, 2), mean: round(sum / all / 255, 3) };
+  return Object.defineProperty({ file, width, height, whitePercent: round((100 * white) / all, 2), darkest: round(dark / 255, 3), greenSkyPercent: round((100 * green) / top, 2), mean: round(sum / all / 255, 3) }, 'pixels', { value: p });
 }
 
 export function compare(before, after, { out = 'compare.png', height, sky, limits = {} } = {}) {
@@ -33,8 +34,11 @@ export function compare(before, after, { out = 'compare.png', height, sky, limit
   const tall = Math.round((height ?? Math.min(a.height, b.height, 1080)) / 2) * 2;
   const fit = (i, more = '') => `[${i}:v]scale=-2:${tall},setsar=1,format=rgb24${more}[p${i}]`;
   run('ffmpeg', ['-v', 'error', '-y', '-i', a.file, '-i', b.file, '-filter_complex', `${fit(0, ',pad=iw+8:ih:0:0:white')};${fit(1)};[p0][p1]hstack`, '-frames:v', '1', '-update', '1', out]);
+  const sameSize = a.width === b.width && a.height === b.height, p = a.pixels, q = b.pixels;
+  let moved = 0; // a channel moved by more than 10 of 255: less is grain, a JPEG or the smoothing of edges
+  if (sameSize) for (let i = 0; i < p.length; i += 3) if (Math.abs(p[i] - q[i]) > 10 || Math.abs(p[i + 1] - q[i + 1]) > 10 || Math.abs(p[i + 2] - q[i + 2]) > 10) moved++;
   const over = Object.entries(limits).filter(([key, most]) => b[key] > most).map(([key, most]) => `${key} is ${b[key]}, the limit is ${most}`);
-  return { ok: !over.length, out, over, sameSize: a.width === b.width && a.height === b.height, pictures };
+  return { ok: !over.length, out, over, sameSize, changedPercent: sameSize ? round((300 * moved) / p.length, 2) : null, pictures };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
