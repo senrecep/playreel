@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
+import { mock } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
 const root = resolve(import.meta.dirname, '..');
@@ -359,6 +360,40 @@ save("walker.glb")
     const files = run('git', ['ls-files', '-co', '--exclude-standard', '-z'], root).out.split('\0').filter(Boolean);
     const bytes = files.reduce((sum, f) => sum + (existsSync(join(root, f)) ? statSync(join(root, f)).size : 0), 0);
     assert.ok(files.length > 20 && bytes < 5e6, `${files.length} files, ${(bytes / 1e6).toFixed(1)} MB. Models, pictures and sounds do not belong here: find.mjs downloads them.`);
+  },
+  'the bot of the web template counts every event and names the one that never happens'() {
+    const game = join(work, 'game');
+    cpSync(script('game/templates/web'), game, { recursive: true, filter: (f) => !/node_modules|dist|test-results|shots/.test(basename(f)) });
+    const good = run(process.execPath, ['tests/bot.ts'], game);
+    assert.equal(good.status, 0, good.err);
+    const { happened } = JSON.parse(good.out);
+    assert.ok(happened.start === 100 && happened.coin > 100 && happened.hit + happened.win === 100, good.out);
+    const rules = join(game, 'src/sim.ts'), text = readFileSync(rules, 'utf8');
+    assert.ok(text.includes("'hit', 'win']"));
+    writeFileSync(rules, text.replace("'hit', 'win']", "'hit', 'win', 'thirst']"));
+    const lacking = run(process.execPath, ['tests/bot.ts'], game);
+    assert.ok(lacking.status === 1 && lacking.err.includes('never happened in 100 games: thirst'), lacking.err);
+  },
+  async 'the client of a room leaves a line that went silent, and calls again'() {
+    const { joinRoom } = await import(pathToFileURL(script('game/templates/cloudflare/client/online.ts')));
+    const lines = [], before = globalThis.WebSocket;
+    mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'] });
+    globalThis.location = { origin: 'http://localhost' };
+    globalThis.WebSocket = class { readyState = 1; sent = []; constructor() { lines.push(this); } send(text) { this.sent.push(text); } close() { this.closed = true; } };
+    try {
+      let lost = 0;
+      const room = joinRoom('room1', { message() {}, lost: () => lost++ });
+      const pass = (seconds) => { for (let i = 0; i < seconds; i++) mock.timers.tick(1000); };
+      pass(20);
+      lines[0].onmessage({ data: 'pong' });
+      pass(20);
+      assert.deepEqual([lost, lines.length, lines[0].sent.length], [0, 1, 4], 'an answer keeps the line');
+      pass(11);   // no answer and no close event, as when a phone changes its network
+      assert.deepEqual([lost, lines.length, lines[0].closed], [1, 2, true]);
+      room.leave();
+      pass(60);
+      assert.equal(lines.length, 2, 'and nothing calls after leaving');
+    } finally { mock.timers.reset(); globalThis.WebSocket = before; delete globalThis.location; }
   },
   'the Cloudflare server keeps saves and refuses impossible moves, without an account'() {
     const server = join(work, 'server');
