@@ -1,5 +1,8 @@
 # Twelve techniques by name
 
+The two plainest words come first: **texture**, what a surface looks to be made of, and **shadow**, what holds a thing to the ground. A person who
+says only these two has already asked for something that can be checked. The names below are finer ones.
+
 Read this when the person says "make it realistic", or when a scene works and looks like plastic. "Realistic" names no change. A technique does,
 and it can be checked. Moods and weather: "From words to techniques" in `cinematic.md`. Faults and their numbers: `look.md` in `playreel:playtest`.
 
@@ -33,7 +36,7 @@ The last two columns are what each step added to the one above it: time of the g
 | **Planar reflection** `reflector` from `three/tsl` | Water shows the sky and not the cloth above it | It draws the scene again: 296 draws became 472, and the processor needed 2 ms more. For flat, still water only | The mirrored pole meets the real one at the edge | 0.2 | 2 |
 | **Caustics** a web of light in `receivedShadowNode` | The bed of the pool looks dry | Added as glow, the web also shines in the shade. `mx_worley_noise_float` in the ground: 2.8 ms more | Stones in the shade have none | 0.2 | 1.3 |
 | **Fresnel rim** the edge, on the side of the sun | A dark jar melts into a dark wall | In every material: the sand looks like snow | You can name the two or three things that have it | 0.0 | 0.5 |
-| **Volumetric light** `godrays` from `GodraysNode.js` | The air is empty | The same share everywhere is a grey sheet | Bright towards the sun, clear away from it. Shafts need a small opening and a dark wall behind them. This scene showed none | 0.7 | 69 |
+| **Volumetric light**, often called volumetric fog: `godrays` from `GodraysNode.js` | The air is empty | The same share everywhere is a grey sheet | Bright towards the sun, clear away from it. Shafts need a small opening and a dark wall behind them. This scene showed none | 0.7 | 69 |
 | **Emissive bloom** `bloom` from `BloomNode.js`, and a real light | A lamp is an orange sticker | Added instead of mixed in: 8.4 % of the picture was nearly white, mixed in 0.05 % | The lamp glows, a white wall does not, and the bricks around it are lit | 0.3 | 11 |
 
 Each time is the fastest tenth of about 30 frames. From ambient occlusion on, some frames took up to 1.2 ms longer, and nobody found out why.

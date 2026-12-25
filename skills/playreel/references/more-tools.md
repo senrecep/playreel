@@ -6,6 +6,8 @@ That file is long: `grep` it for the word you need, or list its parts with `grep
 
 ## 1. Name the gap
 
+A list of tool names does not make a game better: a tool is added when a need shows up.
+
 Write one sentence: "The game needs …, and … does not give it." Then stop at the first line that closes the gap:
 
 1. A page or template in these skills. The tables "More detail" at the end of each `SKILL.md` are the index.
