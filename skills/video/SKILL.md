@@ -18,6 +18,7 @@ Write the video as HTML with a timeline, look at still frames, and render once t
 | People, animals, creatures | `../assets/references/characters.md`, then place the frames here |
 | A scene that looks filmed: a place, a person, weather, a camera | Blender. Read `references/blender-film.md`, and say first how long it renders |
 | A scene in three.js, on a canvas or from a simulation | HyperFrames with your own drawing code. Read `references/hyperframes.md` |
+| A web game that plays | `scripts/film-game.mjs` takes one picture per rule step. Read `references/film-a-game.md` |
 | A map, or a journey on one | HyperFrames. Read `references/maps.md` |
 
 ## Start
@@ -46,6 +47,7 @@ build. `npm run stills` prints the paths of its contact sheets: open them.
    `motion.mjs` in `playreel:playtest`.
 6. **Draft.** `npm run draft`, then the check:
    `node "<this skill>/scripts/check-video.mjs" out/draft.mp4 --sheet out/sheet.png`. Open the sheet.
+   It also names single wrong frames (`stray`) and missing colour tags: `references/film-a-game.md`.
 7. **Final.** Say first how long a slow scene takes, and render it in parts: `references/hyperframes.md`. `npm run final`, then the same check on `out/final.mp4` with `--width` and `--height`.
 
 Stop after three rounds of fixes and show the person where it stands.
