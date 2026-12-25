@@ -19,7 +19,9 @@ export interface State {
 /** Everything a round needs to go on later. Plain data. */
 export interface Saved { state: State; seed: number; random: number; nextRock: number; nextCoin: number; nextId: number }
 export const isSaved = (d: any): d is Saved => Number.isFinite(d?.random) && Number.isFinite(d.nextId) && Number.isFinite(d.state?.player?.x) && Array.isArray(d.state.rocks) && Array.isArray(d.state.coins);
-export type GameEvent = 'start' | 'coin' | 'hit' | 'win';
+/** A list and not only a type, so that the bot can name what never happens. */
+export const EVENTS = ['start', 'coin', 'hit', 'win'] as const;
+export type GameEvent = (typeof EVENTS)[number];
 
 export class Sim {
   state!: State;
