@@ -6,6 +6,7 @@ import { createPanel } from './panel.ts';
 import { createRecorder, playBack, type Replay } from './replay.ts';
 import { createSaves, type Loaded } from './saves.ts';
 import { isSaved, STEP, type Input, type Saved, type State, type Sim } from './sim.ts';
+import './touch.ts';
 import { TUNING } from './tuning.ts';
 import { watchForUpdate } from './update.ts';
 
@@ -27,6 +28,9 @@ declare global { interface Window { __GAME__?: GameHook } }
 
 const allowTest = import.meta.env.DEV || import.meta.env.MODE === 'playtest';
 export const testMode = allowTest && new URLSearchParams(location.search).has('test');
+
+/** For the audit of the view: the player stands at this place of the page, and it is off the screen or a button lies on it. */
+export const hidden = (x: number, y: number): string[] => (document.elementFromPoint(x, y) instanceof HTMLCanvasElement ? [] : ['The player cannot be seen']);
 
 const painted = () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
 
@@ -86,11 +90,12 @@ export function createHarness(sim: Sim, readInput: () => Input, audit: () => str
   addEventListener('pagehide', save);
   addEventListener('storage', follow);
   let unlocked = -Infinity;
-  document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) unlocked = performance.now(); });
+  document.addEventListener('pointerlockchange', (e) => { if (!document.pointerLockElement) unlocked = e.timeStamp; });
   addEventListener('keydown', (e) => {
     if (e.repeat) return;
     // The Escape that ends a pointer lock has just paused the game. It must not go on at once.
-    if (e.code === 'KeyP' || e.code === 'Escape') open(!paused || (e.code === 'Escape' && performance.now() - unlocked < 300));
+    // The times of the events: on a busy page the handlers run much later.
+    if (e.code === 'KeyP' || e.code === 'Escape') open(!paused || (e.code === 'Escape' && e.timeStamp - unlocked < 300));
   });
   addEventListener('pointerdown', () => pause(false));
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(true); save(); } });

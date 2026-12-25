@@ -18,7 +18,9 @@ const css = `
   #panel button { padding: 4px 8px; cursor: pointer }
   #panel [aria-pressed=true] { background: #ffd166; color: #10131c }
   #panel .row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px }
-  #panel textarea { width: 100%; height: 72px }`;
+  #panel textarea { width: 100%; height: 72px }
+  /* An iPhone zooms in by itself on smaller text that is being written, and stays there. */
+  @media (pointer: coarse) { #panel :is(input, select, textarea) { font-size: 16px } }`;
 
 export function createPanel(tables: object, replay: () => Replay): void {
   const live = tables as Tables, file = structuredClone(live);

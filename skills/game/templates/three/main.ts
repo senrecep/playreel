@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createEffects, createTrail } from './effects.ts';
-import { createHarness } from './harness.ts';
+import { createHarness, hidden } from './harness.ts';
 import { auditHud, showHud } from './hud.ts';
 import { createInput } from './input.ts';
 import { settings, use } from './settings.ts';
@@ -10,7 +10,10 @@ import { playEvent, playMusic } from './sound.ts';
 import { TUNING as T } from './tuning.ts';
 
 const sim = new Sim(Date.now());
-const harness = createHarness(sim, createInput(), auditHud);
+const harness = createHarness(sim, createInput(), () => {
+  const { x, y } = here.clone().project(camera);
+  return [...auditHud(), ...hidden(((x + 1) / 2) * innerWidth, ((1 - y) / 2) * innerHeight)];
+});
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true;
