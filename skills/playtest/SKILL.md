@@ -88,7 +88,7 @@ For a picture that works and still looks like a computer made it. First take the
 2. **Repair the top one and nothing else.** Otherwise a good change can hide a bad one.
 3. **Take the same pictures again**, on the same seed and route, and join the pair:
    `node "<this skill>/scripts/compare.mjs" old/ship.png new/ship.png -o shots/pair.png --max-white 5 --max-dark 0.12 --max-green 0.5`
-   It prints the numbers of both, and exits with 1 when the new one breaks a limit. These limits are for daylight outside.
+   It prints the numbers of both and the share of pixels that changed, and exits with 1 when the new one breaks a limit. These limits are for daylight outside.
 4. **Take the change back when the pair does not show a gain.** If it does, also watch the game once at normal speed.
 5. **Light and ground touch every picture.** After a change there, measure the whole list, because one place often gets too bright.
 

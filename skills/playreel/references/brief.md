@@ -115,11 +115,12 @@ a painted frame, a photo with the right light, or one corner that is finished. S
 
 ## 8. A request that cannot be misread
 
-Write these four things into the brief. They also belong into every task that you give to a subagent, and they are what to suggest when the person asks how
+Write these five things into the brief. They also belong into every task that you give to a subagent, and they are what to suggest when the person asks how
 to write a better request.
 
 - **"I reject it if …"** Three to six things that can be seen: "sand that glows like embers", "a stone that floats", "a foot that slides". They say more than
   "photorealistic, high quality".
+- **Techniques by name.** Not "make it realistic" but "a normal map on the wall, joints 2 cm deep". Twelve of them, and a request to copy: `techniques.md` in `playreel:game`.
 - **Numbers to report.** Frame time and on which machine, size of the download, length, how many tests ran. With the target next to each.
 - **Stops.** Where you wait for a yes: after the brief, after the grey version, before a download over 1 GB, before anything is published.
 - **"List what you faked."** The last message names what is painted on, left out, or was not looked at. Without the question nobody mentions it.

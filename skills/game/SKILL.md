@@ -96,6 +96,7 @@ For a game through the eyes of the player read `references/first-person.md`. It 
 | Writing three.js code, physics or models | `references/three.md` |
 | It should look like a film: low sun, haze, speed | `references/cinematic.md` |
 | It should look like a photograph, or a 3D game needs a frame budget. What a view costs: `scripts/measure.mjs` | `references/photoreal.md` |
+| "Make it realistic", or it looks like plastic: twelve techniques by name, with code, cost and usual failure | `references/techniques.md` |
 | Rain, snow, fog, night, another hour of the day | `references/weather.md` |
 | Hands and a gun in view, aiming, a shooting range | `references/first-person.md` |
 | Enemies that see and shoot, weapon numbers | `references/enemies.md` |
