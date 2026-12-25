@@ -39,12 +39,14 @@ export function createSaves<T>({ key, version, upgrades, valid }: SaveRules<T>, 
     save(data: T): boolean {
       const now = read(key);
       if (now.from === 'newer' || !valid(data)) return false;
+      const text = JSON.stringify({ version, data });
+      // The same again would push the older save out of the backup, and other tabs would take it for news.
+      if (now.from === 'saved' && text === raw()) { seen = text; return true; }
       try {
         // An update that cannot read the old save must not destroy it. A repaired one can still take it from here.
         if (now.from === 'broken') store().setItem(`${key}.broken`, store().getItem(key)!);
         // Only a good save becomes the backup. Otherwise a broken one would replace the last good one.
         if (now.from === 'saved') store().setItem(`${key}.bak`, store().getItem(key)!);
-        const text = JSON.stringify({ version, data });
         store().setItem(key, text);
         seen = text;
         return true;

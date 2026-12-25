@@ -125,12 +125,16 @@ test('records a burst of one second for a contact sheet', async ({ page }) => {
   }
 });
 
-for (const [name, viewport] of Object.entries({ phone: { width: 390, height: 844 }, desktop: { width: 1440, height: 900 } })) {
+for (const [name, viewport] of Object.entries({ phone: { width: 390, height: 844 }, 'sideways phone': { width: 744, height: 340 }, desktop: { width: 1440, height: 900 } })) {
   test(`fits the ${name} screen`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await open(page);
-    await page.screenshot({ path: `shots/05-${name}.png` });
+    await page.screenshot({ path: `shots/05-${name.replace(' ', '-')}.png` });
     expect(await page.evaluate(() => window.__GAME__!.audit())).toEqual([]);
+    await start(page);
+    await advance(page, 500);
+    expect(await page.evaluate(() => window.__GAME__!.audit())).toEqual([]);
+    for (const button of await page.locator('body > button:visible').all()) await expect(button).toBeInViewport({ ratio: 1 });
     const box = (await page.locator('#game canvas').boundingBox())!;
     expect(box.width).toBeLessThanOrEqual(viewport.width + 1);
     expect(box.height).toBeLessThanOrEqual(viewport.height + 1);

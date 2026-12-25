@@ -8,20 +8,31 @@
     <script>
       // Here and not in the game, which may already fail while its first modules load.
       {
-        const show = (text) => {
+        let first = '';
+        const show = (text, why = '') => {
           document.querySelector('#load p').textContent = text;
+          document.querySelector('#load small').textContent = why;
           document.querySelector('#load').classList.add('failed');
         };
-        const start = () => { if (!document.querySelector('#load.gone')) show('The game could not start. Try a current Chrome, Edge, Safari or Firefox with hardware acceleration on.'); };
-        addEventListener('error', (e) => { if (e.target === window || e.target.tagName === 'SCRIPT') start(); }, true);
-        addEventListener('unhandledrejection', start);
+        // The reason is on the screen, because a picture of it is often all that a player can send. The first error is the cause of the others.
+        const start = (why) => {
+          first ||= String(why ?? '').slice(0, 200);
+          if (!document.querySelector('#load.gone')) show('The game could not start. Try a current Chrome, Edge, Safari or Firefox with hardware acceleration on.', first);
+        };
+        addEventListener('error', (e) => { if (e.target === window) start(e.message); else if (e.target.tagName === 'SCRIPT') start(`Did not load: ${e.target.src}`); }, true);
+        addEventListener('unhandledrejection', (e) => start(e.reason));
         // The engine draws nothing from now on and throws no error. Often the browser gives the card back by itself.
         addEventListener('webglcontextlost', () => show('The graphics card stopped drawing. Wait a moment, or try again.'), true);
         addEventListener('webglcontextrestored', () => document.querySelector('#load').classList.remove('failed'), true);
+        // An iPhone zooms with two fingers whatever the viewport and touch-action say, and over a game nothing brings the page back.
+        addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
       }
     </script>
     <style>
       html, body { margin: 0; height: 100%; background: #10131c; overflow: hidden; touch-action: none; }
+      /* A box that scrolls takes back the ban of the page, so everything in it says again that two fingers do not zoom. */
+      :where(body *) { touch-action: pan-x pan-y; }
+      #game, #game * { touch-action: none; }
       #game { height: 100%; }
       /* The loading screen. src/loading.ts sets --p, 0 to 1. Only transform and opacity move, because the page itself is busy. */
       #load { --p: .1; position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 20px; padding: 24px; box-sizing: border-box;
@@ -30,9 +41,9 @@
       #load b { font-size: 32px; }
       #load .bar { width: min(280px, 70vw); height: 4px; overflow: hidden; background: #fff3; }
       #load i { display: block; height: 100%; background: #ffd166; transform-origin: left; transform: scaleX(var(--p)); transition: transform .5s; }
-      #load p, #load button, #load.failed .bar { display: none; }
+      #load p, #load small, #load button, #load.failed .bar { display: none; }
       #load.failed { opacity: 1; visibility: visible; transition: none; }
-      #load.failed p, #load.failed button { display: block; margin: 0; max-width: 32em; }
+      #load.failed :is(p, small, button) { display: block; margin: 0; max-width: 32em; overflow-wrap: anywhere; }
       #load button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 6px; background: #ffd166; color: #10131c; font: inherit; }
     </style>
   </head>
@@ -41,6 +52,7 @@
       <b>My game</b>
       <div class="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="10"><i></i></div>
       <p role="alert"></p>
+      <small></small>
       <button type="button" onclick="location.reload()">Try again</button>
     </div>
     <div id="game"></div>

@@ -1,11 +1,22 @@
 // What surrounds the rules: loading screen, menu, settings and the saved round.
 import { expect, test, type Page } from '@playwright/test';
+import { createSaves } from '../src/saves.ts';
 import { advance, open, start, state } from './page.ts';
 
 const build = !!process.env.PLAYREEL_BUILD;
 const stored = (page: Page, more = '') => page.evaluate((key) => localStorage.getItem(key), `round:/${more}`);
 /** As when the tab is closed or hidden. */
 const leave = (page: Page) => page.evaluate(() => { dispatchEvent(new Event('pagehide')); });
+/** Real fingers. Playwright alone has only one, and that one only taps. */
+async function fingers(page: Page) {
+  const cdp = await page.context().newCDPSession(page), down = new Map<number, { x: number; y: number; id: number }>();
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints = [...down.values()]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  return {
+    down: (id: number, x: number, y: number) => { down.set(id, { x, y, id }); return send('touchStart'); },
+    move: (id: number, x: number, y: number) => { down.set(id, { x, y, id }); return send('touchMove'); },
+    up: (id: number) => { const left = down.get(id)!; down.delete(id); return send('touchEnd', [left]); }, // Here the list names those that leave.
+  };
+}
 const message = (page: Page) => page.locator('#load p');
 
 test('the menu works with keys alone, and settings survive a reload', async ({ page }) => {
@@ -102,6 +113,27 @@ test('an idle tab keeps its hands off the round of another one, and goes on from
   expect((await state(a)).time).toBeGreaterThan(time + 0.4);
 });
 
+test('two tabs that change settings in turn keep both changes', async ({ context }) => {
+  const a = await context.newPage(), b = await context.newPage();
+  for (const page of [a, b]) { await open(page); await page.keyboard.press('Escape'); }
+  await a.getByRole('slider', { name: 'Volume' }).press('ArrowLeft');
+  await b.getByRole('slider', { name: 'Music' }).press('ArrowLeft');
+  await a.getByRole('slider', { name: 'Effects' }).press('ArrowLeft');
+  expect(JSON.parse((await a.evaluate(() => localStorage.getItem('settings:/')))!).data).toMatchObject({ volume: 0.75, music: 0.55, effects: 0.95 });
+});
+
+test('the same save twice is written once, so the backup stays the older one', () => {
+  const kept = new Map<string, string>();
+  let writes = 0;
+  const saves = createSaves<number>({ key: 'k', version: 1, upgrades: {}, valid: (d): d is number => typeof d === 'number' },
+    () => ({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { writes += 1; kept.set(k, v); } }));
+  for (const n of [1, 2]) expect(saves.save(n)).toBe(true);
+  const before = writes;
+  expect(saves.save(2)).toBe(true);
+  expect(writes).toBe(before);
+  expect(JSON.parse(kept.get('k.bak')!).data).toBe(1);
+});
+
 test('the Escape that ends a pointer lock does not close the menu it opened', async ({ page }) => {
   await open(page);
   await start(page);
@@ -112,6 +144,15 @@ test('the Escape that ends a pointer lock does not close the menu it opened', as
   await page.waitForTimeout(350);
   await page.keyboard.press('Escape');
   await expect(page.locator('#menu')).toBeHidden();
+  // The same on a page that is busy between the two events.
+  await page.evaluate(() => {
+    const unlock = new Event('pointerlockchange'), key = new KeyboardEvent('keydown', { code: 'Escape' });
+    document.dispatchEvent(unlock);
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP' })); // The first person view pauses here.
+    for (const end = performance.now() + 400; performance.now() < end;);
+    dispatchEvent(key);
+  });
+  await expect(page.locator('#menu')).toBeVisible();
 });
 
 test('P is a letter in a list and in the feedback, and the feedback carries the settings', async ({ page }) => {
@@ -158,12 +199,98 @@ test.describe('on a phone', () => {
     await page.getByRole('button', { name: 'Continue' }).tap();
     expect((await advance(page, 500)).time).toBeGreaterThan(before.time + 0.4);
   });
+
+  test('a second finger works while the first one holds', async ({ page }) => {
+    await open(page);
+    const touch = await fingers(page), x = async () => (await advance(page, 200)).player.x;
+    const middle = async (name: string) => { const b = (await page.getByRole('button', { name, exact: true }).boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2] as const; };
+    await touch.down(1, 60, 600);
+    const start = await x(), left = await x();
+    expect(left).toBeLessThan(start - 50);
+    await touch.down(2, 330, 600);
+    const right = await x();
+    expect(right).toBeGreaterThan(left + 50);
+    await touch.up(2);
+    expect(await x()).toBeLessThan(right - 50); // The first one still steers.
+    await touch.down(2, ...await middle('Menu'));
+    await expect(page.locator('#menu')).toBeVisible(); // At once, not when the finger leaves.
+    await touch.up(2);
+    await expect(page.locator('#menu')).toBeVisible();
+    await touch.down(2, ...await middle('Continue'));
+    await touch.up(2);
+    await expect(page.locator('#menu')).toBeHidden();
+    await touch.up(1);
+  });
+
+  test('two fingers zoom nowhere', async ({ page }) => {
+    await open(page);
+    // Fingers made by a script zoom nothing in Chromium, so this reads what the browser would allow.
+    const loose = () => page.evaluate(() => [...document.querySelectorAll('body, body *')].filter((e) => /auto|manipulation|pinch/.test(getComputedStyle(e).touchAction)).map((e) => e.outerHTML.slice(0, 80)));
+    expect(await loose()).toEqual([]);
+    await start(page);
+    await page.keyboard.press('t');
+    await page.keyboard.press('Escape');
+    await page.locator('#menu details').evaluateAll((all) => { for (const d of all) (d as HTMLDetailsElement).open = true; });
+    expect(await loose()).toEqual([]);
+    // An iPhone zooms by itself to a text field with smaller letters.
+    expect(await page.locator('input:not([type=range], [type=checkbox], [type=color]), textarea, select').evaluateAll((all) => all.filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).length)).toBe(0);
+    expect(await page.evaluate(() => { const e = new Event('gesturestart', { bubbles: true, cancelable: true }); document.querySelector('#menu')!.dispatchEvent(e); return e.defaultPrevented; })).toBe(true);
+  });
 });
 
-test('says so when the game cannot start', async ({ page }) => {
+test.describe('on a phone held sideways', () => {
+  test.use({ viewport: { width: 744, height: 340 }, hasTouch: true, isMobile: true }); // With the bars of the browser.
+  test('a swipe that begins on a slider or a button moves the list and nothing else', async ({ page }) => {
+    await open(page);
+    await start(page);
+    await page.getByRole('button', { name: 'Menu' }).tap();
+    const touch = await fingers(page), menu = page.locator('#menu'), volume = page.getByRole('slider', { name: 'Volume' });
+    const swipe = async (from: { x: number; y: number }, dx: number, dy: number) => {
+      await touch.down(1, from.x, from.y);
+      for (let i = 1; i <= 8; i++) { await touch.move(1, from.x + (dx * i) / 8, from.y + (dy * i) / 8); await page.waitForTimeout(16); }
+      await touch.up(1);
+      await page.waitForTimeout(300);
+    };
+    const at = async (part: number, node = volume) => { const b = (await node.boundingBox())!; return { x: b.x + b.width * part, y: b.y + b.height / 2 }; };
+    const { time } = await state(page);
+    await swipe(await at(0.5, page.getByRole('button', { name: 'Start again' })), 4, -60);
+    expect(await menu.evaluate((m) => m.scrollTop)).toBeGreaterThan(20);
+    expect((await state(page)).time).toBe(time);
+    await expect(menu).toBeVisible();
+    const before = await menu.evaluate((m) => m.scrollTop);
+    await swipe(await at(0.2), 10, -60);
+    expect(await menu.evaluate((m) => m.scrollTop)).toBeGreaterThan(before + 20);
+    await expect(volume).toHaveValue('0.8');
+    await swipe(await at(0.8), -80, 5);
+    expect(Number(await volume.inputValue())).toBeLessThan(0.7);
+  });
+});
+
+test('gets ready and can be played on a slow processor', async ({ page }) => {
+  await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  await page.goto('/');
+  await expect(page.locator('#load')).toHaveClass('gone', { timeout: 90_000 });
+  await page.keyboard.press('Space');
+  await expect.poll(async () => { await leave(page); return JSON.parse((await stored(page)) ?? '{}').data?.state.time; }, { timeout: 20_000 }).toBeGreaterThan(0.2);
+});
+
+test('the loading bar goes on where no picture is drawn', async ({ page }) => {
+  test.skip(build, 'the module is inside the page');
+  await open(page);
+  const waits = page.evaluate(async () => {
+    window.requestAnimationFrame = () => 0; // As in a tab in the background.
+    const { progress } = await import('/src/loading.ts' as string);
+    await progress(0.5);
+    return document.querySelector('#load .bar')!.getAttribute('aria-valuenow');
+  });
+  expect(await waits).toBe('55');
+});
+
+test('says so when the game cannot start, and why', async ({ page }) => {
   await page.addInitScript(() => { window.matchMedia = () => { throw new Error('broken on purpose'); }; });
   await page.goto('/?test=1');
   await expect(message(page)).toContainText('could not start');
+  await expect(page.locator('#load small')).toContainText('broken on purpose');
   await page.screenshot({ path: 'shots/10-failed.png' });
 });
 
@@ -176,6 +303,7 @@ test('shows the loading screen first, and says so when the script does not arriv
   await page.screenshot({ path: 'shots/11-loading.png' });
   go();
   await expect(message(page)).toContainText('could not start');
+  await expect(page.locator('#load small')).toContainText('/src/main.ts');
 });
 
 test('says so when the graphics card stops, and goes on when it comes back', async ({ page }) => {

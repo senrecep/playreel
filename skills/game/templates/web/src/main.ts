@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { createHarness } from './harness.ts';
+import { createHarness, hidden } from './harness.ts';
 import { createInput } from './input.ts';
 import { progress } from './loading.ts';
 import { use } from './settings.ts';
@@ -66,9 +66,10 @@ class Play extends Phaser.Scene {
 
   private audit(): string[] {
     const screen = new Phaser.Geom.Rectangle(0, 0, T.width, T.height);
-    return [this.score, this.banner]
+    const box = this.game.canvas.getBoundingClientRect(), { x, y } = sim.state.player;
+    return [...hidden(box.x + (x / T.width) * box.width, box.y + (y / T.height) * box.height), ...[this.score, this.banner]
       .filter((t) => t.text && !Phaser.Geom.Rectangle.ContainsRect(screen, t.getBounds()))
-      .map((t) => `Text outside the screen: ${t.text}`);
+      .map((t) => `Text outside the screen: ${t.text}`)];
   }
 }
 

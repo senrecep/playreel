@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { mrt, vec4 } from 'three/tsl';
 import { createEffects } from './effects.ts';
-import { createHarness, testMode } from './harness.ts';
+import { createHarness, hidden, testMode } from './harness.ts';
 import { auditHud, showHud } from './hud.ts';
 import { createInput } from './input.ts';
 import { createLook, LOOK } from './look.ts';
@@ -14,7 +14,10 @@ import { TUNING as T } from './tuning.ts';
 import { buildWorld, stoneGeometry } from './world.ts';
 
 const sim = new Sim(Date.now());
-const harness = createHarness(sim, createInput(), auditHud);
+const harness = createHarness(sim, createInput(), () => {
+  const { x, y } = here.clone().project(camera);
+  return [...auditHud(), ...hidden(((x + 1) / 2) * innerWidth, ((1 - y) / 2) * innerHeight)];
+});
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 6000);
 const look = await createLook(scene, camera);
