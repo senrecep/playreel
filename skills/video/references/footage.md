@@ -26,6 +26,7 @@ ffmpeg -nostdin -i in.mp4 -vf "fps=15,scale=640:-1:flags=lanczos,split[a][b];[a]
 ffmpeg -nostdin -i in.mp4 -vf "subtitles=captions.srt:force_style='FontSize=22,Outline=2'" -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a copy captioned.mp4
 ```
 
+- These commands keep the colour tags of the source. If the source has none, `check-video.mjs` warns, and only its maker knows the right ones.
 - On a Mac, Homebrew's plain `ffmpeg` lacks `subtitles` and `drawtext`. Use `ffmpeg-full` by its path, or draw captions in HyperFrames.
 - For captions from speech, use `faster-whisper` in its own `uv` environment. Read the result: names are often wrong.
 - Titles and graphics over footage are easier in HyperFrames, with the footage as a `<video>` clip.

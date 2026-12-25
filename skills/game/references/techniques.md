@@ -45,7 +45,7 @@ A pixel counts as changed when one of its channels moved by more than 10 of 255.
 So switch each one off and count:
 
 ```bash
-node "<playreel:playtest>/scripts/compare.mjs" off.png on.png -o pair.png        # prints "changedPercent"
+node "<playreel:playtest>/scripts/compare.mjs" off.png on.png -o pair.png --threshold 10   # "changed": percent, and the box around them
 ffmpeg -i off.png -i on.png -lavfi "blend=all_mode=difference,lutrgb=r=val*5:g=val*5:b=val*5" -frames:v 1 -update 1 diff.png
 ```
 

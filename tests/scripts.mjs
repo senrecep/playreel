@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { mock } from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { createContext, runInContext } from 'node:vm';
 
 const root = resolve(import.meta.dirname, '..');
 const work = mkdtempSync(join(tmpdir(), 'playreel '));   // the space is deliberate
@@ -84,13 +85,182 @@ const tests = {
     const bad = node('playtest/scripts/compare.mjs', 'old.png', 'new.png', '-o', 'pair.png', ...limits);
     assert.equal(bad.status, 1);
     assert.equal(JSON.parse(bad.out).over.length, 3, bad.out);
-    assert.equal(JSON.parse(bad.out).changedPercent, null, 'two sizes cannot be counted');
     // one box of 20x10 changes 1 percent of 200x100; a step of 8 of 255 is under the threshold
     ffmpeg('-i', 'old.png', '-vf', 'drawbox=50:20:20:10:red:fill,drawbox=100:20:40:40:0x888888:fill', '-frames:v', '1', 'box.png');
-    const box = JSON.parse(node('playtest/scripts/compare.mjs', 'old.png', 'box.png', '-o', 'pair.png').out);
-    assert.ok(box.changedPercent === 1 && !('pixels' in box.pictures[0]), JSON.stringify(box));
+    const box = JSON.parse(node('playtest/scripts/compare.mjs', 'old.png', 'box.png', '-o', 'pair.png', '--threshold', '10').out);
+    assert.ok(box.changed.percent === 1 && !box.notes.length, JSON.stringify(box));
     assert.equal(node('playtest/scripts/compare.mjs', 'old.png', 'package.json').status, 1, 'not a picture');
     assert.equal(node('playtest/scripts/compare.mjs', 'old.png', 'new.png', '--max-white', 'five').status, 2);
+  },
+  'compare counts the pixels that changed and draws the box around them'() {
+    const picture = (name, filter) => ffmpeg('-f', 'lavfi', '-i', 'testsrc2=s=200x100', '-vf', `format=rgb24${filter}`, '-frames:v', '1', name);
+    picture('one.png', '');
+    picture('two.png', '');
+    picture('glow.png', ',drawbox=30:40:20:10:0x010203:fill');
+    const pair = (...args) => { const r = node('playtest/scripts/compare.mjs', ...args, '-o', 'pair.png'); return { status: r.status, ...JSON.parse(r.out) }; };
+    const same = pair('one.png', 'two.png', '--max-changed', '0');
+    assert.equal(same.status, 0);
+    assert.deepEqual(same.changed, { pixels: 0, percent: 0, box: null, largest: 0, threshold: 0 });
+    const effect = pair('one.png', 'glow.png', '--max-changed', '0');
+    assert.equal(effect.status, 1);
+    assert.deepEqual([effect.changed.pixels, effect.changed.percent, effect.changed.box], [200, 1, { x: 30, y: 40, width: 20, height: 10 }]);
+    assert.equal(pair('one.png', 'glow.png', '--threshold', String(effect.changed.largest), '--max-changed', '0').status, 0, 'the threshold takes the difference away');
+    assert.equal(pair('old.png', 'new.png').changed, null, 'different sizes');
+    assert.equal(pair('old.png', 'new.png', '--max-changed', '100').status, 1, 'different sizes cannot pass');
+  },
+  'compare warns when the threshold is too high to be noise'() {
+    ffmpeg('-i', 'one.png', '-vf', 'drawbox=30:40:1:50:white:fill', '-frames:v', '1', 'edge.png');
+    ffmpeg('-i', 'one.png', '-vf', 'format=rgb24,lutrgb=r=val*0.8:g=val*0.8:b=val*0.8', '-frames:v', '1', 'dim.png');
+    const pair = (...args) => JSON.parse(node('playtest/scripts/compare.mjs', ...args, '-o', 'pair.png').out);
+    const { largest } = pair('one.png', 'edge.png').changed, hidden = pair('one.png', 'dim.png', '--threshold', String(largest));
+    assert.ok(largest > 60 && hidden.changed.pixels === 0 && pair('one.png', 'dim.png').changed.percent > 50, 'one edge hides the whole picture');
+    assert.match(hidden.notes.join(), /hides every change/);
+    assert.deepEqual(pair('one.png', 'dim.png', '--threshold', '10').notes, []);
+  },
+  'an unknown option prints the usage and ends with 2'() {
+    for (const path of ['playtest/scripts/compare.mjs', 'playtest/scripts/flicker.mjs', 'playtest/scripts/blind.mjs', 'video/scripts/check-video.mjs', 'video/scripts/film-game.mjs']) {
+      const r = node(path, '--bogus');
+      assert.ok(r.status === 2 && /bogus/.test(r.err) && /\nUsage: /.test(r.err) && !/\n\s+at /.test(r.err), `${path}: ${r.err}`);
+    }
+  },
+  'check-video finds a stray frame and leaves cuts, flashes and noise alone'() {
+    const film = (name, input, filter) => ffmpeg('-f', 'lavfi', '-i', input, '-vf', filter, ...h264, name);
+    const check = (name, ...args) => JSON.parse(node('video/scripts/check-video.mjs', name, ...args).out);
+    const moving = 'testsrc2=s=640x360:r=60:d=1';
+    film('stray.mp4', moving, "drawbox=color=black:t=fill:enable='eq(n,30)'");
+    const [black, ...more] = check('stray.mp4').stray;
+    assert.deepEqual([black.frame, black.at, black.frames, black.blocks, more.length], [30, 0.5, 1, 18, 0]);
+    assert.deepEqual(check('stray.mp4').black, [], 'one frame is too short for the other check');
+    assert.deepEqual(check('stray.mp4', '--known', '0.5').stray, []);
+    film('corner.mp4', moving, "drawbox=x=0:y=0:w=150:h=120:color=white:t=fill:enable='between(n,30,32)'");
+    const [corner] = check('corner.mp4').stray;
+    assert.ok(corner.frame === 30 && corner.frames === 3 && corner.rightPercent <= 33 && corner.bottomPercent === 33, JSON.stringify(corner));
+    film('clean.mp4', moving, 'null');
+    film('flash.mp4', moving, "eq=brightness='if(gte(n,20),0.7*exp(-(n-20)/6),0)':eval=frame");
+    film('noise.mp4', 'color=gray:s=640x360:r=60:d=1', 'noise=alls=60:allf=t+u');
+    ffmpeg('-i', 'clean.mp4', '-f', 'lavfi', '-i', 'smptebars=s=640x360:r=60:d=1', '-filter_complex', 'concat', ...h264, 'cut.mp4');
+    for (const quiet of ['clean', 'flash', 'noise', 'cut']) assert.deepEqual(check(`${quiet}.mp4`).stray, [], quiet);
+    assert.equal(node('video/scripts/check-video.mjs', 'clean.mp4', '--known', 'soon').status, 2);
+  },
+  'check-video reads the colour tags'() {
+    const warned = (name) => JSON.parse(node('video/scripts/check-video.mjs', name).out).warnings.filter((w) => w.includes('Colour tags')).join();
+    const tagged = (name, space) => ffmpeg('-f', 'lavfi', '-i', 'testsrc2=s=640x360:r=30:d=1', '-vf', `setparams=color_primaries=bt709:color_trc=bt709:colorspace=${space}`, '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', space, ...h264, name);
+    tagged('hd.mp4', 'bt709');
+    tagged('sd.mp4', 'smpte170m');
+    assert.equal(warned('hd.mp4'), '');
+    assert.match(warned('sd.mp4'), /not bt709: matrix is smpte170m\./);
+    assert.doesNotMatch(warned('sd.mp4'), /guess/, 'a tag that is there leaves nothing to guess');
+    assert.match(warned('good.mp4'), /missing: matrix.* guess/);
+  },
+  'flicker tells a patch that flickers from steady motion'() {
+    ffmpeg('-f', 'lavfi', '-i', "nullsrc=s=900x500,geq=lum='128+60*sin(X/60)*cos(Y/50)+30*sin((X+Y)/35)':cb=128:cr=128", '-frames:v', '1', 'wall.png');
+    const pan = (name, more = '') => ffmpeg('-loop', '1', '-framerate', '60', '-i', 'wall.png', '-t', '1', '-vf', `crop=640:360:n:n*0.5${more}`, ...h264, name);
+    const check = (name, ...args) => { const r = node('playtest/scripts/flicker.mjs', name, ...args); return { status: r.status, ...(r.out && JSON.parse(r.out)) }; };
+    pan('pan.mp4');
+    const steady = check('pan.mp4');
+    assert.ok(steady.status === 0 && steady.whole > 1.8 && steady.moving > 100, JSON.stringify(steady));
+    pan('patch.mp4', ",drawbox=x=320:y=160:w=80:h=40:color=white@0.25:t=fill:enable='gt(random(1),0.5)'");
+    const patch = check('patch.mp4');
+    assert.equal(patch.status, 1);
+    assert.ok(patch.low >= 1 && patch.low <= 4 && patch.look.every((b) => Math.abs(b.leftPercent - 53) <= 7 && Math.abs(b.topPercent - 44) <= 12), JSON.stringify(patch));
+    // A game with 30 frames in a film of 60: each picture comes twice.
+    const twice = (name, more = '') => ffmpeg('-loop', '1', '-framerate', '30', '-i', 'wall.png', '-t', '1', '-vf', `crop=640:360:n:n*0.5${more},fps=60`, ...h264, name);
+    twice('patch30.mp4', ",drawbox=x=320:y=160:w=80:h=40:color=white@0.25:t=fill:enable='gt(random(1),0.5)'");
+    const slow = check('patch30.mp4');
+    assert.ok(slow.status === 1 && slow.low >= 1 && slow.low <= 4 && slow.repeats > 20, JSON.stringify(slow));
+    assert.match(slow.notes.join(), /frames repeat/);
+    twice('pan30.mp4');
+    assert.equal(check('pan30.mp4').status, 0);
+    pan('grain.mp4', ',noise=alls=40:allf=t+u');
+    assert.match(check('grain.mp4').notes.join(), /grain/);
+    ffmpeg('-f', 'lavfi', '-i', 'color=gray:s=640x360:r=60:d=1', ...h264, 'still.mp4');
+    assert.match(check('still.mp4').notes.join(), /Nothing moves/);
+    assert.equal(check('pan.mp4', '--from', '3', '--to', '1').status, 2);
+    assert.equal(check('missing.mp4').status, 1);
+  },
+  'blind shuffles the pairs, adds an unchanged one and keeps the key outside'() {
+    for (const side of ['before', 'after']) { mkdirSync(join(work, side)); for (let i = 0; i < 12; i++) writeFileSync(join(work, side, `v${i}.png`), `${side} ${i}`); }
+    writeFileSync(join(work, 'after', 'only-new.png'), '');
+    const blind = (key, out = 'judge') => node('playtest/scripts/blind.mjs', 'before', 'after', '-o', out, '--key', key).status;
+    assert.equal(blind(join('judge', 'key.json')), 2, 'the judge would see the key');
+    assert.equal(blind('key.json'), 0);
+    assert.equal(blind('key.json'), 2, 'an old round is in the folder');
+    const kept = readFileSync(join(work, 'key.json'), 'utf8');
+    assert.equal(blind('key.json', 'judge2'), 2, 'the key of the first round stays');
+    assert.equal(readFileSync(join(work, 'key.json'), 'utf8'), kept);
+    assert.ok(!existsSync(join(work, 'judge2')));
+    assert.equal(blind(join('keys', 'deep', 'k.json'), 'judge2'), 0, 'the folder of the key is made');
+    const typo = node('playtest/scripts/blind.mjs', 'befor', 'after', '-o', 'judge3', '--key', 'k3.json');
+    assert.ok(typo.status === 1 && /befor/.test(typo.err) && !/\n\s+at /.test(typo.err) && !existsSync(join(work, 'judge3')), typo.err);
+    const key = JSON.parse(readFileSync(join(work, 'key.json'), 'utf8')), text = (pair, letter) => readFileSync(join(work, 'judge', `${pair}-${letter}.png`), 'utf8');
+    assert.equal(readdirSync(join(work, 'judge')).length, 26);
+    for (const { pair, view, X, Y } of key) {
+      const number = view.match(/\d+/)[0];
+      for (const [letter, which] of [['X', X], ['Y', Y]]) assert.equal(text(pair, letter), `${which === 'new' ? 'after' : 'before'} ${number}`);
+    }
+    assert.equal(key.filter((k) => k.X === 'same' && text(k.pair, 'X') === text(k.pair, 'Y')).length, 1);
+    assert.equal(new Set(key.map((k) => k.view)).size, 12);
+  },
+  async 'film-game holds the clock of a page, and names a film only when it is whole'() {
+    const { clock, writer } = await import(pathToFileURL(script('video/scripts/film-game.mjs')));
+    // A page of its own: a draw loop that writes down what it sees. The loading takes longer in the second take.
+    const take = async (loading, seed) => {
+      // Stand-ins for the animations of a page, with the rules of the standard: rate 0 cannot finish, and setting a time on one that has ended starts nothing here.
+      const timeline = { currentTime: 500 };
+      const move = (more) => ({ timeline, currentTime: 0, playState: 'running', playbackRate: 1, ends: 0, effect: { getComputedTiming: () => ({ endTime: 60 }) },
+        finish() { assert.notEqual(this.playbackRate, 0); this.playState = 'finished'; this.currentTime = 60; this.ends++; }, ...more });
+      const css = { plain: move({ currentTime: loading }), over: move({ playState: 'finished', currentTime: 60 }), paused: move({ playState: 'paused', currentTime: 20 }),
+        fast: move({ playbackRate: 2 }), endless: move({ effect: { getComputedTiming: () => ({ endTime: Infinity }) } }) }, late = move({ currentTime: 30 }), all = Object.values(css);
+      const page = createContext({ performance: { now: () => performance.now() }, requestAnimationFrame: (f) => setImmediate(() => f(performance.now())), document: { timeline, getAnimations: () => all } });
+      runInContext(`(${clock})(${seed}); const seen = []; requestAnimationFrame(function draw(t) { seen.push([t, performance.now(), Date.now(), new Date().getTime(), Date(), Math.random()]); requestAnimationFrame(draw); });`, page);
+      for (let i = 0; i < loading; i++) await new Promise((r) => setImmediate(r));
+      const early = runInContext('seen.length', page);
+      runInContext('seen.length = 0; __film.start(); let rules = 0;', page);
+      const plain = [];
+      for (let i = 0; i < 6; i++) {
+        if (i === 3) all.push(late); // it has run in real time since a key was pressed 30 ms ago
+        timeline.currentTime += 40;
+        await runInContext('__film.step(1000 / 60, () => { rules++; })', page);
+        plain.push(css.plain.currentTime);
+      }
+      return { early, css, late, plain, date: runInContext('[new Date(0).getTime(), new Date() instanceof Date, new (new Date().constructor)().getTime() === Date.now()].join()', page), rules: runInContext('rules', page), seen: JSON.parse(runInContext('JSON.stringify(seen)', page)) };
+    };
+    const a = await take(5, 1), b = await take(40, 1), other = await take(5, 2);
+    assert.ok(a.early > 0 && b.early > a.early, 'the loading runs in real time');
+    assert.deepEqual(a.seen, b.seen);
+    assert.notDeepEqual(a.seen, other.seen);
+    assert.ok(a.seen.length === 6 && a.rules === 6 && a.seen.every(([t, now], i) => t === now && Math.abs(t - 1e6 - (i + 1) * 1000 / 60) < 1e-6), JSON.stringify(a.seen));
+    assert.equal(a.date, '0,true,true');
+    assert.deepEqual(a.plain.map(Math.round), [17, 33, 50, 60, 60, 60], 'an animation of 60 ms begins anew with the film, however long the loading took');
+    assert.deepEqual(b.plain, a.plain);
+    assert.deepEqual(Object.fromEntries(Object.entries(a.css).map(([name, c]) => [name, [c.playState, Math.round(c.currentTime), c.ends]])), {
+      plain: ['finished', 60, 1], over: ['finished', 60, 0], paused: ['paused', 20, 0], fast: ['finished', 60, 1], endless: ['running', 100, 0],
+    }, 'one that has ended stays so, a paused one stands, the rate counts, and the end comes once');
+    assert.ok(a.css.paused.currentTime > 20, 'the time of a paused one moves a hair, or Chromium draws it without its effect');
+    assert.equal(Math.round(a.late.currentTime), 33, 'a new one starts at its beginning');
+
+    ffmpeg('-f', 'lavfi', '-i', 'color=red:s=64x36:r=10:d=1', join('shots', 'red_%02d.png'));
+    const red = readdirSync(join(work, 'shots')).filter((f) => f.startsWith('red_')).map((f) => readFileSync(join(work, 'shots', f)));
+    const out = join(work, 'takes', 'red.mp4'), whole = writer(out, 10);
+    for (const png of red) await whole.add(png);
+    assert.ok(!existsSync(out), 'no name before the end');
+    await whole.finish();
+    const { colour, seconds, stray } = JSON.parse(node('video/scripts/check-video.mjs', out).out);
+    assert.deepEqual([colour, seconds, stray, readdirSync(join(work, 'takes'))], [{ matrix: 'bt709', primaries: 'bt709', transfer: 'bt709' }, 1, [], ['red.mp4']]);
+    // the matrix is the one that the tag names: red comes back as red
+    const pixel = spawnSync('ffmpeg', ['-v', 'error', '-i', out, '-frames:v', '1', '-vf', 'scale=in_color_matrix=bt709,format=rgb24', '-f', 'rawvideo', '-'], { cwd: work }).stdout;
+    assert.ok(pixel[0] > 248 && pixel[1] < 8 && pixel[2] < 8, `red is ${[...pixel.subarray(0, 3)]}`);
+    const broken = writer(join(work, 'takes', 'broken.mp4'), 10);
+    for (const png of red) { await broken.add(png); await new Promise((r) => setTimeout(r, 40)); } // ffmpeg is at work now and waits for the next picture
+    let timer;
+    const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error('cancel() does not come back')), 5000); });
+    await Promise.race([broken.cancel(), late]).finally(() => clearTimeout(timer));
+    const wrong = writer(join(work, 'takes', 'wrong.mp4'), 10);
+    await wrong.add(Buffer.from('not a picture'));
+    await assert.rejects(wrong.finish(), /ffmpeg failed/);
+    assert.deepEqual(readdirSync(join(work, 'takes')), ['red.mp4'], 'a broken take leaves nothing behind');
+    assert.equal(node('video/scripts/film-game.mjs').status, 2);
+    assert.equal(node('video/scripts/film-game.mjs', '2', '--size', '1281x720').status, 2, 'an odd size');
   },
   'motion passes a clean walk and names every fault put into it'() {
     // One second at 60 pictures: the hips go 1.5 m/s, the foot stands from 0.2 to 0.6 s and swings in between.
