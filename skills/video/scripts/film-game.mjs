@@ -62,7 +62,7 @@ export function clock(seed) {
       } else if (a.playState === 'running') {
         const rate = rates.get(a), at = a.currentTime + ms * rate;
         if (rate > 0 ? at >= end : rate < 0 && at <= 0) { a.playbackRate = rate; rates.delete(a); a.finish(); } else a.currentTime = at;
-      }
+      } else a.currentTime += 0.001; // Chromium draws a held animation that is then paused without its effect, until its time changes. This adds 0.06 ms in a second
     }
   };
   g.__film = {

@@ -231,6 +231,7 @@ const tests = {
     assert.deepEqual(Object.fromEntries(Object.entries(a.css).map(([name, c]) => [name, [c.playState, Math.round(c.currentTime), c.ends]])), {
       plain: ['finished', 60, 1], over: ['finished', 60, 0], paused: ['paused', 20, 0], fast: ['finished', 60, 1], endless: ['running', 100, 0],
     }, 'one that has ended stays so, a paused one stands, the rate counts, and the end comes once');
+    assert.ok(a.css.paused.currentTime > 20, 'the time of a paused one moves a hair, or Chromium draws it without its effect');
     assert.equal(Math.round(a.late.currentTime), 33, 'a new one starts at its beginning');
 
     ffmpeg('-f', 'lavfi', '-i', 'color=red:s=64x36:r=10:d=1', join('shots', 'red_%02d.png'));
