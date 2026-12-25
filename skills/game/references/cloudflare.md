@@ -226,7 +226,7 @@ The template is not for this case: its rooms and its database are Cloudflare's. 
 - **Run** on 2026-12-24, on Linux with Node 26 and wrangler 4.177.0, on one computer without an account: everything `npm run check` prints, the same page in headless
   Chromium with two players, a room that fell asleep after 14 quiet seconds and kept its place, the same room with an interval that did not
   sleep, a score played again in the Worker, and `deploy --dry-run` with and without the preview database.
-- **Seen in one desert game,** published as files with a small Worker for statistics: the upload without a key, going back to the last version by one API call,
+- **Seen in one published game,** served as files with a small Worker for statistics: the upload without a key, going back to the last version by one API call,
   and rows in Analytics Engine about a minute after they were sent.
 - **Only read:** prices and limits, everything under Publish after the dry run with this template, own domain, `wrangler rollback`, Tunnel, Access, WAF, Turnstile, Email Sending, R2,
   Queues, KV, Containers and Realtime. Passkeys and e-mail codes are advice, not code from here. No load test was made.

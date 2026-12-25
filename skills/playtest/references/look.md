@@ -33,7 +33,7 @@ three photographs of it first. A photograph can be the first picture of `compare
 
 | What does this effect buy? | How to find out |
 |---|---|
-| Glow, blur, far shadows, dust in the air: whatever costs time | Freeze one moment and take the picture twice. `compare.mjs one.png two.png --max-changed 0` must pass. If it does not, look at its `largest`. Up to about 10 of 255 is noise: go on with that number as `--threshold`. Above that something still moves, so find it: a threshold as high as one moving edge hides an effect that changes the whole picture. Then switch one effect off, take the same moment and compare again: `changed` gives the share of pixels and the box around them. `measure.mjs` in `playreel:game` gives the time. An effect that costs much and changes almost nothing goes first on weak machines. Tried on made pictures, not yet on a real scene |
+| Glow, blur, far shadows, dust in the air: whatever costs time | Freeze one moment and take the picture twice. `compare.mjs one.png two.png --max-changed 0` must pass. If it does not, look at its `largest`. Up to about 10 of 255 is noise: go on with that number as `--threshold`. Above that something still moves, so find it: a threshold as high as one moving edge hides an effect that changes the whole picture. Then switch one effect off, take the same moment and compare again: `changed` gives the share of pixels and the box around them. `measure.mjs` in `playreel:game` gives the time. An effect that costs much and changes almost nothing goes first on weak machines. Tried on one small 3D scene: `techniques.md` in `playreel:game` |
 
 ## From what you see to the cause
 
@@ -48,7 +48,7 @@ colours last, because each colour is only right in the light it was chosen in.
 | Lit ground looks dull | A fault in the shadow map let only half of the sun through | Test the light with known values, see `photoreal.md` in `playreel:game`. Lit sand was about 7 times as bright as shaded sand in linear light |
 | Things stand on the sand, not in it | Flat ground meets a clean edge | Sink them. Pile sand up to about 40 percent of the visible height on the lee side, and scour it a little on the windy side. Dust and small stones along the first 0.3 to 1 m. Feet go 4 to 5 cm deep |
 | Stones hang in the air, cables end in nothing | The build script never tested what holds what | `inspect_glb.py` in `playreel:assets` names parts that touch nothing |
-| Nobody can tell how large the wreck is | Nothing on it has the size of a person | A door of 2.1 m, a ladder or a rail every 20 m |
+| Nobody can tell how large the ruin is | Nothing on it has the size of a person | A door of 2.1 m, a ladder or a rail every 20 m |
 | Ripples stop at a distance, and the ground behind is smooth | One wave size, faded out at 34 m | Three sizes that take over from each other: 0.1 m waves up to 70 to 130 m, 4 times as long from 9 to 420 m, 16 times as long from 90 to 1100 m |
 | Carving looks like corduroy or a wooden board | Lines at even distances | One large motif, a few small ones, and lines that start, fork and end. Look at it from the distance of play |
 | Masonry looks printed | Every block has the same size and place | Courses of 1.8 to 2.4 m, blocks 2.5 to 5 m long, each moved by 1 to 4 cm, brightness 12 percent up or down |

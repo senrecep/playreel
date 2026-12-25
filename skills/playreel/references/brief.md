@@ -20,7 +20,7 @@ Ask those that the request leaves open, in one message, and give your own guess 
   same. Ask for each by name.
 - **Where does it run?** Which computer and screen, and who gets the link.
 - **What is the bar?** One game, film or photo to be measured against. Open it before you plan, and go past its menu: one game loaded most of itself only
-  after the start button. Take pictures and write down what makes the difference. In that project it was light, surfaces and the way
+  after the start button. Take pictures and write down what makes the difference. In one project it was light, surfaces and the way
   the figure moved, not the number of triangles: the two games drew 0.5 and 1.7 million, the grey version 1.1 million.
 
 ## 3. The form
@@ -78,14 +78,14 @@ For a film, a trailer, or the one picture that a game has to live up to. Answer 
 
 | Question | An answer that helps | One that does not |
 |---|---|---|
-| What is it about, and how large is that in reality? | "A wrecked ship of 60 m, half under sand" | "A beautiful desert" |
-| What happens between start and end? | "The wind uncovers a hatch" | "We see the ship" |
-| Where does the viewer stand, and why does the view move? | "At eye height with a 35 mm lens. It walks closer when the hatch shows" | "The camera flies around" |
-| What gives the light? | "The sun, 8 degrees high behind the ship. The side towards us is in shade" | "Dramatic light" |
-| What is worn or dirty? | "Rust runs down from the rivets, sand lies in the corners" | "Realistic materials" |
-| What is heard, and at which second? | "Wind all the time, metal creaks at 3.5" | "Moody music" |
-| Which picture is the cover, and which one stays at the end? | "Second 0, with the ship already in view. The open hatch stands for 2 seconds" | "It fades in and out" |
-| How would you see that it failed? | "A foot slides. The ship cannot be made out on a phone. More than the sun is pure white" | "It should look good" |
+| What is it about, and how large is that in reality? | "A lighthouse of 40 m on a bare rock" | "A beautiful coast" |
+| What happens between start and end? | "The fog lifts and the lamp goes on" | "We see the lighthouse" |
+| Where does the viewer stand, and why does the view move? | "At eye height with a 35 mm lens. It walks closer when the lamp goes on" | "The camera flies around" |
+| What gives the light? | "The sun, 8 degrees high behind the tower. The side towards us is in shade" | "Dramatic light" |
+| What is worn or dirty? | "Rust runs down from the rivets, salt lies in the corners" | "Realistic materials" |
+| What is heard, and at which second? | "Wind all the time, the door creaks at 3.5" | "Moody music" |
+| Which picture is the cover, and which one stays at the end? | "Second 0, with the tower already in view. The burning lamp stands for 2 seconds" | "It fades in and out" |
+| How would you see that it failed? | "A foot slides. The tower cannot be made out on a phone. More than the sun is pure white" | "It should look good" |
 
 Add size, length, frames per second, and the part of the picture that text will cover.
 

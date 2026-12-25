@@ -46,7 +46,7 @@ Met in one large game with three 0.187.0. None of them shows an error on the scr
 - **Settings in `userData` do not reach the shader.** Two materials that differ only there share one shader, so one gets the shadow or the edge of the
   other. Put the setting on the material itself as a string or a number: `Object.assign(material, { sunSide: 'ground' })`. Repeat it after `clone()`.
 - **Velocity is not a distance in the picture.** It counts up the screen and from -1 to 1. Multiply it by `vec2(0.5, -0.5)` before you add
-  it to a UV, or vertical blur runs the wrong way. `MotionBlur.js` leaves this to you, and also makes the picture 8 % brighter.
+  it to a UV, or vertical blur runs the wrong way. `MotionBlur.js` leaves this to you, and also makes the picture about 6 % brighter with its 16 samples.
 - **A vertex shader that moves things must also set `positionPrevious`.** Otherwise `traa` and the blur take the movement for none, and the thing smears.
   Skeletons and instances already do that in the library. A motion of your own on top counts twice and frays the edge, but only while the body runs.
 - **Frozen shadow maps lose their shadows.** The parts of `SunLight` are fitted to the view. When the camera turns, an old map covers the wrong place.

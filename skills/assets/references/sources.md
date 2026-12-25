@@ -46,7 +46,7 @@ After that, search the web for the thing plus `CC0`, `glb` or `rigged`, and read
 3. Read the page of each choice. What comes out of a known game or film is not free, even when the uploader wrote CC BY.
 4. The person signs in and presses the download button of the page. Do not automate the sign-in. Then record the file:
    `node "<this skill>/scripts/find.mjs" took <link of the page> assets/downloads/petra.glb`
-5. Look at it from three sides before you plan with it. Of 19 downloads in that game several looked good only on the small picture.
+5. Look at it from three sides before you plan with it. Of 19 downloads for one game several looked good only on the small picture.
 
 Most detailed models have 0.3 to 2.5 million triangles, and many figures have no skeleton. Make them light as `blender.md` describes.
 
