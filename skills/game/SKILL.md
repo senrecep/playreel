@@ -56,6 +56,7 @@ For a game through the eyes of the player read `references/first-person.md`. It 
    Fix the balance in `tuning.ts`. Then let the bot decide from the state of 18 steps ago, which is a
    reaction time of 300 ms, and compare. If both live equally long, the
    difficulty is only decoration. If the fast one dies at the first danger, the start is unfair.
+   Count how often each `sim.events` type happens in a normal game. One that never comes is a feature nobody will see.
 3. **Play it in the page.** Run `npm run play`, then open the pictures in `shots/`. Make a contact sheet of the
    burst with `playreel:playtest`.
 4. **Show the person the grey version.** Ask whether the core action is worth keeping. Changing it later costs more.
@@ -74,6 +75,7 @@ For a game through the eyes of the player read `references/first-person.md`. It 
 
 - `sim.ts` never calls `Math.random()`, `Date.now()`, the engine or the DOM. The seeded generator is in `rng.ts`.
 - The rules advance in steps of 1/60 s. The view may use real time for effects, never for rules.
+- What makes time pass faster, such as sleep, runs more steps or moves every counter by the same hours: hunger, fire, weather. Test that they agree afterwards.
 - The view reads the state and never changes it. Things that happened arrive through `sim.events`.
 - `window.__GAME__` exists only with `?test=1`, in the dev server or in a `playtest` build. A release build does not contain it.
 - When you add a mechanic, add a `scenario()` that starts right before it, and a test that reaches it with real keys.

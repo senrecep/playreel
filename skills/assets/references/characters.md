@@ -132,6 +132,15 @@ scene.add(holder); right.attach(holder);
 In Godot add a `BoneAttachment3D` under the `Skeleton3D`, set its `bone_name`, place the prop with `look_at_from_position`, then
 `prop.reparent(attachment)`. For the hands that the player sees from inside, read `first-person.md` in `playreel:game`.
 
+## Using a thing in the world
+
+A lever that moves while the hands are half a metre away looks broken at once, and players notice it before any test does.
+
+- Give each thing a **use point**: where the feet stand, which way the body looks, and where each hand holds.
+- On the key the rules first walk the figure there and turn it. Only then the clip starts. Stop after 2 to 3 s when something is in the way, and let any key of movement cancel it.
+- Pull the hands to the grips with `reach()` from `templates/first-person/viewmodel.ts` in `playreel:game`, and let the thing follow the hand, not a clock of its own.
+- Test every thing from eight directions, standing and running: at the moment of the grip each hand is within 5 cm of its place. The limit is a starting value.
+
 ## Alive, not only moving
 
 - Never stop all motion. A person who waits breathes, shifts weight and blinks 12 to 20 times a minute.
