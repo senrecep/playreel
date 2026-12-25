@@ -43,6 +43,7 @@ Ask in your own words:
 - "Make a downhill longboard ride on a coast road at golden hour. It should look like a film."
 - "Make a 20 second video that explains how a hash table works."
 - "Make a video about the history of chess."
+- "Film my game for a trailer, smooth even on this slow computer."
 - "Make a short film in Blender: a traveller walks over desert dunes in low sun, and the wind moves the cape."
 - "Film this three.js scene as a loop of 8 seconds, and prove that the end meets the start."
 - "Make a photo-like walk through a desert. I reject it if the feet slide or the stones float."
@@ -58,16 +59,17 @@ Ask in your own words:
 | `/playreel:playreel` | The right tool for the job, and a check of your machine |
 | `/playreel:game` | A browser game in 2D (Phaser) or 3D (three.js), as one HTML file, or as separate files with an update notice. Menu, settings, saved round, loading screen and touch are there from the first version |
 | `/playreel:godot` | A Godot game for desktop, web or mobile |
-| `/playreel:video` | An MP4, WebM or GIF made with HyperFrames, Manim, Blender or ffmpeg |
+| `/playreel:video` | An MP4, WebM or GIF made with HyperFrames, Manim, Blender or ffmpeg, or filmed from a running web game, one picture per rule step |
 | `/playreel:assets` | People, animals, weapons, textures, fonts and sounds that Claude finds and checks, models from Blender, scans made light, shapes that stop the player, and a licence ledger |
-| `/playreel:playtest` | A game played by script, contact sheets to look at, and numbers for picture and motion |
+| `/playreel:playtest` | A game played by script, contact sheets to look at, numbers for picture and motion, and pictures judged blind |
 
 ## How it works
 
 - **The rules are separate from the picture.** They run without a browser or a window, so a bot can play 100 games in a few
   seconds and show whether the game can be won and lost.
 - **Steps are fixed and random numbers have a seed.** The same input gives the same game, so a bug can be repeated.
-- **Pictures are part of the test.** Every play test saves screenshots, and Claude has to open them.
+- **Pictures are part of the test.** Every play test saves screenshots, and Claude has to open them. Scripts count the pixels that an effect changes, and find a
+  single wrong frame or flicker in a film.
 - **Your computer is not the only one.** The page tests also slow the processor down six times and press buttons with two fingers on a small screen. For old
   browsers and real phones there is [a list of checks](skills/playtest/references/devices.md).
 - **Ready-made before home-made.** Claude searches a catalog of checked free packs and the open libraries behind it, shows you names, size and licence, and
@@ -96,6 +98,9 @@ read about.
 - The first version was tested by hand on macOS with Apple Silicon. The scripts, the web templates and the video tools also ran on Linux with
   an NVIDIA RTX 4060. What came later (menu, saves, touch, updates, the server) was run by hand on Linux only. `.github/workflows/check.yml` runs most of them again after each push: the scripts, the 2D game template and the Cloudflare server on
   Linux, macOS and Windows, the 3D and video templates on Linux. Godot and Blender are not installed there. Pages that describe something untested say so.
+- The newest parts were run on Linux only, and the CI above has not run them yet. [The twelve techniques](skills/game/references/techniques.md) come from one small
+  scene on the RTX 4060. [Filming a running game](skills/video/references/film-a-game.md) was tried with the 2D template in a visible Chromium, not with the 3D
+  templates. The checks for films and pictures have tests on made files; no real judges have judged blind yet.
 - The phone part of the templates was tested in Chromium with artificial fingers, not on a real phone. Safari and Firefox were not tried.
 - Unity and Unreal have one page that says where to start. Nothing there was tested.
 
