@@ -52,7 +52,7 @@ Ask in your own words:
 | Skill | What you get |
 |---|---|
 | `/playreel:playreel` | The right tool for the job, and a check of your machine |
-| `/playreel:game` | A browser game in 2D (Phaser) or 3D (three.js), as one HTML file, or as separate files with an update notice. Menu, settings, saved round and loading screen are there from the first version |
+| `/playreel:game` | A browser game in 2D (Phaser) or 3D (three.js), as one HTML file, or as separate files with an update notice. Menu, settings, saved round, loading screen and touch are there from the first version |
 | `/playreel:godot` | A Godot game for desktop, web or mobile |
 | `/playreel:video` | An MP4, WebM or GIF made with HyperFrames, Manim, Blender or ffmpeg |
 | `/playreel:assets` | People, animals, weapons, textures, fonts and sounds that Claude finds and checks, models from Blender, scans made light, shapes that stop the player, and a licence ledger |
@@ -64,6 +64,8 @@ Ask in your own words:
   seconds and show whether the game can be won and lost.
 - **Steps are fixed and random numbers have a seed.** The same input gives the same game, so a bug can be repeated.
 - **Pictures are part of the test.** Every play test saves screenshots, and Claude has to open them.
+- **Your computer is not the only one.** The page tests also slow the processor down six times and press buttons with two fingers on a small screen. For old
+  browsers and real phones there is [a list of checks](skills/playtest/references/devices.md).
 - **Ready-made before home-made.** Claude searches a catalog of checked free packs and the open libraries behind it, shows you names, size and licence, and
   downloads after your yes. The packs are not part of this repository, which stays below 5 MB.
 - **It asks before it builds.** The first questions settle what kind of game it is and what "no interface" means, and a film gets a shot brief
@@ -73,7 +75,7 @@ Ask in your own words:
 - **The set can grow.** When no template or page covers your idea, Claude looks into [a checked list of about 70 tools and skill packs](skills/playreel/references/tool-list.md),
   then searches further. It tells you licence, size and risks before it adds one.
 - **No server and no key are needed.** Godot, Blender and ffmpeg run from the command line. To publish a game with saves and rooms on Cloudflare you need a free
-  account, and you approve each publish: [the Cloudflare page](skills/game/references/cloudflare.md) comes with a tested server.
+  account, and you approve each publish: [the Cloudflare page](skills/game/references/cloudflare.md) comes with a server that was tested on one computer, not yet published.
 
 [The stack page](skills/playreel/references/stack.md) lists every tool with its version, why it was chosen, and whether it was run or only
 read about.
@@ -87,9 +89,10 @@ read about.
 - Claude cannot hear sound and cannot tell whether a game is fun. You have to judge both.
 - A film from Blender renders for minutes to hours. Claude measures one frame and tells you the time first. A graphics card shortens it. Apple's
   and one from NVIDIA were tried, not those of AMD and Intel.
-- The templates and scripts were tested by hand on macOS with Apple Silicon. The scripts, the web templates and the video tools also ran on Linux with
-  an NVIDIA RTX 4060. `.github/workflows/check.yml` runs most of them again after each push: the scripts, the 2D game template and the Cloudflare server on
+- The first version was tested by hand on macOS with Apple Silicon. The scripts, the web templates and the video tools also ran on Linux with
+  an NVIDIA RTX 4060. What came later (menu, saves, touch, updates, the server) was run by hand on Linux only. `.github/workflows/check.yml` runs most of them again after each push: the scripts, the 2D game template and the Cloudflare server on
   Linux, macOS and Windows, the 3D and video templates on Linux. Godot and Blender are not installed there. Pages that describe something untested say so.
+- The phone part of the templates was tested in Chromium with artificial fingers, not on a real phone. Safari and Firefox were not tried.
 - Unity and Unreal have one page that says where to start. Nothing there was tested.
 
 ## Work on it
