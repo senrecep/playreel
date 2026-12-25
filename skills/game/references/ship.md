@@ -32,7 +32,18 @@ npm run update      # builds two versions, updates from one to the other and che
 - A part that the game loads late can be gone after an update. The notice then comes at once, but the game must survive the missing part.
 
 How to publish on Cloudflare: `cloudflare.md`. The update test ran against a small server with these headers. `wrangler dev` sent them too.
-Nothing was deployed to Cloudflare or Netlify.
+The template itself was not deployed to Cloudflare or Netlify.
+
+**The first start on a slow line.** 41 MB took 43 seconds at 9 Mbit/s, before anybody could play. Measure it with a slow line, not on your own computer:
+
+```js
+const cdp = await page.context().newCDPSession(page);
+await cdp.send('Network.enable');
+await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 60, downloadThroughput: 9e6 / 8, uploadThroughput: 1e6 });
+```
+
+- Write down two lists: what the first minute needs, and what may come while the person plays, such as far places, music and large textures. Load the second list after the start.
+- Test the start with the second list held back and with one of its files missing. The game must run with a stand-in.
 
 ## Let the person play while you work
 
@@ -80,6 +91,6 @@ Publishing is visible to others. Ask first, and let the person press the button 
 - **Your own site:** any static host works. Without a server, or when the game needs saves on every device, scores or rooms, read `cloudflare.md`.
 - **Desktop:** wrap it with Electron, or with Tauri for a light 2D game. If desktop is the main target, use
   `playreel:godot` from the start.
-- **Phone:** try the browser first, with `viewport-fit=cover` and touch input. Capacitor turns it into an app.
+- **Phone:** try the browser first. `devices.md` in `playreel:playtest` lists what to check. Capacitor turns it into an app.
 
 itch.io, Electron, Tauri and Capacitor were not run while this page was written.
