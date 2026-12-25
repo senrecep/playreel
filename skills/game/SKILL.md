@@ -34,7 +34,7 @@ For a game through the eyes of the player read `references/first-person.md`. It 
 | `src/sim.ts` | The rules. No engine, no page, no clock |
 | `src/tuning.ts` | Every number a designer would change |
 | `src/main.ts` | The view: draws the state and plays effects |
-| `src/input.ts` | Keyboard and touch, turned into one neutral input |
+| `src/input.ts`, `src/touch.ts` | Keyboard and touch, turned into one neutral input. Buttons that work while the other thumb steers |
 | `src/harness.ts` | Fixed steps, pause, the saved round, and `window.__GAME__` for tests |
 | `src/menu.ts`, `src/settings.ts` | The pause menu, its settings and the list of keys |
 | `src/sound.ts` | A volume for each channel, with placeholder tones |
@@ -45,7 +45,7 @@ For a game through the eyes of the player read `references/first-person.md`. It 
 | `src/replay.ts` | Records a round as a seed, the inputs and the number changes |
 | `tests/bot.ts` | Plays 100 seeded games without a browser |
 | `tests/play.spec.ts` | Plays the real page and saves screenshots |
-| `tests/shell.spec.ts` | Menu by keys and touch, settings and round after a reload, a start that fails |
+| `tests/shell.spec.ts` | Menu by keys and touch, two fingers, two tabs, a slow processor, settings and round after a reload, a start that fails |
 | `tests/replay.ts` | Plays a saved round again without a browser: `npm run replay -- round.json` |
 | `tests/live.mjs` | Plays the built file with real keys and a real clock: `npm run live -- ArrowRight` |
 
@@ -56,7 +56,7 @@ For a game through the eyes of the player read `references/first-person.md`. It 
    Fix the balance in `tuning.ts`. Then let the bot decide from the state of 18 steps ago, which is a
    reaction time of 300 ms, and compare. If both live equally long, the
    difficulty is only decoration. If the fast one dies at the first danger, the start is unfair.
-   Count how often each `sim.events` type happens in a normal game. One that never comes is a feature nobody will see.
+   `happened` counts how often each entry of `EVENTS` in `sim.ts` came. The bot fails for one that never does, because players would not see it either.
 3. **Play it in the page.** Run `npm run play`, then open the pictures in `shots/`. Make a contact sheet of the
    burst with `playreel:playtest`.
 4. **Show the person the grey version.** Ask whether the core action is worth keeping. Changing it later costs more.
@@ -66,7 +66,7 @@ For a game through the eyes of the player read `references/first-person.md`. It 
 6. **Feel.** Read `references/feel.md`.
 7. **Screens.** Title and end. The menu, the settings, the saved round and the loading screen are already there: "What the template already has" in
    `references/parts.md` says what to change with your rules. "No interface" is a wish for the picture during play, so keep the
-   menu. Check 390x844 and 1440x900.
+   menu. Check 390x844, 744x340 (a phone on its side with the bars of the browser) and 1440x900.
 8. **Build and ship.** `npm run typecheck && npm run build`, then `PLAYREEL_BUILD=1 npm run play` against the build.
    In PowerShell: `$env:PLAYREEL_BUILD=1; npm run play; Remove-Item Env:PLAYREEL_BUILD`.
    Run `npm run live` for the real speed. Read `references/ship.md`.
@@ -108,7 +108,7 @@ For a game through the eyes of the player read `references/first-person.md`. It 
 | People, dwarfs or animals in the game | `characters.md` in `playreel:assets` |
 | A person falls without a clip, a cape or a flag, recording a clip of the game | `references/parts.md` |
 | The player steers with their body in front of a camera | `references/body-control.md` |
-| The game works but feels flat | `references/feel.md` |
+| The game works but feels flat, or it should be good on a phone | `references/feel.md` |
 | Menu, settings, sound channels, saved round, loading screen | `references/parts.md` |
 | Building, sharing, updates, playing from another device, a claude.ai artifact, itch.io, desktop or phone | `references/ship.md` |
 | A public link without a server of your own, saves on every device, scores, playing together | `references/cloudflare.md` |
