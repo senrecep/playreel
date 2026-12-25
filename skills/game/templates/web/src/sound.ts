@@ -11,8 +11,8 @@ const channel = (key: 'volume' | 'effects' | 'music', to: AudioNode): GainNode =
 };
 const master = channel('volume', context.destination);
 const effects = channel('effects', master), music = channel('music', master);
-// Browsers allow sound only after the first press.
-for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { void context.resume(); }, true);
+// Browsers allow sound only after the first press, and with a finger only when it is lifted.
+for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, () => { void context.resume(); }, true);
 
 function tone(to: GainNode, hertz: number, seconds: number, loud: number, type: OscillatorType = 'triangle'): void {
   if (context.state !== 'running') return; // Or they would all play at once later.

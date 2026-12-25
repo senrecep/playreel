@@ -33,17 +33,24 @@ export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: object,
   return node;
 };
 
+const fields = new Map<keyof Settings, HTMLInputElement | HTMLSelectElement>();
 function row(key: keyof Settings): HTMLElement {
   const { label, of } = SETTINGS[key], value = settings[key];
-  const set = (v: unknown) => change({ [key]: v });
+  const set = (v: unknown) => {
+    change({ [key]: v });
+    // Another tab may have changed the others. The fields stay the same ones, or a finger would lose its slider.
+    for (const [k, field] of fields) if (field.type === 'checkbox') (field as HTMLInputElement).checked = !!settings[k]; else field.value = String(settings[k]);
+  };
   if (of) {
     const list = el('select', { onchange: () => set(list.value) }, ...of.map((v) => new Option(String(v))));
     list.value = String(value);
+    fields.set(key, list);
     return el('label', {}, label, list);
   }
   const input = typeof value === 'boolean'
     ? el('input', { type: 'checkbox', checked: value, onchange: () => set(input.checked) })
     : el('input', { type: 'range', min: '0', max: '1', step: '0.05', value: String(value), oninput: () => set(input.valueAsNumber) });
+  fields.set(key, input);
   return el('label', {}, label, input);
 }
 

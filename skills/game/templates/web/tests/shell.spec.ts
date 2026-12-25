@@ -120,6 +120,7 @@ test('two tabs that change settings in turn keep both changes', async ({ context
   await b.getByRole('slider', { name: 'Music' }).press('ArrowLeft');
   await a.getByRole('slider', { name: 'Effects' }).press('ArrowLeft');
   expect(JSON.parse((await a.evaluate(() => localStorage.getItem('settings:/')))!).data).toMatchObject({ volume: 0.75, music: 0.55, effects: 0.95 });
+  await expect(a.getByRole('slider', { name: 'Music' })).toHaveValue('0.55'); // The open menu shows it too.
 });
 
 test('the same save twice is written once, so the backup stays the older one', () => {
@@ -137,9 +138,11 @@ test('the same save twice is written once, so the backup stays the older one', (
 test('the Escape that ends a pointer lock does not close the menu it opened', async ({ page }) => {
   await open(page);
   await start(page);
-  await page.evaluate(() => { document.dispatchEvent(new Event('pointerlockchange')); });
-  await page.keyboard.press('Escape');
-  await page.evaluate(() => { dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); });
+  await page.evaluate(() => { // In one go: on a slow page more than the 300 ms could pass between two calls.
+    const events = [new Event('pointerlockchange'), ...[1, 2].map(() => new KeyboardEvent('keydown', { code: 'Escape' }))];
+    document.dispatchEvent(events[0]);
+    for (const key of events.slice(1)) dispatchEvent(key);
+  });
   await expect(page.locator('#menu')).toBeVisible();
   await page.waitForTimeout(350);
   await page.keyboard.press('Escape');
@@ -262,7 +265,11 @@ test.describe('on a phone held sideways', () => {
     expect(await menu.evaluate((m) => m.scrollTop)).toBeGreaterThan(before + 20);
     await expect(volume).toHaveValue('0.8');
     await swipe(await at(0.8), -80, 5);
-    expect(Number(await volume.inputValue())).toBeLessThan(0.7);
+    const chosen = await volume.inputValue();
+    expect(Number(chosen)).toBeLessThan(0.7);
+    // The browser takes the other thumb away later. The slider was let go and keeps its value.
+    await page.evaluate(() => { document.body.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 99, pointerType: 'touch', bubbles: true })); });
+    await expect(volume).toHaveValue(chosen);
   });
 });
 
