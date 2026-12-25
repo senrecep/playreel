@@ -28,14 +28,16 @@ addEventListener('touchend', (e) => {
 addEventListener('touchcancel', (e) => { for (const t of e.changedTouches) pressed.delete(t.identifier); }, true);
 
 // A slider jumps to the finger at once. When the finger then moves the list, the browser cancels the pointer, and the old value comes back.
-let slider: { input: HTMLInputElement; value: string } | undefined;
+const sliders = new Map<number, { input: HTMLInputElement; value: string }>();
 addEventListener('pointerdown', (e) => {
-  const on = e.target as Element;
-  if (e.pointerType === 'touch') slider = on.matches('input[type=range]') ? { input: on as HTMLInputElement, value: (on as HTMLInputElement).value } : undefined;
+  const input = e.target as HTMLInputElement;
+  if (e.pointerType === 'touch' && input.matches('input[type=range]')) sliders.set(e.pointerId, { input, value: input.value });
 }, true);
-addEventListener('pointercancel', () => {
+addEventListener('pointerup', (e) => { sliders.delete(e.pointerId); }, true);
+addEventListener('pointercancel', (e) => {
+  const slider = sliders.get(e.pointerId);
   if (!slider) return;
+  sliders.delete(e.pointerId);
   slider.input.value = slider.value;
   slider.input.dispatchEvent(new Event('input'));
-  slider = undefined;
 }, true);
