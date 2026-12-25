@@ -65,6 +65,8 @@ Say which of these the person will get, before you start.
 
 ## From words to techniques
 
+A mood is in this table. For one technique at a time, such as a normal map or caustics, read `techniques.md`.
+
 | The person says | Do this |
 |---|---|
 | golden hour, warm | Sun 5 to 12 degrees high, orange light, blue shadows from the sky. `sunElevation`, `sunColor`, `skyLight` |

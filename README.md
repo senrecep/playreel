@@ -9,6 +9,10 @@ step a script plays the game or renders the video, and Claude opens the pictures
 
 An agent made this ride in a browser from the cinematic template. It uses no downloaded models or pictures.
 
+![One courtyard twice, flat and finished, and twelve pairs that show what each technique adds](docs/techniques.jpg)
+
+"Make it realistic" tells Claude little, so it adds [twelve techniques by name](skills/game/references/techniques.md), one at a time from the same camera.
+
 ## Install
 
 In Claude Code:
