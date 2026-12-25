@@ -81,6 +81,11 @@ const data = await page.evaluate((watch) => {
 
 In Blender call `scene.frame_set(f)` for each frame and read `(rig.matrix_world @ rig.pose.bones[name].head)`.
 
+## Edges while running
+
+Positions do not show a smear. In a picture with motion vectors (`traa`, motion blur) also take a burst of the figure while it runs past a still camera, and look at its outline.
+A still frame hides a movement that is counted twice.
+
 ## What it reports
 
 | Problem | Reported from | Where to look |
