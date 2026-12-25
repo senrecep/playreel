@@ -51,8 +51,8 @@ The review was the most useful step. The builders had not seen their own faults,
 The goal in the person's words, the files it owns, the files it only reads, the interface, the "I reject it if" list, the numbers to report, and what it must not
 start: a second browser, another port, a push. Ask for the commit, the commands with their results, and a list of what was not checked.
 
-**One graphics card, many agents.** Let each browser test wait for a lock: `flock /tmp/gpu.lock npm run play` (Linux). Start a server that stays **before** the lock, never inside it:
-it inherits the open lock file, and the lock stays shut after the test has ended. This once cost 12 minutes. `lsof /tmp/gpu.lock` names the holder.
+**One graphics card, many agents.** Let each browser test wait for a lock: `flock -o /tmp/gpu.lock npm run play` (Linux). Start a server that stays **before** the lock, never inside it:
+without `-o` it inherits the open lock file, and the lock stays shut after the test has ended. This once cost 12 minutes. `lsof /tmp/gpu.lock` names the holder.
 
 ## When the person has a new wish in the middle
 
