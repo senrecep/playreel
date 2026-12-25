@@ -31,6 +31,10 @@ distance where they change.
 The last two columns are the opening view at 1280x720. The limits do not fit night, fog, snow, a cartoon, or trees at the top of the picture. For another place measure
 three photographs of it first. A photograph can be the first picture of `compare.mjs`.
 
+| What does this effect buy? | How to find out |
+|---|---|
+| Glow, blur, far shadows, dust in the air: whatever costs time | Freeze one moment and take the picture twice. `compare.mjs one.png two.png --max-changed 0` must pass. If it does not, find out what still moves, or go on with its `largest` as `--threshold`. Then switch one effect off, take the same moment and compare again: `changed` gives the share of pixels and the box around them. `measure.mjs` in `playreel:game` gives the time. An effect that costs much and changes almost nothing goes first on weak machines |
+
 ## From what you see to the cause
 
 The numbers come from the plan and the code of the same game: a start for your own scene, not a law. Repair light first and
