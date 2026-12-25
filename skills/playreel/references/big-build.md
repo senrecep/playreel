@@ -39,7 +39,8 @@ The numbers come from one desert game in the browser. They are one project, not 
    Run `npm ci` in each. Each agent commits at every step that works, so a stopped one loses little.
 6. **Review each part as soon as it is ready.** The reviewer did not build it, gets the brief and the "I reject it if" list, and waits for no other part.
 7. **Join** one part after the other, with types, bot and page tests after each.
-8. **Review the whole** with a fresh agent, from the list of pictures in `look.md` in `playreel:playtest`. Here the one who joined missed a wall that was burnt out
+8. **Review the whole** with two fresh agents. One reads the code. The other plays, with real keys, every wish of the person one by one, and takes the pictures that
+   `look.md` in `playreel:playtest` lists. In a later round only the player saw a colour that jumped and a camera stuck to a back. Here the one who joined missed a wall that was burnt out
    to white, because no picture on the list showed it.
 9. **Repair,** and then **a second short review** of only the repaired points. A repair can break something else.
 
@@ -49,6 +50,9 @@ The review was the most useful step. The builders had not seen their own faults,
 
 The goal in the person's words, the files it owns, the files it only reads, the interface, the "I reject it if" list, the numbers to report, and what it must not
 start: a second browser, another port, a push. Ask for the commit, the commands with their results, and a list of what was not checked.
+
+**One graphics card, many agents.** Let each browser test wait for a lock: `flock /tmp/gpu.lock npm run play` (Linux). Start a server that stays **before** the lock, never inside it:
+it inherits the open lock file, and the lock stays shut after the test has ended. This once cost 12 minutes. `lsof /tmp/gpu.lock` names the holder.
 
 ## When the person has a new wish in the middle
 
