@@ -36,8 +36,11 @@ export default async ({ page, film, until, mark }) => {
 - **Only forwards.** A game cannot show second 7 before it has played second 6. Tools that ask for frames in any order or in parts, such as
   HyperFrames, do not fit. Film first, then use the finished file there as a clip.
 - **`advance(ms)` must run the rules before its first `await`,** as the template does. The picture is taken straight after.
-- **Effects follow the clock of the draw loop.** The script holds `requestAnimationFrame`, `performance.now()`, `Date`, CSS animations and `Math.random()`.
-  It does not hold `setTimeout`, `setInterval`, a `<video>`, a worker or an answer from the network. An effect with one of these differs from take to take.
+- **Effects follow the clock of the draw loop.** The script holds `requestAnimationFrame`, `performance.now()`, `Date`, `Math.random()` and the
+  animations of the page. An animation that still runs when the loading is over begins anew, one that has ended or is paused stays as it is. It does not
+  hold `setTimeout`, `setInterval`, a `<video>`, a worker or an answer from the network. An effect with one of these differs from take to take.
+- **Use `--fps` 60, 30, 20 or 15.** The rules of the template run 60 times a second. At 24 a picture gets two or three steps by turns, so the motion is
+  uneven, and at 120 every second picture shows the same moment.
 - **The film has its name only when it is whole.** Until then it is `take.part.mp4`, and an error removes it. So no half film is taken for a finished one.
 - **No sound.** `mark()` prints the seconds where a sound belongs. Lay it under the film as `sound.md` describes.
 
@@ -65,10 +68,16 @@ Tags alone on a film that was made with bt601 make it worse: the film then claim
 
 `check-video.mjs` lists under `stray` where the picture jumps and is back after one to three pictures: a black frame, a missing texture, an object in the
 wrong place for a moment. A cut, a flash that fades and noise stay quiet. A flash of one to three pictures, or a thing that shoots past, looks the same as a
-fault. Look at it, and when it belongs there, name its second: `--known 1.25,3.5`. A wrong first or last picture is not found, so look at those two.
+fault. Look at it, and when it belongs there, name its second: `--known 1.25,3.5`.
+
+It misses a wrong first or last picture, a wrong picture during a fast camera move, and things much smaller than a block, which is 1/18 of the picture.
+Look at those yourself.
 
 ## What was tried
 
 The 2D web template on Linux, in a visible Chromium window, with a route like the one above, and with a CSS transition of random length and an endless CSS
 animation added to its page. Two takes of seed 1 were the same file, byte for byte. Seed 2 gave another film. A take of 212 pictures at 1280x720 took about
-40 seconds. The 3D and cinematic templates, WebGPU, `--headless`, `--scenario`, macOS and Windows were not tried with it.
+40 seconds. After that the handling of animations was rewritten, so that ended and paused ones stay as they are. That was tested with a stand-in for the page, not
+yet in a browser. The start of its own dev server was tried only with a stand-in for the browser. The 3D and cinematic templates, WebGPU, `--headless`, `--scenario`, macOS and Windows were not tried with it.
+
+The check for wrong pictures was quiet on 10 real films and found a black picture and a red box planted in each of them.

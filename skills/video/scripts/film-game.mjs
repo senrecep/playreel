@@ -2,6 +2,7 @@
 // Films a running game, one picture per rule step, so a slow computer drops no frame and the same seed gives the same film. No sound.
 // Run it in the folder of a game with the test hook of the web template (window.__GAME__ with ready, seed, state, advance). It opens a visible window.
 // node film-game.mjs <route.mjs | seconds> [-o out/take.mp4] [--fps 60] [--size 1280x720] [--seed 1] [--scenario name] [--query off=grain] [--url http://...] [--headless]
+// --fps 60, 30, 20 or 15: the rules of the template run 60 times a second, and other numbers give uneven steps.
 // The route is a file: export default async ({ page, film, until, mark }) => { ... }. See references/film-a-game.md.
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -13,13 +14,13 @@ import { parseArgs } from 'node:util';
 
 /**
  * Runs in the page before the game does. Random numbers follow the seed at once. Time is real while the game loads, and stands still after `__film.start()`:
- * then only `__film.step(ms)` moves it, for the draw loop, performance.now(), Date and CSS animations.
+ * then only `__film.step(ms)` moves it, for the draw loop, performance.now(), Date and animations of the page.
  * shortcut: setTimeout and setInterval keep real time. An effect that uses them needs the clock of the draw loop.
  */
 export function clock(seed) {
   let random = seed, now = null, id = 0, calls = new Map();
-  const g = globalThis, realFrame = g.requestAnimationFrame.bind(g), realNow = performance.now.bind(performance), RealDate = Date, css = new WeakMap();
-  const today = RealDate.UTC(2026, 0, 1); // any fixed day
+  const g = globalThis, realFrame = g.requestAnimationFrame.bind(g), realNow = performance.now.bind(performance), realDate = Date.now, rates = new WeakMap();
+  const today = Date.UTC(2026, 0, 1); // any fixed day
   Math.random = () => { // mulberry32
     random = (random + 0x6d2b79f5) >>> 0;
     let t = Math.imul(random ^ (random >>> 15), 1 | random);
@@ -27,10 +28,12 @@ export function clock(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
   performance.now = () => now ?? realNow();
-  g.Date = class extends RealDate {
-    constructor(...args) { if (args.length) super(...args); else super(g.Date.now()); }
-    static now() { return now === null ? RealDate.now() : Math.round(today + now); }
-  };
+  Date.now = () => (now === null ? realDate() : Math.round(today + now));
+  g.Date = new Proxy(Date, {
+    apply: () => new g.Date().toString(), // Date() without new is a text
+    construct: (Real, args, as) => Reflect.construct(Real, args.length ? args : [Real.now()], as),
+  });
+  g.Date.prototype.constructor = g.Date;
   const frame = (time) => {
     const due = calls;
     calls = new Map();
@@ -40,19 +43,36 @@ export function clock(seed) {
   g.requestAnimationFrame = (call) => { calls.set(++id, call); return id; };
   g.cancelAnimationFrame = (key) => { calls.delete(key); };
   realFrame(load);
+  let looked = -Infinity; // real time of the last look at the animations
+  /**
+   * Moves the animations of the page. Rate 0 holds them between two pictures and leaves the rest as it is: a paused one stays paused, one that has ended stays
+   * at its end, and onfinish comes once. A new one starts at its beginning, because the real time since then differs from take to take.
+   */
+  const animate = (ms) => {
+    const timeline = g.document?.timeline, gap = timeline?.currentTime - looked;
+    looked = timeline?.currentTime;
+    for (const a of g.document?.getAnimations?.() ?? []) {
+      if (a.timeline !== timeline || !a.effect || a.playState === 'finished' || a.playState === 'idle') continue; // another timeline is the scroll position
+      const end = a.effect.getComputedTiming().endTime;
+      if (!rates.has(a) || a.playbackRate !== 0) { // new, started again, or the game changed its rate
+        const rate = a.playbackRate, first = rate < 0 ? end : 0, near = a.pending ? 0 : gap * Math.abs(rate);
+        rates.set(a, rate);
+        a.playbackRate = 0;
+        if (a.playState === 'running' && Math.abs(a.currentTime - first) <= near) a.currentTime = first;
+      } else if (a.playState === 'running') {
+        const rate = rates.get(a), at = a.currentTime + ms * rate;
+        if (rate > 0 ? at >= end : rate < 0 && at <= 0) { a.playbackRate = rate; rates.delete(a); a.finish(); } else a.currentTime = at;
+      }
+    }
+  };
   g.__film = {
-    start() { now = 1e6; random = seed; }, // the same moment in every take, however long the loading took
+    start() { now = 1e6; random = seed; animate(0); }, // the same moment in every take, however long the loading took
     /** One picture: `rules` first, then the draw loop, then a real frame, so the browser has shown it. */
     step: (ms, rules) => new Promise((done) => realFrame(() => {
       now += ms;
       rules?.();
       frame(now);
-      for (const a of g.document?.getAnimations?.() ?? []) {
-        const at = css.has(a) ? css.get(a) + ms : 0, end = a.effect.getComputedTiming().endTime;
-        css.set(a, at);
-        a.pause();
-        if (at >= end) a.finish(); else a.currentTime = at;
-      }
+      animate(ms);
       realFrame(() => done());
     })),
   };
@@ -81,19 +101,25 @@ export function writer(out, fps) {
       if (await end !== 0) { rmSync(part, { force: true }); throw broken(); }
       renameSync(part, out);
     },
-    async cancel() { child.kill(); await end; rmSync(part, { force: true }); },
+    async cancel() {
+      child.kill('SIGKILL'); // after a softer signal ffmpeg waits for the next picture, for ever
+      await end;
+      rmSync(part, { force: true });
+    },
   };
 }
 
 async function main() {
-  const text = { type: 'string' };
-  const { values: o, positionals } = parseArgs({ allowPositionals: true, options: {
+  const text = { type: 'string' }, usage = 'Usage: node film-game.mjs <route.mjs | seconds> [-o take.mp4] [--fps 60, 30, 20 or 15] [--size 1280x720, even numbers] [--seed 1] [--scenario name] [--query a=b] [--url http://...] [--headless]';
+  let parsed;
+  try { parsed = parseArgs({ allowPositionals: true, options: {
     out: { ...text, short: 'o', default: 'out/take.mp4' }, fps: { ...text, default: '60' }, size: { ...text, default: '1280x720' }, seed: { ...text, default: '1' },
     scenario: text, query: { ...text, default: '' }, url: text, headless: { type: 'boolean' },
-  } });
+  } }); } catch (e) { console.error(`${e.message}\n${usage}`); return 2; }
+  const { values: o, positionals } = parsed;
   const [plan] = positionals, fps = Number(o.fps), [width, height] = o.size.split('x').map(Number), seed = Number(o.seed), even = (n) => n > 0 && n % 2 === 0;
   if (positionals.length !== 1 || !(fps > 0) || !even(width) || !even(height) || !Number.isInteger(seed) || !extname(o.out) || !(Number(plan) > 0 || existsSync(plan))) {
-    console.error('Usage: node film-game.mjs <route.mjs | seconds> [-o take.mp4] [--fps 60] [--size 1280x720, even numbers] [--seed 1] [--scenario name] [--query a=b] [--url http://...] [--headless]');
+    console.error(usage);
     return 2;
   }
   const route = Number(plan) > 0 ? ({ film }) => film(Number(plan)) : (await import(pathToFileURL(resolve(plan)))).default;

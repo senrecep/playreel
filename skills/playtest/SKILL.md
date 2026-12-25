@@ -51,6 +51,7 @@ When a picture is black, empty or wrong and no error appears, read `references/s
 
 For anything that walks, repeats or moves the camera also run `scripts/motion.mjs`. It reads positions per frame and reports feet that slide, skipped
 pictures and loops that do not close. Read `references/motion.md`. For shimmer in a film of a slow camera move run `scripts/flicker.mjs`.
+It was quiet on 8 of 10 real films and named 2, one of them a fast flight, for which it is not made.
 
 **To trust a check, break the game on purpose.** Record the fault, repair it, and play the same inputs again: the fault must be gone and the
 allowed way must still work. Undo the repair for a moment and see the fault come back. A check that never failed proves little.
@@ -103,6 +104,7 @@ When the pair is close, judge blind. Numbers first, votes second: a picture that
 - Give two fresh judges the folder and nothing else, with one title for both sides. Each gives X and Y of every pair 0 to 10 points. The lower score counts.
 - When a judge finds a clear winner in the unchanged pair, those votes are worth nothing. A gain under one point is noise.
 - Check each fault a judge names in the full-size picture before you repair it. Judges also see faults that are not there.
+- The script was tested, the votes were not: no real judges have used it yet.
 
 With a reference, for a game, a model or a film, put it next to your picture in the same way. Ask for at most five differences, the
 worst first, each with a fix in numbers: "the backrest is 6 cm too low", not "the proportions are off". For a film give the contact sheet too.

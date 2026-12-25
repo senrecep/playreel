@@ -33,7 +33,7 @@ three photographs of it first. A photograph can be the first picture of `compare
 
 | What does this effect buy? | How to find out |
 |---|---|
-| Glow, blur, far shadows, dust in the air: whatever costs time | Freeze one moment and take the picture twice. `compare.mjs one.png two.png --max-changed 0` must pass. If it does not, find out what still moves, or go on with its `largest` as `--threshold`. Then switch one effect off, take the same moment and compare again: `changed` gives the share of pixels and the box around them. `measure.mjs` in `playreel:game` gives the time. An effect that costs much and changes almost nothing goes first on weak machines |
+| Glow, blur, far shadows, dust in the air: whatever costs time | Freeze one moment and take the picture twice. `compare.mjs one.png two.png --max-changed 0` must pass. If it does not, look at its `largest`. Up to about 8 of 255 is noise: go on with that number as `--threshold`. Above that something still moves, so find it: a threshold as high as one moving edge hides an effect that changes the whole picture. Then switch one effect off, take the same moment and compare again: `changed` gives the share of pixels and the box around them. `measure.mjs` in `playreel:game` gives the time. An effect that costs much and changes almost nothing goes first on weak machines. Tried on made pictures, not yet on a real scene |
 
 ## From what you see to the cause
 
