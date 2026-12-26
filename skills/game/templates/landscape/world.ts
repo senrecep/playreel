@@ -4,16 +4,16 @@
 import * as THREE from 'three/webgpu';
 import {
   attribute, cameraPosition, color, float, Fn, frameId, hash, instanceIndex, interleavedGradientNoise, Loop, mix, normalLocal, normalWorld, positionGeometry, positionLocal,
-  positionPrevious, positionWorld, reflector, screenCoordinate, select, sin, texture, time, transformNormalToView, uniform, uv, vec2, vec3, vec4,
+  positionPrevious, positionWorld, reflector, screenCoordinate, screenSize, select, sin, texture, time, transformNormalToView, uniform, uv, vec2, vec3, vec4,
 } from 'three/tsl';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK, off } from './look.ts';
 import { makeRng } from './rng.ts';
 import { groundY, HALF, height, HUT, inland, LENGTH, noise, roadX } from './road.ts';
 
 // The light of this place. The sun stands in the gap of the western wall.
 Object.assign(LOOK, {
-  sunElevation: 9, sunAzimuth: 215, sunColor: 0xffc184, sunIntensity: 9, skyBrightness: 0.34, skyLight: 1.4,
+  sunElevation: 9, sunAzimuth: 215, sunColor: 0xffc184, sunIntensity: 9, skyBrightness: 0.34, skyLight: 1.7,
   hazeDensity: 0.0002, hazeBrightest: 0.75, exposure: 0.55, shadowDistance: 150,
 });
 
@@ -93,34 +93,13 @@ function drawBranch(): CanvasRenderingContext2D {
   for (let i = 0; i < 900; i++) line(random() * 512, 296 + random() * 216, 1.57 + (random() - 0.5) * 0.3, 10 + random() * 26, 2 + random() * 3, random() < 0.5 ? '#3a3029' : '#786a5a');
   return pen;
 }
-/** A cut-out picture with its own small versions. Averaging lets thin needles vanish far away, so each level is made as full as the first.
- *  Empty places get the mean colour, or a dark line shows round every needle. */
+/** A cut-out picture. Empty places get the mean colour, or a dark line shows round every needle as soon as a smaller level is read. */
 function cutOut(pen: CanvasRenderingContext2D): THREE.DataTexture {
-  let { width, height } = pen.canvas, now = Float32Array.from(pen.getImageData(0, 0, width, height).data);
-  const mean = [0, 0, 0, 0];
-  for (let i = 0; i < now.length; i += 4) { for (let c = 0; c < 3; c++) mean[c] += now[i + c] * now[i + 3]; mean[3] += now[i + 3]; }
-  for (let i = 0; i < now.length; i += 4) if (now[i + 3] < 8) for (let c = 0; c < 3; c++) now[i + c] = mean[c] / mean[3];
-  const full = (list: Float32Array, scale: number) => { let n = 0; for (let i = 3; i < list.length; i += 4) if (list[i] * scale > 127) n++; return (n * 4) / list.length; };
-  const want = full(now, 1), levels: { data: Uint8Array; width: number; height: number }[] = [];
-  for (;;) {
-    let low = 1, high = 1;
-    if (levels.length) { low = 0.2; high = 8; for (let i = 0; i < 12; i++) { const mid = (low + high) / 2; if (full(now, mid) < want) low = mid; else high = mid; } }
-    levels.push({ data: Uint8Array.from(now, (v, i) => Math.min(255, i % 4 === 3 ? v * high : v)), width, height });
-    if (width === 1 && height === 1) break;
-    const w = Math.max(1, width >> 1), h = Math.max(1, height >> 1), next = new Float32Array(w * h * 4);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const sum = [0, 0, 0, 0];
-      for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-        const k = (Math.min(height - 1, y * 2 + b) * width + Math.min(width - 1, x * 2 + a)) * 4, weight = now[k + 3] + 1;
-        for (let c = 0; c < 3; c++) sum[c] += now[k + c] * weight;
-        sum[3] += weight;
-      }
-      next.set([sum[0] / sum[3], sum[1] / sum[3], sum[2] / sum[3], sum[3] / 4 - 1], (y * w + x) * 4);
-    }
-    now = next; width = w; height = h;
-  }
-  const t = new THREE.DataTexture(levels[0].data, levels[0].width, levels[0].height);
-  t.mipmaps = levels as any; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const { width, height } = pen.canvas, data = new Uint8Array(pen.getImageData(0, 0, width, height).data), mean = [0, 0, 0, 0];
+  for (let i = 0; i < data.length; i += 4) { for (let c = 0; c < 3; c++) mean[c] += data[i + c] * data[i + 3]; mean[3] += data[i + 3]; }
+  for (let i = 0; i < data.length; i += 4) if (data[i + 3] < 8) for (let c = 0; c < 3; c++) data[i + c] = mean[c] / mean[3];
+  const t = new THREE.DataTexture(data, width, height);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true;
   t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true;
   return t;
 }
@@ -169,7 +148,8 @@ export function buildWorld(scene: THREE.Scene, sunDirection: THREE.Vector3): (s:
     // Steep rock is read from the side. From above, the same picture would be pulled into stripes.
     const flat = p.xz, wide = at(flat, 210), mid = at(flat, 17), fine = at(flat, 2.3);
     const side = n.x.abs().pow(3).div(n.x.abs().pow(3).add(n.z.abs().pow(3)).add(1e-4));
-    const face = (size: number) => [at(p.zy, size), at(p.xy, size)], big = face(95), small = face(11);
+    const bent = at(flat, 1300).a.sub(0.5).mul(160); // or the same crack shows again every so many metres of a far wall
+    const face = (size: number) => [at(p.zy.add(bent), size), at(p.xy.add(bent), size)], big = face(150), small = face(17);
     const both = (f: any[]) => mix(f[1], f[0], side) as any, crag = both(big), grain = both(small);
     const steep = n.y.add(wide.a.sub(0.5).mul(0.22)).add(mid.r.sub(0.5).mul(0.1)).smoothstep(0.82, 0.68);
     const layers = sin(p.y.mul(0.16).add(crag.a.mul(9))).mul(0.5).add(0.5);
@@ -180,7 +160,7 @@ export function buildWorld(scene: THREE.Scene, sunDirection: THREE.Vector3): (s:
     const snow = high.smoothstep(430, 560).mul(n.y.add(crag.r.sub(0.5).mul(0.35)).smoothstep(0.5, 0.66));
     const beach = p.y.add(mid.a.sub(0.5).mul(0.7)).smoothstep(0.75, 0.35), path = d.add(mid.a.sub(0.5).mul(1.1)).smoothstep(HALF + 0.35, HALF - 0.35);
     const ruts = d.sub(1.25).abs().smoothstep(0.75, 0.2);
-    const pebble = texture(pebbles, flat.div(1.1)) as any, gravel = mix(color(0x453e36), color(0xa89d8e), pebble.a.mul(0.75).add(pebble.r.mul(0.25))).mul(ruts.mul(0.2).add(0.72)).mul(mid.a.mul(0.4).add(0.8));
+    const pebble = texture(pebbles, flat.div(0.8)) as any, gravel = mix(color(0x453e36), color(0xa89d8e), pebble.a.mul(0.75).add(pebble.r.mul(0.25))).mul(ruts.mul(0.2).add(0.72)).mul(mid.a.mul(0.4).add(0.8));
     let c: any = mix(moss, scree, high.smoothstep(270, 420));
     c = mix(mix(c, gravel, beach.max(path)), stone, steep);
     c = mix(c, color(0xe9eef5), snow);
@@ -315,7 +295,7 @@ const cutOff = (material: THREE.MeshSSSNodeMaterial, image: THREE.Texture, tint:
   const seen = texture(image) as any, paint = seen.rgb.mul(tint).mul(inner);
   // The shadow pass reads the edge from the alpha of colorNode. It does not look at opacityNode, and a card would throw a square shadow.
   material.colorNode = vec4(paint, on('needles') ? seen.a : 1); material.alphaTest = 0.5;
-  if (on('sss')) thin(material, paint.mul(vec3(1.25, 1.2, 0.5)), through);
+  if (on('sss')) thin(material, paint.mul(vec3(1.7, 1.5, 0.6)), through);
   return material;
 };
 /** A place that a shader works out. Smoothing over time asks where the point was one picture ago, and without an answer it leaves every edge jagged. */
@@ -331,13 +311,13 @@ function forest(scene: THREE.Scene, trees: Trees): void {
   // The flat picture for far away is painted with the same branches, so both have one outline.
   const pen = canvas(256, 512), scale = 500 / TREE;
   pen.fillStyle = '#4b4034'; pen.fillRect(126, 40, 4, 472);
-  for (const b of [...near.flat].sort((p, q) => p.depth - q.depth)) {
+  for (const b of [...mid.flat].sort((p, q) => p.depth - q.depth)) {
     const long = Math.hypot(b.x, 0.35) * b.long * scale;
     pen.save(); pen.translate(128, 508 - b.y * scale); pen.rotate(Math.atan2(-(b.rise * 0.8 - 0.1) * b.long * scale * 0.7, Math.sign(b.x) * long));
     pen.filter = `brightness(${0.5 + 0.28 * (b.depth + 1)})`; pen.drawImage(branch.canvas, 0, 0, 512, 256, 0, -long * 0.3 - 5, long, long * 0.6 + 10); pen.restore();
   }
   const cards = cutOut(branch), picture = cutOut(pen);
-  const tint = (v: any) => mix(mix(vec3(0.75, 0.85, 0.85), vec3(1.15, 1.05, 0.8), v), vec3(3.6, 1.9, 0.5), v.step(0.93).oneMinus()) as any; // every 14th is a larch in autumn
+  const tint = (v: any) => mix(mix(vec3(0.5, 0.6, 0.62), vec3(0.8, 0.78, 0.6), v), vec3(3, 1.6, 0.42), v.step(0.93).oneMinus()) as any; // every 14th is a larch in autumn
   const out = positionGeometry.xz.length();
 
   const closeUp = cutOff(new THREE.MeshSSSNodeMaterial({ side: THREE.DoubleSide, roughness: 0.85 }), cards, tint(attribute('tint', 'float')), out.smoothstep(0.1, 2.2).mul(0.75).add(0.35));
@@ -458,8 +438,8 @@ function grass(scene: THREE.Scene) {
 // ---------------------------------------------------------------- things people built, and stones
 
 function hut(scene: THREE.Scene, at: (p: any, size: number) => any): void {
-  const home = new THREE.Group(), y = 2.1;
-  home.position.set(roadX(HUT.s) + HUT.d, y, -HUT.s); home.rotation.y = 0.42;
+  const home = new THREE.Object3D(), parts = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  home.position.set(roadX(HUT.s) + HUT.d, 2.1, -HUT.s); home.rotation.y = 0.42;
   const wood = (dark: number, light: number, boards: number, along: 'x' | 'y') => {
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.85 }), p = positionGeometry, t = p[along].mul(boards) as any, grain = at(vec2(p.x.add(p.z), p.y).mul(along === 'y' ? vec2(0.25, 2) : vec2(2, 0.25)), 1.6);
     const seam = t.fract().sub(0.5).abs().smoothstep(0.36, 0.5);
@@ -468,9 +448,11 @@ function hut(scene: THREE.Scene, at: (p: any, size: number) => any): void {
   };
   const logs = wood(0x3b2a1c, 0x7d5d40, 3.6, 'y'), planks = wood(0x4a4238, 0x8b7f70, 4, 'x'), roof = wood(0x2b2622, 0x5c5148, 2.6, 'x'), rock = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 });
   rock.colorNode = mix(color(0x4c4844), color(0x918a80), at(positionGeometry.xy.add(positionGeometry.z), 1.4).r) as any;
-  const add = (g: THREE.BufferGeometry, m: THREE.Material, [px, py, pz]: number[], [rx, rz]: number[] = [0, 0], to: THREE.Object3D = home) => {
-    const mesh = new THREE.Mesh(g, m); mesh.position.set(px, py, pz); mesh.rotation.set(rx, 0, rz); mesh.castShadow = mesh.receiveShadow = true; to.add(mesh);
-    return mesh;
+  // Parts of one material become one mesh at the end: 45 meshes would be drawn four times each, for the eye, the mirror and two shadows.
+  const part = new THREE.Object3D(), root = new THREE.Object3D();
+  const add = (g: THREE.BufferGeometry, m: THREE.Material, [px, py, pz]: number[], [rx, rz]: number[] = [0, 0], to: THREE.Object3D = root) => {
+    part.position.set(px, py, pz); part.rotation.set(rx, 0, rz); part.updateMatrix(); to.updateMatrix();
+    parts.set(m, [...(parts.get(m) ?? []), (g.index ? g.toNonIndexed() : g).applyMatrix4(part.matrix).applyMatrix4(to.matrix)]);
   };
   const W = 7, D = 5.4, H = 2.5, PEAK = 2.3;
   add(new THREE.BoxGeometry(W + 0.3, 1.6, D + 0.3), rock, [0, -0.5, 0]);
@@ -485,9 +467,9 @@ function hut(scene: THREE.Scene, at: (p: any, size: number) => any): void {
   for (const x of [-W / 2, W / 2]) add(new THREE.CylinderGeometry(0.08, 0.08, 2.5, 8), planks, [x * 0.98, 1.5, D / 2 + 1.6]);
   // Windows: brighter than any white wall, so that only they pass into the bloom, and a real lamp for what they light.
   const glass = new THREE.MeshStandardNodeMaterial({ color: 0x0b0d10, roughness: 0.2 }), frame = planks;
-  if (on('windows')) glass.emissiveNode = mix(vec3(1, 0.36, 0.09), vec3(1, 0.62, 0.26), positionGeometry.y.add(0.5)).mul(at(positionGeometry.xy, 2.4).a.mul(0.7).add(0.6)).mul(5) as any;
+  if (on('windows')) glass.emissiveNode = mix(vec3(1, 0.36, 0.09), vec3(1, 0.62, 0.26), positionGeometry.y.sub(1.25)).mul(at(positionGeometry.xy, 2.4).a.mul(0.7).add(0.6)).mul(5) as any;
   const window = (px: number, pz: number, turn: number) => {
-    const w = new THREE.Group(); w.position.set(px, 1.75, pz); w.rotation.y = turn; home.add(w);
+    const w = new THREE.Object3D(); w.position.set(px, 1.75, pz); w.rotation.y = turn;
     add(new THREE.BoxGeometry(1.1, 1, 0.04), glass, [0, 0, 0.02], [0, 0], w);
     for (const [bx, by, bw, bh] of [[0, 0.52, 1.3, 0.1], [0, -0.52, 1.3, 0.1], [-0.58, 0, 0.1, 1.1], [0.58, 0, 0.1, 1.1], [0, 0, 0.05, 1], [0, 0, 1.1, 0.05]]) add(new THREE.BoxGeometry(bw, bh, 0.1), frame, [bx, by, 0.05], [0, 0], w);
   };
@@ -497,9 +479,10 @@ function hut(scene: THREE.Scene, at: (p: any, size: number) => any): void {
     lamp.position.set(0.4, 1.9, D / 2 + 1.5); home.add(lamp);
   }
   // A landing stage over the water. Its posts show whether the mirror meets the real thing.
-  const stage = new THREE.Group(); stage.position.set(-1, 0, D / 2 + 1); stage.rotation.y = -0.5; home.add(stage);
+  const stage = new THREE.Object3D(); stage.position.set(-1, 0, D / 2 + 1); stage.rotation.y = -0.5;
   add(new THREE.BoxGeometry(1.5, 0.1, 13), planks, [0, -1.45, 7], [0, 0], stage);
   for (let i = 0; i < 5; i++) for (const x of [-0.7, 0.7]) add(new THREE.CylinderGeometry(0.09, 0.09, 3.2, 8), logs, [x, -2.6, 2.6 + i * 2.6], [0, 0], stage);
+  for (const [m, list] of parts) { const mesh = new THREE.Mesh(mergeGeometries(list), m); mesh.castShadow = mesh.receiveShadow = true; home.add(mesh); }
   scene.add(home);
 }
 
@@ -545,8 +528,10 @@ function lake(scene: THREE.Scene, sun: any, sunDirection: THREE.Vector3, at: any
     const mirror = reflector({ resolutionScale: 0.5, generateMipmaps: true }) as any;
     mirror.target.rotation.x = -Math.PI / 2; scene.add(mirror.target);
     // A wave shifts what is seen up and down more than sideways. That draws the mirrored lights out into columns.
-    mirror.uvNode = mirror.uvNode.add(vec2(wave.x.mul(0.35), wave.y.abs().mul(0.9)).mul(far.div(60).min(1).mul(0.5).add(0.5)));
-    seen = mirror.level(gust.mul(far.smoothstep(5, 160)).mul(2.6)).rgb;
+    // Rough water is read from a smaller picture. The step down keeps that blur off the shore line, behind which the mirror has only sky.
+    const blur = gust.mul(far.smoothstep(5, 160)).mul(2.6).toVar(), step = blur.exp2().mul(3).div(screenSize.y);
+    mirror.uvNode = mirror.uvNode.add(vec2(wave.x.mul(0.35), wave.y.abs().mul(0.9)).mul(far.div(60).min(1).mul(0.5).add(0.5))).add(vec2(0, step));
+    seen = mirror.level(blur).rgb;
     // The mirror draws the scene a second time. The grass stays out, and so does what has an mrtNode, such as sparks: here is no velocity to
     // write, and WebGPU refuses the shader. The shadow map stays with the camera of the player.
     const base = mirror.reflector, draw = base.updateBefore.bind(base);
@@ -582,7 +567,7 @@ function mist(scene: THREE.Scene, at: any, field: any, sunlit: any, sunDirection
     // Every pixel starts a little elsewhere and in every picture again, or the eight looks show as eight sheets.
     const shift = interleavedGradientNoise(screenCoordinate.add(float(frameId.mod(16)).mul(5.588)) as any);
     Loop(STEPS, ({ i }: any) => {
-      const p = from.add(ray.mul(start.add(part.mul(float(i).add(shift))))).toVar(), f = field(p).toVar();
+      const p = from.add(ray.mul(start.add(part.mul(float(i).add(shift.mul(0.7).add(0.15)))))).toVar(), f = field(p).toVar();
       const banks = at(p.xz.add(time.mul(vec2(0.9, 0.4))), 260).a.smoothstep(0.3, 0.72);
       const thick = p.y.negate().div(banks.mul(4).add(1)).exp().mul(banks.mul(0.9).add(0.1)).mul(f.b.smoothstep(7, 0)).mul(0.0042);
       const kept = thick.mul(metres).negate().exp();

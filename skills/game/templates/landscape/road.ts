@@ -45,8 +45,8 @@ function ridges(x: number, z: number): number {
 }
 function massif(x: number, z: number, shore: number): number {
   const up = ease(20, 760, shore) * 0.75 + ease(300, 1300, shore) * 0.35;
-  // One gap in the western wall, where the low sun looks through.
-  const gap = 1 - 0.86 * bell(x * 0.819 - z * 0.574, 12, 210) * ease(-300, -520, x);
+  // Gaps in the western wall, where the low sun looks through: the road runs from light into shade and back.
+  const line = x * 0.819 - z * 0.574, gap = 1 - (0.86 - 0.2 * ease(-1000, -2000, x)) * Math.max(bell(line, 12, 210), bell(line, 470, 120), bell(line, 830, 110)) * ease(-300, -520, x);
   return up * gap * (110 + 830 * ridges(x, z));
 }
 
