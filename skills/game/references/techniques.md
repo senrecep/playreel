@@ -10,6 +10,28 @@ All of it ran with three 0.187.0 in one small scene made by code: a ruin, a pool
 an RTX 4060 on Linux at 2560x1440 with WebGPU. The flat scene took 1.1 ms, and 4.6 ms with all twelve. Every name on this page was read in that version
 of three: a name from memory is often one from another year.
 
+## Twelve words people often ask for
+
+They are not quite the twelve below, so here is where each one stands. All of them ran.
+
+| The word | Where |
+|---|---|
+| Procedural noise | First table |
+| Normal mapping | First table, "Normal map" |
+| Roughness map | First table |
+| Ambient occlusion | First table |
+| Soft shadows | First table, "Soft sun shadow" |
+| Rain particles | "Two that come with rain", `templates/parts/rain.ts` and `weather.md` |
+| Screen space reflection | "Two that come with rain". For flat water: first table, "Planar reflection" |
+| Motion blur | "A second list: the lens and the film" |
+| Fresnel rim light | First table, "Fresnel rim" |
+| Volumetric fog | First table, "Volumetric light". Plain fog that only grows with distance: `weather.md` |
+| Emissive bloom | First table |
+| ACES filmic tone mapping | First table, "ACES tone curve" |
+
+A second list is for landscapes: displacement, procedural textures, alpha-cut foliage, instancing, soft shadows, subsurface scattering, planar
+reflection, animated normals, volumetric fog, emissive with bloom. All ten run together in one place: `landscape.md`.
+
 ## How to ask
 
 Name the technique, the place, the amount and what would be wrong. Copy this and change the bold words:
@@ -112,6 +134,48 @@ image = renderOutput(image); pipeline.outputColorTransform = false;
 image = cdl(image, vec3(1.06, 1, 0.92), vec3(0, 0.008, 0.02), vec3(1.08), float(0.9)); // slope, offset, power, saturation
 pipeline.outputNode = film(image, float(0.12));
 ```
+
+## Two that come with rain
+
+A wet floor mirrors, and drops fall in front of it. Both were added to the scene with all twelve, later than the tables above and measured on their own: with and without in turns,
+two or three times each. Do not add these times to the others. For the reflection a floor of polished stone was laid in front of the walls.
+
+| Technique | It adds | Usual failure | It works when | ms | % |
+|---|---|---|---|---|---|
+| **Screen space reflection** `ssr` from `SSRNode.js` | The jar, the lamp and the bricks stand in the floor, also on ground that is not flat | It mirrors only what is on the screen. With the camera turned down, the lamp left the picture and its reflection was cut off with it | Things that touch the floor meet their reflection, and nothing important stands just outside the picture | 5.1, at half size 1.6 | 4.9 |
+| **Rain particles** `rain.ts` in `templates/parts` | Weather, and a sense of depth | One grey line for each drop at one speed looks like scratches on the lens. By day against a bright sky it is hardly there | A burst of pictures shows streaks in three lengths, at a slant, in front of something dark | 0.1 or less | 0.3 for 1,000 drops, 1.7 for 5,000 |
+
+- **Half size is the setting to start with.** `resolutionScale = 0.5` changed 0.18 % of the picture. `quality` 0.25 at full size still took 3.2 ms.
+- **It needs three things from a pass:** depth, normals, and how much and how sharply each point mirrors. The pass for ambient occlusion already has the first two. A second pass of its own
+  would draw the scene once more: 105 draws here.
+- **Stone and water stay dull with their real metalness of 0.** In the simple mode the node multiplies the reflection by `metalnessNode`, also with `reflectNonMetals: true`. With the plain
+  value only the metal things changed, 0.6 % of the picture, and the floor not at all. So the code below hands over a share made from angle and roughness.
+- **Take away what was there before.** Where a ray hits something, the sky that the floor showed there must go. Added on top, the reflection of a dark jar makes the floor brighter.
+- **Transparent things are not in that pass.** The bed of the pool mirrored the cloth through the water, until its share was set to 0 below the surface.
+- **Noise:** the simple mode had none. The other one, `stochastic: true`, is noisy by its own description and wants a denoiser. It was not run.
+
+Which reflection: the **planar** one for one flat surface, such as still water. It took 0.2 ms of the card here, and 2 ms of the processor for the second drawing. It also shows what is outside the picture.
+**Screen space** for uneven wet ground, or for floors at several heights. The **environment map** for all else: rough things, small things, a phone. It costs next to nothing and knows the
+sky, not the jar beside it. Keep it under the screen space reflection too, because it fills in where a ray finds nothing. This choice is a judgement from one scene.
+
+WebGL 2 drew the same pictures: 0.01 % differed, for the reflection and for the rain. The times
+there say nothing: about 33 ms with and without, at both sizes of window that were tried, which is the wait between two pictures and not the work.
+
+```js
+import { ssr } from 'three/addons/tsl/display/SSRNode.js'; // all other names come from three/tsl
+// How much a point mirrors: metal all of it, everything else by the angle, rough things nothing, and nothing under water.
+// WATER is the height of the water. No water in the scene: leave out the last factor, or a floor below that height mirrors nothing.
+const slant = float(1).sub(normalView.dot(positionViewDirection).saturate()).pow(5);
+const shine = metalness.max(slant.mul(0.96).add(0.04)).mul(roughness.smoothstep(0.5, 0.1)).mul(positionWorld.y.step(WATER));
+before.setMRT(mrt({ output: normalView, shine: vec2(shine, roughness) })); // the pass of the ambient occlusion, see below
+const wet = before.getTextureNode('shine');
+const mirrored = ssr(image, before.getTextureNode('depth'), before.getTextureNode(), { metalnessNode: wet.r, roughnessNode: wet.g });
+mirrored.resolutionScale = 0.5; mirrored.maxDistance.value = 4; mirrored.thickness.value = 0.15; // metres: how far from the floor a thing may be, how thick things are
+const seen = mirrored.getTextureNode(); // alpha is above 0 where a ray hit something
+image = vec4(image.rgb.mul(float(1).sub(wet.r.mul(seen.a.min(1)))).add(seen.rgb), 1); // before haze, traa and bloom
+```
+
+The rain is a file to copy. How to call it, and what it costs the processor: "Drawing it" in `weather.md`.
 
 ## The code that ran
 
