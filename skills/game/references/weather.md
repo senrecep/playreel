@@ -70,7 +70,7 @@ rain.update(camera, harness.clock, 0.6);   // each frame, after the camera is pl
 - The setting "Shake and flashes" halves streaks and splashes when it is off.
 - The wind stays the same from start to end. Rain does not make the ground wet: darken it as above, and let it mirror with "Two that come with rain" in `techniques.md`.
 
-It ran in the plain 3D view and with `WebGPURenderer`, also on WebGL 2, by day and by night.
+It ran in the plain 3D view and with `WebGPURenderer`, by day and by night. On WebGL 2 one picture by day was compared: 0.01 % differed.
 
 For snow and embers use the same idea: one `InstancedMesh` in a box around the camera. The place of each flake is `(start + velocity * time) mod box`, so
 nothing has to be created or removed.
