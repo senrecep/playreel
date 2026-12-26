@@ -1,7 +1,7 @@
 # Weather and the hour of the day
 
 Read this when the scene needs rain, snow, fog, night or another hour. The relations come from published tables and scenes in
-Blender. They were not run in three.js here, so look at the result and adjust.
+Blender. Only the rain was run in three.js here, so look at the result and adjust.
 
 ## The hour
 
@@ -48,5 +48,29 @@ divided by the distance.
 
 ## Drawing it
 
-Use one `InstancedMesh` of quads in a box around the camera. The place of each drop is `(start + velocity * time) mod box`, so
-nothing has to be created or removed. Begin with a few hundred streaks on a phone and a few thousand on a computer.
+Rain is ready: copy `templates/parts/rain.ts` into `src/`. It uses the numbers above.
+
+```ts
+const rain = createRain(scene, { size: 12, wind: { x: 2.5, z: 0 }, stop: (x, z) => (inHouse(x, z) ? 3 : 0) }); // inHouse is yours, 3 is the height of its roof
+rain.update(camera, harness.clock, 0.6);   // each frame, after the camera is placed. 0 is dry, 1 a downpour
+```
+
+- **`stop` is the roof.** It returns the height where rain ends: the ground, or the roof above it. No streak and no splash was found under a test roof. It is called for
+  every drop in every frame, so it must be quick. A height made of noise took the processor about 15 ms for 5,000 drops. Read the height from a table instead.
+- **How many.** `most` is 3000 streaks and 600 splashes in a box of 12 m. The table counts the streaks:
+
+  | Streaks | Processor, `update()` alone | Graphics card | Pixels changed |
+  |---|---|---|---|
+  | 1,000 | 0.13 ms | not measurable | 0.3 % |
+  | 5,000 | 0.5 ms | 0.1 ms or less | 1.7 % |
+
+  Measured on the scene and the card of `techniques.md`, at 2560x1440. `update()` was timed in Node with flat ground. No phone was measured: begin there with a few hundred.
+- **A camera far above** needs a larger `size`, 26 for the plain 3D view. From there the splashes are too small to see.
+- **Night:** give a darker `color`, such as 0x8a94a6, or the streaks glow. By day they show in front of walls and hardly in front of the sky.
+- The setting "Shake and flashes" halves streaks and splashes when it is off.
+- The wind stays the same from start to end. Rain does not make the ground wet: darken it as above, and let it mirror with "Two that come with rain" in `techniques.md`.
+
+It ran in the plain 3D view and with `WebGPURenderer`, also on WebGL 2, by day and by night.
+
+For snow and embers use the same idea: one `InstancedMesh` in a box around the camera. The place of each flake is `(start + velocity * time) mod box`, so
+nothing has to be created or removed.

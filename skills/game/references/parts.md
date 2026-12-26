@@ -1,4 +1,4 @@
-# Parts: what the template has, a falling body, cloth, a recorder
+# Parts: what the template has, a falling body, cloth, a recorder, rain
 
 ## What the template already has
 
@@ -31,8 +31,8 @@ The page tests ran with Phaser and with the plain 3D view in Chromium on Linux, 
 
 ## Files to copy
 
-Three files in `templates/parts/` that work in any three.js game. Copy the one you need into `src/`. They were measured with
-three 0.187.0 and Rapier 0.21.0 in Chromium on macOS. The WebM path of the recorder, Firefox, Safari and phones were not tested.
+Four files in `templates/parts/` that work in any three.js game. Copy the one you need into `src/`. The first three were measured with
+three 0.187.0 and Rapier 0.21.0 in Chromium on macOS, the rain in Chromium on Linux. The WebM path of the recorder, Firefox, Safari and phones were not tested.
 
 ## `ragdoll.ts`: a person falls
 
@@ -86,3 +86,8 @@ const clip = await rec.stop();                   // null when nothing was record
 
 For a trailer with exact frames use the test harness and `playreel:video` instead: a recording of live play drops frames when the
 machine is busy. Its `scripts/film-game.mjs` steps this game and takes one picture per rule step, see `film-a-game.md` there.
+
+## `rain.ts`: rain with splashes
+
+Use it for anything from a drizzle to a downpour. `createRain(scene, options)` once, then `rain.update(camera, harness.clock, amount)` each frame. Numbers, roofs and cost: "Drawing it" in
+`weather.md`.
