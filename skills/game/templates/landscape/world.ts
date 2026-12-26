@@ -14,7 +14,7 @@ import { groundY, HALF, height, HUT, inland, LENGTH, noise, roadX } from './road
 // The light of this place. The sun stands in the gap of the western wall.
 Object.assign(LOOK, {
   sunElevation: 9, sunAzimuth: 215, sunColor: 0xffc184, sunIntensity: 9, skyBrightness: 0.34, skyLight: 1.7,
-  hazeDensity: 0.0002, hazeBrightest: 0.75, exposure: 0.55, shadowDistance: 150,
+  hazeDensity: 0.0002, hazeBrightest: 0.75, exposure: 0.55, shadowDistance: 150, bloom: 0.1,
 });
 
 const on = (name: string) => !off.has(name), rough = on('displace');
@@ -467,7 +467,7 @@ function hut(scene: THREE.Scene, at: (p: any, size: number) => any): void {
   for (const x of [-W / 2, W / 2]) add(new THREE.CylinderGeometry(0.08, 0.08, 2.5, 8), planks, [x * 0.98, 1.5, D / 2 + 1.6]);
   // Windows: brighter than any white wall, so that only they pass into the bloom, and a real lamp for what they light.
   const glass = new THREE.MeshStandardNodeMaterial({ color: 0x0b0d10, roughness: 0.2 }), frame = planks;
-  if (on('windows')) glass.emissiveNode = mix(vec3(1, 0.36, 0.09), vec3(1, 0.62, 0.26), positionGeometry.y.sub(1.25)).mul(at(positionGeometry.xy, 2.4).a.mul(0.7).add(0.6)).mul(5) as any;
+  if (on('windows')) glass.emissiveNode = mix(vec3(1, 0.36, 0.09), vec3(1, 0.62, 0.26), positionGeometry.y.sub(1.25)).mul(at(positionGeometry.xy, 2.4).a.mul(0.7).add(0.6)).mul(14) as any;
   const window = (px: number, pz: number, turn: number) => {
     const w = new THREE.Object3D(); w.position.set(px, 1.75, pz); w.rotation.y = turn;
     add(new THREE.BoxGeometry(1.1, 1, 0.04), glass, [0, 0, 0.02], [0, 0], w);
@@ -553,10 +553,10 @@ function lake(scene: THREE.Scene, sun: any, sunDirection: THREE.Vector3, at: any
   scene.add(water);
 }
 
-/** Mist that lies on the lake: eight looks along each ray, only inside the low layer. It thins out with the height above the water and ends where the land
+/** Mist that lies on the lake: twelve looks along each ray, only inside the low layer. It thins out with the height above the water and ends where the land
  *  rises, so there is no plane that could cut the shore. Where the sun comes over the ridge it is lit, and in the shade it is blue. */
 function mist(scene: THREE.Scene, at: any, field: any, sunlit: any, sunDirection: THREE.Vector3): void {
-  const TOP = 26, STEPS = 8, before = scene.fogNode as any;
+  const TOP = 26, STEPS = 12, before = scene.fogNode as any;
   scene.fogNode = Fn(() => {
     const clear = before.toVar(), from = cameraPosition, ray = positionWorld.sub(from).toVar();
     // Below the water is nothing: the camera of the mirror stands there.
@@ -564,7 +564,7 @@ function mist(scene: THREE.Scene, at: any, field: any, sunlit: any, sunDirection
     const start = a.min(b).clamp(0, 1).toVar(), end = a.max(b).clamp(0, 1), part = end.sub(start).div(STEPS).toVar(), metres = part.mul(ray.length()).toVar();
     const left = float(1).toVar(), sum = vec3(0).toVar();
     const glow = ray.normalize().dot(uniform(sunDirection)).max(0).pow(8).mul(1.5).add(0.3).toVar();
-    // Every pixel starts a little elsewhere and in every picture again, or the eight looks show as eight sheets.
+    // Every pixel starts a little elsewhere and in every picture again, or the twelve looks show as twelve sheets.
     const shift = interleavedGradientNoise(screenCoordinate.add(float(frameId.mod(16)).mul(5.588)) as any);
     Loop(STEPS, ({ i }: any) => {
       const p = from.add(ray.mul(start.add(part.mul(float(i).add(shift.mul(0.7).add(0.15)))))).toVar(), f = field(p).toVar();

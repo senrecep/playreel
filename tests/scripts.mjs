@@ -555,6 +555,17 @@ save("walker.glb")
     const bytes = files.reduce((sum, f) => sum + (existsSync(join(root, f)) ? statSync(join(root, f)).size : 0), 0);
     assert.ok(files.length > 20 && bytes < 5e6, `${files.length} files, ${(bytes / 1e6).toFixed(1)} MB. Models, pictures and sounds do not belong here: find.mjs downloads them.`);
   },
+  async 'the land of the mountain lake keeps the road dry, the hut level and the mountains rough'() {
+    const { groundY, height, HUT, inland, LENGTH, roadX, roadY } = await import(pathToFileURL(script('game/templates/landscape/road.ts')));
+    for (let s = 0; s <= LENGTH; s += 10) {
+      assert.ok(roadY(s) > 1 && inland(roadX(s), -s) > 3, `${s} m: the road is in the lake`);
+      assert.ok(Math.abs(groundY(s, 0) - roadY(s)) < 0.1, `${s} m: the ground is ${groundY(s, 0)}, the road ${roadY(s)}`);
+      assert.ok(height(-250, -s) < -5, `${s} m: no water in the middle of the lake`);
+    }
+    for (const [a, b] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) assert.ok(Math.abs(groundY(HUT.s + a, HUT.d + b) - 2.1) < 0.01, 'the hut stands on a slope');
+    const top = (rough) => Math.max(...Array.from({ length: 400 }, (_, i) => height(300 + (i % 20) * 60, -100 * Math.floor(i / 20), rough)));
+    assert.ok(top(true) > 600 && top(false) < 450, `${top(true)} and ${top(false)} m`);
+  },
   'the bot of the web template counts every event and names the one that never happens'() {
     const game = join(work, 'game');
     cpSync(script('game/templates/web'), game, { recursive: true, filter: (f) => !/node_modules|dist|test-results|shots/.test(basename(f)) });

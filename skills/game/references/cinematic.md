@@ -19,7 +19,7 @@ still pass. It downloads nothing, and the build is one HTML file of about 0.9 MB
 |---|---|
 | `look.ts` | Sun, sky, haze, shadows and lens. Works for any outdoor scene. The numbers are in `LOOK` |
 | `road.ts` | The line of the road: where it bends, rises and tilts |
-| `world.ts` | The road, the ground, the water, the grass and the poles. Replace it for another place |
+| `world.ts` | The road, the ground, the water, the grass and the poles. Replace it for another place. A mountain lake with a forest and a hut is ready: `landscape.md` |
 | `main.ts` | Draws the state, moves the rider and the camera |
 
 On an M3 Pro it ran at 60 frames per second at 2560x1440, with WebGPU and with WebGL 2. Phones and weaker machines
@@ -111,9 +111,9 @@ A mood is in this table. For one technique at a time, such as a normal map or ca
 - **Baked light:** Blender Cycles can bake shadow and bounce light into a texture for `lightMap`. Bake only what never moves.
 - **Falls, capes, flags, a clip to share:** `parts.md`. These parts were run.
 - **Sound that follows the speed:** see "Sound that follows a number" in `audio.md` in `playreel:assets`.
-- **Trees and rocks far away:** use `LOD`, or flat cards from about 80 metres.
+- **Trees and rocks far away:** fewer and larger parts, then flat cards. `landscape.md` has the code.
 
-Sky, ground textures, baked light and distance cards were not run while this page was written. Enter every download into the licence ledger.
+Sky, ground textures and baked light were not run while this page was written. Enter every download into the licence ledger.
 
 ## Finished means
 
