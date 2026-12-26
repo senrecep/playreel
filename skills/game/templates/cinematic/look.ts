@@ -33,7 +33,7 @@ const shutter = (sharp: any, motion: any, open: any) => Fn(() => {
 })();
 
 /** `?off=blur,bloom` turns effects off, so one screenshot can be compared with another. */
-const off = new Set((new URLSearchParams(location.search).get('off') ?? '').split(','));
+export const off = new Set((new URLSearchParams(location.search).get('off') ?? '').split(','));
 
 export async function createLook(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
   const renderer = new THREE.WebGPURenderer({ antialias: false, forceWebGL: off.has('webgpu') });
