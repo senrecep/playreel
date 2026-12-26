@@ -3,10 +3,11 @@
 // waves, mist, windows, and `bloom` from look.ts. references/landscape.md says what each one is for and what it costs.
 import * as THREE from 'three/webgpu';
 import {
-  attribute, cameraPosition, color, float, Fn, frameId, hash, instanceIndex, interleavedGradientNoise, Loop, mix, normalLocal, normalWorld, positionGeometry, positionLocal,
+  attribute, cameraPosition, color, float, Fn, frameId, hash, instanceIndex, interleavedGradientNoise, Loop, mix, normalViewGeometry, normalWorld, positionGeometry, positionLocal,
   positionPrevious, positionWorld, reflector, screenCoordinate, screenSize, select, sin, texture, time, transformNormalToView, uniform, uv, vec2, vec3, vec4,
 } from 'three/tsl';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { testMode } from './harness.ts';
 import { LOOK, off } from './look.ts';
 import { makeRng } from './rng.ts';
 import { groundY, HALF, height, HUT, inland, LENGTH, noise, roadX } from './road.ts';
@@ -93,10 +94,10 @@ function drawBranch(): CanvasRenderingContext2D {
   for (let i = 0; i < 900; i++) line(random() * 512, 296 + random() * 216, 1.57 + (random() - 0.5) * 0.3, 10 + random() * 26, 2 + random() * 3, random() < 0.5 ? '#3a3029' : '#786a5a');
   return pen;
 }
-/** A cut-out picture. Empty places get the mean colour, or a dark line shows round every needle as soon as a smaller level is read. */
-function cutOut(pen: CanvasRenderingContext2D): THREE.DataTexture {
+/** A cut-out picture. Empty places get the mean colour of the upper `rows`, or a dark line shows round every needle as soon as a smaller level is read. */
+function cutOut(pen: CanvasRenderingContext2D, rows = pen.canvas.height): THREE.DataTexture {
   const { width, height } = pen.canvas, data = new Uint8Array(pen.getImageData(0, 0, width, height).data), mean = [0, 0, 0, 0];
-  for (let i = 0; i < data.length; i += 4) { for (let c = 0; c < 3; c++) mean[c] += data[i + c] * data[i + 3]; mean[3] += data[i + 3]; }
+  for (let i = 0; i < rows * width * 4; i += 4) { for (let c = 0; c < 3; c++) mean[c] += data[i + c] * data[i + 3]; mean[3] += data[i + 3]; }
   for (let i = 0; i < data.length; i += 4) if (data[i + 3] < 8) for (let c = 0; c < 3; c++) data[i + c] = mean[c] / mean[3];
   const t = new THREE.DataTexture(data, width, height);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true;
@@ -167,7 +168,8 @@ export function buildWorld(scene: THREE.Scene, sunDirection: THREE.Vector3): (s:
     // Wet at the edge of the water. Under it, the deeper the less light comes back.
     const wet = p.y.smoothstep(0.32, 0.05);
     earth.colorNode = c.mul(mix(vec3(1), vec3(0.5, 0.52, 0.52), wet)).mul(p.y.min(0).mul(vec3(0.95, 0.42, 0.5)).exp());
-    earth.roughnessNode = mix(mix(float(0.96), float(0.45), wet), float(0.55), snow);
+    // Smoother wet ground would mirror the bright sky through the mountains in front of it, and the shore glows in the shade.
+    earth.roughnessNode = mix(mix(float(0.96), float(0.8), wet), float(0.55), snow);
     const level = mix(slope(fine).mul(0.5).add(slope(mid).mul(0.6)), slope(pebble).mul(0.6), path.max(beach)).mul(snow.mul(-0.75).add(1)) as any;
     const wall = (f: any[], much: number) => mix(vec3(slope(f[1]).x, slope(f[1]).y, 0), vec3(0, slope(f[0]).y, slope(f[0]).x), side).mul(much);
     const tilt = mix(vec3(level.x, 0, level.y), wall(big, 1.5).add(wall(small, 0.9)).mul(snow.mul(-0.6).add(1)), steep);
@@ -291,11 +293,13 @@ function treeShape(rings: number, each: number, width: number, seed: number) {
   return { g, flat };
 }
 
-const cutOff = (material: THREE.MeshSSSNodeMaterial, image: THREE.Texture, tint: any, inner: any, through = 0.4) => {
+const cutOff = (material: THREE.MeshSSSNodeMaterial, image: THREE.Texture, tint: any, inner: any) => {
   const seen = texture(image) as any, paint = seen.rgb.mul(tint).mul(inner);
+  // Normals that are not turned over point away from the eye on half of the cards. There every surface is a mirror, and a tree in the shade glows pale.
+  material.specularIntensity = 0;
   // The shadow pass reads the edge from the alpha of colorNode. It does not look at opacityNode, and a card would throw a square shadow.
   material.colorNode = vec4(paint, on('needles') ? seen.a : 1); material.alphaTest = 0.5;
-  if (on('sss')) thin(material, paint.mul(vec3(1.7, 1.5, 0.6)), through);
+  if (on('sss')) thin(material, paint.mul(vec3(1.4, 1.2, 0.7)), 0.4);
   return material;
 };
 /** A place that a shader works out. Smoothing over time asks where the point was one picture ago, and without an answer it leaves every edge jagged. */
@@ -310,18 +314,18 @@ function forest(scene: THREE.Scene, trees: Trees): void {
   const branch = drawBranch(), near = treeShape(30, 7, 0.34, 5), mid = treeShape(17, 5, 0.42, 6);
   // The flat picture for far away is painted with the same branches, so both have one outline.
   const pen = canvas(256, 512), scale = 500 / TREE;
-  pen.fillStyle = '#4b4034'; pen.fillRect(126, 40, 4, 472);
+  pen.fillStyle = '#221c16'; pen.fillRect(126, 40, 4, 472); // dark, because the light passes over a card but not into a tree
   for (const b of [...mid.flat].sort((p, q) => p.depth - q.depth)) {
     const long = Math.hypot(b.x, 0.35) * b.long * scale;
     pen.save(); pen.translate(128, 508 - b.y * scale); pen.rotate(Math.atan2(-(b.rise * 0.8 - 0.1) * b.long * scale * 0.7, Math.sign(b.x) * long));
     pen.filter = `brightness(${0.5 + 0.28 * (b.depth + 1)})`; pen.drawImage(branch.canvas, 0, 0, 512, 256, 0, -long * 0.3 - 5, long, long * 0.6 + 10); pen.restore();
   }
-  const cards = cutOut(branch), picture = cutOut(pen);
-  const tint = (v: any) => mix(mix(vec3(0.5, 0.6, 0.62), vec3(0.8, 0.78, 0.6), v), vec3(3, 1.6, 0.42), v.step(0.93).oneMinus()) as any; // every 14th is a larch in autumn
+  const cards = cutOut(branch, 256), picture = cutOut(pen);
+  const tint = (v: any) => mix(mix(vec3(0.5, 0.52, 0.72), vec3(0.78, 0.7, 0.8), v), vec3(3, 1.6, 0.42), v.step(0.93).oneMinus()) as any; // every 14th is a larch in autumn
   const out = positionGeometry.xz.length();
 
   const closeUp = cutOff(new THREE.MeshSSSNodeMaterial({ side: THREE.DoubleSide, roughness: 0.85 }), cards, tint(attribute('tint', 'float')), out.smoothstep(0.1, 2.2).mul(0.75).add(0.35));
-  closeUp.normalNode = transformNormalToView(normalLocal); // not turned over on the back of a card, or half of the needles go black
+  closeUp.normalNode = normalViewGeometry; // turned with the tree, but not turned over on the back of a card, or half of the needles go black
   closeUp.receivedShadowNode = Fn(([shadow]: any) => shadow.mul(0.75).add(0.25)) as any; // needles let some sun past
   const sets = ([[near.g, LEVELS.near, 160], [mid.g, LEVELS.mid, 2600]] as const).map(([g, reach, most]) => {
     const mesh = new THREE.InstancedMesh(g, closeUp, most), tints = new THREE.InstancedBufferAttribute(new Float32Array(most), 1);
@@ -333,13 +337,15 @@ function forest(scene: THREE.Scene, trees: Trees): void {
   // Far trees never move from one list to another: each is one card that turns to the camera, and closes when the camera comes near.
   const card = new THREE.PlaneGeometry(TREE * 0.512, TREE * 1.024).translate(0, TREE * 0.5, 0), v = card.attributes.uv;
   for (let i = 0; i < 4; i++) v.setY(i, 1 - v.getY(i)); // the rows of a DataTexture run from the top
-  const away = cutOff(new THREE.MeshSSSNodeMaterial({ roughness: 0.9 }), picture, tint(hash(instanceIndex.add(7))), float(0.95), 0.18);
+  // 1.75: as bright as the real trees at the place where one takes over from the other.
+  const away = cutOff(new THREE.MeshSSSNodeMaterial({ roughness: 0.9 }), picture, tint(attribute('tint', 'float')), float(1.75));
   const root = attribute('root', 'vec4') as any, to = cameraPosition.xz.sub(root.xz), gap = to.length(), face = to.div(gap.max(0.01));
   const right = vec3(face.y, 0, face.x.negate());
   away.positionNode = still(root.xyz.add(right.mul(positionLocal.x).add(vec3(0, positionLocal.y, 0)).mul(root.w)).mul(select(gap.greaterThan(LEVELS.mid - 4), float(1), float(0))));
   const turn = uv().x.sub(0.5).mul(1.7);
   away.normalNode = transformNormalToView(right.mul(turn).add(vec3(face.x, 0, face.y).mul(0.55)).add(vec3(0, 0.5, 0)).normalize());
   card.setAttribute('root', new THREE.InstancedBufferAttribute(Float32Array.from(trees.all.flatMap((t) => [t.x, t.y - 0.25, t.z, t.size])), 4));
+  card.setAttribute('tint', new THREE.InstancedBufferAttribute(Float32Array.from(trees.all, (t) => t.tint), 1));
   const wall = new THREE.Mesh(Object.assign(new THREE.InstancedBufferGeometry(), { index: card.index, attributes: card.attributes, instanceCount: trees.all.length }), away);
   wall.frustumCulled = false; scene.add(wall);
 
@@ -405,31 +411,37 @@ function grass(scene: THREE.Scene) {
   if (on('sss')) { thin(leaf, dry.mul(tip.mul(tip)), 0.75); thin(petal, select(tip.lessThan(0), color(0x5d7a24), hue.mul(tip.mul(0.8).add(0.2))), 0.9); }
 
   const o = new THREE.Object3D();
-  const ring = Array.from({ length: RING }, () => ({ chunk: NaN, meshes: kinds.map((kind, k) => {
+  const ring = Array.from({ length: RING }, () => ({ chunk: NaN, job: undefined as Iterator<void> | undefined, meshes: kinds.map((kind, k) => {
     const g = kind.g.clone(), mesh = new THREE.InstancedMesh(g, k ? petal : leaf, Math.max(1, kind.count));
     g.setAttribute('root', new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, kind.count) * 3), 3));
     mesh.receiveShadow = true; mesh.castShadow = k === 1; scene.add(mesh); meshes.push(mesh);
     return mesh;
   }) }));
+  /** Fills a piece, a thousand tufts at a time. What stood there before stays until all is ready: it lies behind the camera. */
+  function* fill(meshes: THREE.InstancedMesh[], chunk: number): Generator<void, void> {
+    const seeded = makeRng(chunk + 1000);
+    for (const [k, mesh] of meshes.entries()) {
+      const kind = kinds[k], roots = mesh.geometry.attributes.root as THREE.InstancedBufferAttribute;
+      let n = 0;
+      for (let i = 0; i < kind.count; i++) {
+        if (i % 1000 === 999) yield;
+        const s = (chunk + seeded()) * CHUNK, middle = !k && i % 16 === 0, edge = HALF - 0.1 + 0.5 * noise(s / 1.7, k), x0 = seeded(), far = seeded();
+        const d = middle ? (x0 - 0.5) * 0.9 : (x0 < 0.5 ? -1 : 1) * (edge + kind.wide * far ** 2), x = roadX(s) + d, turn = seeded() * 6.28, size = (kind.low + seeded() * kind.more) * (middle ? 0.4 : 1);
+        if (inland(x, -s) < 1.6 || (k && noise(x / 7, s / 7) + 0.4 * noise(x / 2, s / 2) < 0.02) || Math.hypot(s - HUT.s, d - HUT.d) < 5.6) continue;
+        o.position.set(x, groundY(s, d) - 0.02, -s); o.rotation.y = turn; o.scale.setScalar(size); o.updateMatrix();
+        mesh.setMatrixAt(n, o.matrix); roots.setXYZ(n++, x, o.position.y, -s);
+      }
+      mesh.count = n; mesh.instanceMatrix.needsUpdate = roots.needsUpdate = true; mesh.computeBoundingSphere();
+    }
+  }
   const follow = (travelled: number) => {
     const first = Math.floor(travelled / CHUNK) - 1;
     for (let chunk = first; chunk < first + RING; chunk++) {
       const slot = ring[((chunk % RING) + RING) % RING];
-      if (slot.chunk === chunk) continue;
-      slot.chunk = chunk;
-      const seeded = makeRng(chunk + 1000);
-      slot.meshes.forEach((mesh, k) => {
-        const kind = kinds[k], roots = mesh.geometry.attributes.root as THREE.InstancedBufferAttribute;
-        let n = 0;
-        for (let i = 0; i < kind.count; i++) {
-          const s = (chunk + seeded()) * CHUNK, middle = !k && i % 16 === 0, edge = HALF - 0.1 + 0.5 * noise(s / 1.7, k), x0 = seeded(), far = seeded();
-          const d = middle ? (x0 - 0.5) * 0.9 : (x0 < 0.5 ? -1 : 1) * (edge + kind.wide * far ** 2), x = roadX(s) + d, turn = seeded() * 6.28, size = (kind.low + seeded() * kind.more) * (middle ? 0.4 : 1);
-          if (inland(x, -s) < 1.6 || (k && noise(x / 7, s / 7) + 0.4 * noise(x / 2, s / 2) < 0.02) || Math.hypot(s - HUT.s, d - HUT.d) < 5.6) continue;
-          o.position.set(x, groundY(s, d) - 0.02, -s); o.rotation.y = turn; o.scale.setScalar(size); o.updateMatrix();
-          mesh.setMatrixAt(n, o.matrix); roots.setXYZ(n++, x, o.position.y, -s);
-        }
-        mesh.count = n; mesh.instanceMatrix.needsUpdate = roots.needsUpdate = true; mesh.computeBoundingSphere();
-      });
+      if (slot.chunk !== chunk) { slot.chunk = chunk; slot.job = fill(slot.meshes, chunk); }
+      // The piece furthest in front has time: a part of it in each picture. All others are needed now, and so is every piece in a test.
+      const now = testMode || chunk < first + RING - 1;
+      while (!slot.job!.next().done && now);
     }
   };
   return { meshes, follow };
