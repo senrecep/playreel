@@ -49,7 +49,7 @@ export function createRain(scene: THREE.Scene, { most = 3000, seed = 1, size = 1
   });
   const rings = Array.from({ length: splashes.count }, () => ({ life: 0.05 + random() * 0.05, width: 0.02 + random() * 0.02, shift: random() }));
 
-  const at = new THREE.Matrix4(), flat = new THREE.Matrix4(), scale = new THREE.Vector3(), ahead = new THREE.Vector3(), low = new THREE.Vector3(), place = new THREE.Vector3();
+  const at = new THREE.Matrix4(), flat = new THREE.Matrix4(), scale = new THREE.Vector3(), ahead = new THREE.Vector3(), low = new THREE.Vector3(), eye = new THREE.Vector3(), place = new THREE.Vector3();
   /** Moves a point by whole boxes into the box in front of the camera, so it stays where it is in the world while the camera moves. */
   const wrap = (v: number, from: number, long: number) => v - Math.floor((v - from) / long) * long;
 
@@ -59,14 +59,14 @@ export function createRain(scene: THREE.Scene, { most = 3000, seed = 1, size = 1
     update(camera: THREE.Camera, t: number, amount = 1): void {
       const share = Math.min(1, Math.max(0, amount)) * (calm ? 0.5 : 1), pixel = (2 / camera.projectionMatrix.elements[5]) * THIN;
       camera.getWorldDirection(ahead);
-      low.copy(camera.position).addScaledVector(ahead, size * 0.4).addScaledVector(box, -0.5);
+      low.copy(camera.getWorldPosition(eye)).addScaledVector(ahead, size * 0.4).addScaledVector(box, -0.5);
       low.y += box.y * 0.2;   // less of the box is under the ground
       streaks.count = Math.round(most * share);
       for (let i = 0; i < streaks.count; i++) {
         const { kind, from } = drops[i];
         place.copy(from).addScaledVector(kind.speed, t);
         place.set(wrap(place.x, low.x, box.x), wrap(place.y, low.y, box.y), wrap(place.z, low.z, box.z));
-        const far = place.distanceTo(camera.position);
+        const far = place.distanceTo(eye);
         const edge = Math.min(place.x - low.x, low.x + box.x - place.x, place.z - low.z, low.z + box.z - place.z);
         const seen = place.y - kind.length / 2 > stop(place.x, place.z) ? Math.min(1, edge, Math.max(0, far - 0.5)) : 0;   // grows in at the sides and just before the lens
         const width = Math.max(kind.width, far * pixel) * seen;
@@ -81,6 +81,11 @@ export function createRain(scene: THREE.Scene, { most = 3000, seed = 1, size = 1
         at.copy(flat).scale(scale.set(seen * (0.4 + 0.6 * age), seen * 4 * age * (1 - age), seen * (0.4 + 0.6 * age))).setPosition(x, seen && y, z).toArray(splashes.instanceMatrix.array, i * 16);
       }
       splashes.instanceMatrix.needsUpdate = true;
+    },
+    /** Takes the rain out of the scene and frees its memory, for example at the end of a level. */
+    dispose(): void {
+      for (const mesh of [streaks, splashes]) { mesh.removeFromParent(); mesh.geometry.dispose(); mesh.dispose(); }
+      material.dispose();
     },
   };
 }

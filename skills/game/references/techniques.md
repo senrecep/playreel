@@ -159,8 +159,9 @@ WebGL 2 drew the same pictures: 0.01 % differed, for the reflection and for the 
 there say nothing: about 33 ms with and without, at both sizes of window that were tried, which is the wait between two pictures and not the work.
 
 ```js
-import { ssr } from 'three/addons/tsl/display/SSRNode.js';
+import { ssr } from 'three/addons/tsl/display/SSRNode.js'; // all other names come from three/tsl
 // How much a point mirrors: metal all of it, everything else by the angle, rough things nothing, and nothing under water.
+// WATER is the height of the water. No water in the scene: leave out the last factor, or a floor below that height mirrors nothing.
 const slant = float(1).sub(normalView.dot(positionViewDirection).saturate()).pow(5);
 const shine = metalness.max(slant.mul(0.96).add(0.04)).mul(roughness.smoothstep(0.5, 0.1)).mul(positionWorld.y.step(WATER));
 before.setMRT(mrt({ output: normalView, shine: vec2(shine, roughness) })); // the pass of the ambient occlusion, see below
