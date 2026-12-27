@@ -91,7 +91,7 @@ export async function createCars(scene: THREE.Scene, field: ReturnType<typeof cr
   const helmet = plain(mix(vec3(0.72), mainOf.rgb, line(p.y, 0.965, 1.02).add(line(p.x.abs(), -1, 0.022)).clamp(0, 1)), 0.12), suit = plain(mix(secondOf.mul(0.55), vec3(0.03), at(p.xy, 0.5).a.mul(0.6)), 0.85);
   const kinds: Record<string, THREE.Material> = {
     Paint: coat, Carbon: carbon, Rubber: rubber, Dark: plain(vec3(0.035), 0.5), Metal: plain(vec3(0.52, 0.53, 0.55), 0.3, 1), Rim: plain(vec3(0.36, 0.35, 0.33), 0.32, 0.6), Glass: glass, Lens: plain(vec3(0.012), 0.06), Helmet: helmet, Suit: suit,
-    LampWhite: glow(vec3(1, 0.95, 0.86), mix(float(5), float(34), rain)), LampRed: glow(vec3(1, 0.012, 0.006), mix(float(1.6), float(7), rain).add(brake.mul(22))),
+    LampWhite: glow(vec3(1, 0.95, 0.86), mix(float(5), float(34), rain)), LampRed: glow(vec3(1, 0.012, 0.006), mix(float(1.6), float(2.8), rain).add(brake.mul(6))),
   };
   /** The same parts before the word PBR: a colour each, and nothing else. */
   const flat = Object.fromEntries(Object.keys(kinds).map((name) => [name, plain(({ Paint: mainOf.rgb, Carbon: vec3(0.06), Rubber: vec3(0.05), Dark: vec3(0.03), Metal: vec3(0.45), Rim: vec3(0.25), Glass: vec3(0.1), Lens: vec3(0.05), Helmet: vec3(0.75), Suit: vec3(0.1, 0.13, 0.3), LampWhite: vec3(0.9), LampRed: vec3(0.6, 0.03, 0.03) } as any)[name], 0.7)]));

@@ -18,7 +18,7 @@ export { off };
 export const LOOK = {
   sunElevation: 33, sunAzimuth: 222, // degrees; azimuth 180 = straight ahead along -Z
   sunColor: 0xffe2bd, sunIntensity: 7.2, sunRain: 0.42, skyLight: 1, exposure: 0.44, exposureRain: 1, shadowDistance: 170, brightest: 40,
-  blur: 0.5, bloom: 0.09, lamps: 7, grain: 0.035, vignette: 0.3,
+  blur: 0.5, bloom: 0.09, lamps: 260, grain: 0.035, vignette: 0.3,
 };
 /** world.ts writes the evening light of its lake into LOOK when it is loaded. main.ts puts this back. */
 export const DAY = { ...LOOK };
@@ -97,8 +97,12 @@ export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: T
     image = vec4(image.rgb.mul(float(1).sub(thin.a)).add(thin.rgb), 1);
   }
   image = vec4(image.rgb.min(live('brightest')), 1);
-  // Mixed in and not added: a lens scatters a share of all light. A lamp counts for more than the screen can show of it, or a grey sky would glow as much as a red light in the spray.
-  if (built('bloom')) image = vec4(mix(image.rgb, (bloom(vec4(image.rgb.mul(image.r.max(image.g).max(image.b).smoothstep(2, 6).mul(live('lamps')).add(1)), 1) as any, 1, 0.68, 0) as any).rgb.div(3), live('bloom').mul(level('bloom'))) as any, 1);
+  // Mixed in and not added: a lens scatters a share of all light. A lamp counts for more than the screen can show of it, or a grey sky would glow as much as a red light in the spray. A lamp is what is bright and has a colour.
+  if (built('bloom')) {
+    const most = image.r.max(image.g).max(image.b).toVar(), lamp = most.sub(image.r.min(image.g).min(image.b)).smoothstep(1, 2.4);
+    const seen = vec4(image.rgb.add(image.rgb.div(most.max(1)).mul(lamp).mul(live('lamps'))), 1);
+    image = vec4(mix(image.rgb, (bloom(seen as any, 1, 0.68, 0) as any).rgb.div(3), live('bloom').mul(level('bloom'))) as any, 1);
+  }
   image = renderOutput(image);
   if (!off.has('grain')) image = vec4(image.rgb.add((rand(uv().add(uniform(0).onRenderUpdate(({ frameId }: any) => (frameId % 61) / 61)) as any) as any).sub(0.5).mul(live('grain')).mul(luminance(image.rgb).sqrt().mul(0.8).add(0.2))), 1);
   if (!off.has('vignette')) image = vec4(image.rgb.mul(screenUV.sub(0.5).length().smoothstep(0.38, 0.85).mul(live('vignette')).oneMinus()), 1);
