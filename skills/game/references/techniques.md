@@ -42,7 +42,7 @@ They are not quite the twelve below, so here is where each one stands. All of th
 | Emissive bloom | First table |
 | ACES filmic tone mapping | First table, "ACES tone curve" |
 
-Four whole places run with these together: `landscape.md` with `evening.md`, `offroad.md`, `night-street.md` and `dungeon.md`.
+Five whole places run with these together: `landscape.md` with `evening.md`, `offroad.md`, `night-street.md`, `dungeon.md`, and `race.md`, which adds volumetric clouds, light that bounces, a wet road and spray one after the other.
 
 ## How to ask
 

@@ -1,7 +1,9 @@
 // The shape of the land and the line of the road. No imports, so the rules and the bot can ask it in plain Node as well as the view.
 
 /** Metres of road, and half its width. The lake lies at height 0. */
-export const LENGTH = 1600, HALF = 2.6;
+export let LENGTH = 1600, HALF = 2.6;
+/** Another length and width. Call it in a module that main.ts imports before world.ts, which lays its mesh by these numbers. */
+export const lay = (length: number, half: number) => { LENGTH = length; HALF = half; };
 /** For another game on the same land. Set it before anything asks for a height: `bend` in metres to the side, `rise` in metres up, `bank` in metres that lake and mountains
  *  stay further away, `relief` in metres on top of the road, `bare` where no grass grows. templates/offroad/src/track.ts uses all of them. */
 export const ROUTE = { bend: (_s: number) => 0, rise: (_s: number) => 0, bank: (_s: number) => 0, relief: (_s: number, _d: number) => 0, bare: (_s: number, _d: number) => false };
@@ -33,7 +35,7 @@ export function inland(x: number, z: number): number {
   const s = -z;
   const east = roadX(s) - 6.5 - ROUTE.bank(s) - 21 * bell(s, HUT.s + 3, 17) - 9 * (1 + noise(s / 70, 3)) * ease(100, 190, s) - x;
   const west = x + 430 + 150 * noise(s / 330, 9) - 90 * bell(s, 900, 260);
-  return -least(least(east, west, 40), least(s + 150, 1780 - s, 60), 90);
+  return -least(least(east, west, 40), least(s + 150, LENGTH + 180 - s, 60), 90);
 }
 
 /** Ridges: noise folded at zero, and each finer layer only where the coarser one is high, so valleys stay calm. */

@@ -114,9 +114,9 @@ function lines(from: number, to: number, near: number, grow: number, most: numbe
   for (const [end, sign] of [[to, 1], [from, -1]]) for (let v = 0; v * sign < end * sign;) out.push(v += sign * Math.min(most, near + Math.max(0, Math.abs(v) - (sign > 0 ? calm : 0)) * grow));
   return out.sort((a, b) => a - b);
 }
-const ROWS = lines(-700, 3300, 4, 0.02, 16, LENGTH + 150), COLS = lines(-2300, 1900, 0.65, 0.034, 14);
+const ROWS = lines(-700, LENGTH + 1700, 4, 0.02, 16, LENGTH + 150), COLS = lines(-2300, 1900, 0.65, 0.034, 14);
 /** Square map of the land for the shaders: metres per side, and its corner. */
-const MAP = { cells: 512, size: 4000, x: -2100, z: 600 };
+const MAP = { cells: 512, size: LENGTH + 2400, x: -2100, z: 600 };
 
 /** Call what it returns with the metres travelled and the clock of the game. The rest is for a game that paints on this ground. */
 export function buildWorld(scene: THREE.Scene, sunDirection: THREE.Vector3) {
@@ -186,7 +186,7 @@ export function buildWorld(scene: THREE.Scene, sunDirection: THREE.Vector3) {
   terrain.receiveShadow = true; // it throws none: the map of shadows does that for the whole land at once
   scene.add(terrain);
 
-  forest(scene, trees);
+  const woods = forest(scene, trees);
   hut(scene, at);
   stones(scene, at);
   const meadow = grass(scene);
@@ -198,7 +198,7 @@ export function buildWorld(scene: THREE.Scene, sunDirection: THREE.Vector3) {
     if (step) follow(step(seconds));
     else if (!last.equals(sunDirection)) cast(last.copy(sunDirection));
     meadow.follow(s); trees.follow(s);
-  }, { terrain, water, at, pebbles, meadow: meadow.meshes });
+  }, { terrain, water, at, pebbles, meadow: meadow.meshes, woods, map: maps[0], tile, sunlit: (p: any) => sunlit(p, field(p)) });
 }
 
 /** How high the shade reaches above every place, found in one walk away from the sun: the ridge seen so far sinks with the angle of the sun.
@@ -266,10 +266,10 @@ const LEVELS = { near: 55, mid: 240 };
 
 function plant(): Trees {
   const random = makeRng(11), all: Tree[] = [];
-  for (let i = 0; i < 90000; i++) {
-    const s = -300 + random() * 2700, d = (random() < 0.5 ? -1 : 1) * random() ** 1.5 * 1300, x = roadX(s) + d, z = -s;
+  for (let i = 0; i < (100 * (LENGTH + 1100)) / 3; i++) {
+    const s = -300 + random() * (LENGTH + 1100), d = (random() < 0.5 ? -1 : 1) * random() ** 1.5 * 1300, x = roadX(s) + d, z = -s;
     const shore = inland(x, z);
-    if (shore < 5 || shore > 900 || Math.abs(d) < 7.5 || Math.hypot(s - HUT.s, d - HUT.d) < 9 || (d < 0 && d > -45 && s < 160)) continue;
+    if (shore < 5 || shore > 900 || Math.abs(d) < HALF + 4.9 || Math.hypot(s - HUT.s, d - HUT.d) < 9 || (d < 0 && d > -45 && s < 160)) continue;
     // Close to the road, clearings let the view through.
     const crowd = noise(x / 60, z / 60) + 0.5 * noise(x / 19, z / 19) + smoothstep(shore, 15, 90) * 0.55 - 0.12;
     if (crowd < random() * 0.4) continue;
@@ -337,7 +337,7 @@ function thin(material: THREE.MeshSSSNodeMaterial, paint: any, much: number): vo
   material.thicknessPowerNode = float(3) as any; material.thicknessScaleNode = float(1) as any; material.thicknessAttenuationNode = float(much) as any;
 }
 
-function forest(scene: THREE.Scene, trees: Trees): void {
+function forest(scene: THREE.Scene, trees: Trees): THREE.Object3D[] {
   const branch = drawBranch(), near = treeShape(30, 7, 0.34, 5), mid = treeShape(17, 5, 0.42, 6);
   // The flat picture for far away is painted with the same branches, so both have one outline.
   const pen = canvas(256, 512), scale = 500 / TREE;
@@ -353,6 +353,7 @@ function forest(scene: THREE.Scene, trees: Trees): void {
 
   const closeUp = cutOff(new THREE.MeshSSSNodeMaterial({ side: THREE.DoubleSide, roughness: 0.85 }), cards, tint(attribute('tint', 'float')), out.smoothstep(0.1, 2.2).mul(0.75).add(0.35));
   closeUp.normalNode = normalViewGeometry; // turned with the tree, but not turned over on the back of a card, or half of the needles go black
+  closeUp.positionNode = still(positionLocal); // follow() gives a tree another place in the list, and three.js takes the matrix that stood there for its past
   closeUp.receivedShadowNode = Fn(([shadow]: any) => shadow.mul(0.75).add(0.25)) as any; // needles let some sun past
   const sets = ([[near.g, LEVELS.near, 160], [mid.g, LEVELS.mid, 2600]] as const).map(([g, reach, most]) => {
     const mesh = new THREE.InstancedMesh(g, closeUp, most), tints = new THREE.InstancedBufferAttribute(new Float32Array(most), 1);
@@ -392,6 +393,7 @@ function forest(scene: THREE.Scene, trees: Trees): void {
     }
     sets.forEach((set, k) => { set.mesh.count = counts[k]; set.mesh.instanceMatrix.needsUpdate = set.tints.needsUpdate = true; });
   };
+  return [...sets.map((set) => set.mesh), wall];
 }
 
 /** Tufts of grass and flowers in a ring of chunks: the one that falls behind is filled again in front. */
@@ -592,7 +594,7 @@ function lake(scene: THREE.Scene, sun: any, sunDirection: THREE.Vector3, at: any
   const round = back.dot(to).max(0).pow(900), glint = (road ? mix(round, road, live('dim', 0)) : round).mul(60).mul(sunlit(p, field(p)));
   material.colorNode = mix(deep, seen, share.div(thick)).add(live('glint', color(0xffb070)).mul(glint)) as any;
   material.opacityNode = thick;
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(700, 2300, 1, 1).rotateX(-Math.PI / 2).translate(-300, 0, -900), material);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(700, LENGTH + 700, 1, 1).rotateX(-Math.PI / 2).translate(-300, 0, -LENGTH / 2 - 100), material);
   scene.add(water);
   return water;
 }
