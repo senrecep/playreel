@@ -6,8 +6,9 @@ import { TUNING as T } from './tuning.ts';
 export const STEP = 1 / 60;
 export const CAR = { long: 4.7, wide: 1.98, wheelbase: 2.75, radius: 0.34 };
 
-/** Device-neutral input for one step. Keyboard, touch and bots all fill the same object. `go` from -1, brake, to 1, gas. */
-export interface Input { x: number; go: number; start: boolean }
+/** Device-neutral input for one step. Keyboard, touch and bots all fill the same object. `go` from -1, brake, to 1, gas.
+ *  `x` from -1 to 1: keys and thumbs, which can only say left, right or nothing. `wheel` says that it comes from a driver or a real wheel, who mean every fraction of it. */
+export interface Input { x: number; go: number; start: boolean; wheel?: boolean }
 
 export interface Car {
   x: number; z: number;
@@ -20,6 +21,8 @@ export interface Car {
   s: number; d: number;
   /** Radians the wheels have rolled, how hard the tyres slide, 0 to 1, and how deep the car sits in the air of another. */
   roll: number; slide: number; draft: number;
+  /** Seconds in which the engine gives nothing, after a hard hit. */
+  dead: number;
   /** Seconds at the finish, 0 before it. */
   done: number;
   skill: number; side: number;
@@ -45,6 +48,18 @@ export type GameEvent = (typeof EVENTS)[number];
 
 const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
 
+/** How far to turn the wheel, -1 to 1, to come to `want` metres right of the middle a little way ahead. */
+function aimAt(car: Car, ahead: number, want: number): number {
+  const [x, z] = spot(car.s + ahead, want), off = Math.atan2(x - car.x, -(z - car.z)) - car.turn, aim = Math.atan2(Math.sin(off), Math.cos(off));
+  return (aim * 2 * car.u * car.u) / (ahead * (T.grip + T.wings * car.u * car.u) * T.bite) - car.spin * 0.1 + (car.u < 8 ? aim * 2 : 0);
+}
+/** A key is all or nothing, and at 200 km/h that throws the car into the rail. So the wheel follows most of the bend by itself, and a key says how far to leave that line.
+ *  Gas and brake take only the grip that steering leaves over. The driver still picks the line, the moment to pull out and the point to brake. */
+export function hands(car: Car, { x, go }: Input): { x: number; go: number } {
+  const turn = clamp(aimAt(car, 6 + car.u * 0.42, clamp(car.d, 1.3 - WIDE, WIDE - 1.3)) * T.help + x * T.key, -T.most, T.most), left = Math.sqrt(1 - Math.min(1, Math.abs(turn) * T.bite) ** 2);
+  return { x: turn, go: go * Math.min(1, 0.15 + (left * (T.grip + T.wings * car.u * car.u)) / (go > 0 ? Math.min(T.pull, T.power / Math.max(1, car.u)) : T.brake)) };
+}
+
 /** What a driver with this much nerve does: looks ahead, picks a side of the road, and brakes for the bend. Rivals use it, and so do the film mode and the bot. */
 export function drive(car: Car, cars: Car[], skill: number): { x: number; go: number } {
   const ahead = 6 + car.u * 0.42;
@@ -58,14 +73,12 @@ export function drive(car: Car, cars: Car[], skill: number): { x: number; go: nu
     break;
   }
   want = clamp(want, -WIDE + 1.1, WIDE - 1.1);
-  const [x, z] = spot(car.s + ahead, want);
-  const off = Math.atan2(x - car.x, -(z - car.z)) - car.turn, aim = Math.atan2(Math.sin(off), Math.cos(off));
   let fast = 99;
   for (let far = 0; far < 130; far += 6) {
     const bend = Math.abs(bendAt(car.s + far)) + 1e-5, hold = (T.grip * skill) / Math.max(1e-5, bend - T.wings * skill), v2 = bend * 1 > T.wings * skill ? hold : 1e4;
     fast = Math.min(fast, Math.sqrt(v2 + 2 * T.brake * 0.9 * skill * Math.max(0, far - 3)));
   }
-  return { x: clamp((aim * 2 * car.u * car.u) / (ahead * (T.grip + T.wings * car.u * car.u) * T.bite) - car.spin * 0.1 + (car.u < 8 ? aim * 2 : 0), -0.9, 0.9), go: clamp((fast - car.u) * 0.6, -1, 1) };
+  return { x: clamp(aimAt(car, ahead, want), -0.9, 0.9), go: clamp((fast - car.u) * 0.6, -1, 1) };
 }
 
 export class Sim {
@@ -86,7 +99,7 @@ export class Sim {
     const cars = Array.from({ length: count }, (_, i): Car => {
       // Two by two, and the player at the back.
       const row = i ? i - 1 : count - 1, s = START - 4 - row * 7, d = row % 2 ? 2.1 : -2.1, [x, z] = spot(s, d);
-      return { x, z, turn: heading(s), u: 0, w: 0, spin: 0, steer: 0, go: 0, s, d, roll: this.random() * 6, slide: 0, draft: 0, done: 0, skill: i ? T.skillLow + (T.skillHigh - T.skillLow) * order[i - 1] : 0.9, side: this.random() * 2 - 1 };
+      return { x, z, turn: heading(s), u: 0, w: 0, spin: 0, steer: 0, go: 0, s, d, roll: this.random() * 6, slide: 0, draft: 0, dead: 0, done: 0, skill: i ? T.skillLow + (T.skillHigh - T.skillLow) * order[i - 1] : 0.9, side: this.random() * 2 - 1 };
     });
     this.state = { phase: 'ready', time: 0, lamps: 0, cars, place: count, score: 0, race: 0, hit: -9 };
   }
@@ -107,7 +120,9 @@ export class Sim {
     const player = s.cars[0];
     for (const car of s.cars) {
       const mine = car === player && s.phase === 'playing';
-      let { x, go } = mine ? input : drive(car, s.cars, car.skill);
+      // A rival who is far ahead of you takes it easier, so the race stays within sight.
+      let { x, go } = mine ? input : drive(car, s.cars, car.skill * (1 - T.ease * clamp((car.s - player.s - 40) / 120, 0, 1)));
+      if (mine && !input.wheel) ({ x, go } = hands(car, input));
       if (car.done) go = car.s > FINISH + 60 ? -1 : 0; // everybody rolls out behind the finish
       if (s.lamps >= 0) go = 0;
       this.move(car, x, go, s.cars);
@@ -133,6 +148,8 @@ export class Sim {
       if (o !== car && gap > -1 && gap < T.draftLong && beside < 2.2) car.draft = Math.max(car.draft, (1 - Math.max(0, gap) / T.draftLong) * (1 - beside / 2.2) * Math.min(1, o.u / 25));
     }
     const firm = Math.abs(car.d) < WIDE + 0.4 ? 1 : T.gravel, grip = (T.grip + T.wings * car.u * car.u) * firm;
+    car.dead = Math.max(0, car.dead - STEP);
+    if (car.dead && go > 0) go = 0;
     car.go = go;
     // Full lock asks for a little more than the tyres can give at this speed, or a key that is held down would only slide.
     const lock = Math.min(T.steer, Math.atan((T.bite * grip * CAR.wheelbase) / Math.max(1, car.u * car.u)));
@@ -165,7 +182,8 @@ export class Sim {
       const out = Math.sign(car.d), along = heading(car.s), hit = Math.max(0, out * (car.u * Math.sin(car.turn - along) + car.w));
       [car.x, car.z] = spot(car.s, out * room); car.d = out * room;
       car.turn += (along - out * 0.03 - car.turn) * 0.35; car.w = -out * Math.min(2.5, hit * 0.4); car.spin = 0;
-      car.u *= 1 - Math.min(0.7, 0.012 + hit * T.rail);
+      car.u *= 1 - Math.min(0.9, 0.012 + hit * T.rail);
+      if (hit > 2.5) car.dead = T.dead;
       if (car === this.state.cars[0] && hit > 1.2) this.tell('rail');
     }
   }
@@ -214,7 +232,7 @@ export class Sim {
     s.cars.forEach((car, i) => {
       car.s = +at + field[i % 6]; car.d = i ? [-1.6, 1.7, -1.9, 1.4, 0.4][(i - 1) % 5] : 0.7;
       [car.x, car.z] = spot(car.s, car.d);
-      car.turn = heading(car.s); car.u = 30; car.w = car.spin = car.steer = 0; car.done = 0;
+      car.turn = heading(car.s); car.u = 30; car.w = car.spin = car.steer = car.dead = 0; car.done = 0;
     });
     s.place = 1 + s.cars.filter((c) => c.s > s.cars[0].s).length; s.score = s.cars.length - s.place;
   }
