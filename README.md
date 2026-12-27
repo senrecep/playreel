@@ -12,6 +12,7 @@ An agent made this ride in a browser from the cinematic template. It uses no dow
 ![One courtyard twice, flat and finished, and twelve pairs that show what each technique adds](docs/techniques.jpg)
 
 "Make it realistic" tells Claude little, so it adds [twelve techniques by name](skills/game/references/techniques.md), one at a time from the same camera.
+[A wet street at night](skills/game/references/night-street.md) with puddles, lit signs and rooms behind the windows starts from one copy command.
 
 ## Install
 

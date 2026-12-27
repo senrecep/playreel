@@ -98,6 +98,7 @@ For a game through the eyes of the player read `references/first-person.md`. It 
 | It should look like a photograph, or a 3D game needs a frame budget. What a view costs: `scripts/measure.mjs` | `references/photoreal.md` |
 | "Make it realistic", or it looks like plastic: techniques by name, from normal mapping and ambient occlusion to screen space reflection, motion blur and volumetric fog, with code, cost and usual failure | `references/techniques.md` |
 | Mountains, forest, meadow, a lake: ten techniques by name, and a place that runs | `references/landscape.md` |
+| A city, a night, wet ground, many lamps, rooms behind windows, water on the lens: a street in the rain that runs | `references/night-street.md` |
 | Rain (`templates/parts/rain.ts`), snow, fog, night, another hour of the day | `references/weather.md` |
 | Hands and a gun in view, aiming, a shooting range | `references/first-person.md` |
 | Enemies that see and shoot, weapon numbers | `references/enemies.md` |

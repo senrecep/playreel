@@ -8,7 +8,7 @@ const { clamp, lerp, smoothstep } = THREE.MathUtils;
 /** Noise that repeats after `n` cells, from -1 to 1. */
 function lattice(seed: number) {
   const random = makeRng(seed), table = Float32Array.from({ length: 4096 }, () => random() * 2 - 1);
-  const at = (i: number, j: number, n: number) => table[((((i % n) + n) % n) * 131 + (((j % n) + n) % n) * 57 + n * 17) & 4095];
+  const at = (i: number, j: number, n: number) => table[((i % n) * 131 + (j % n) * 57 + n * 17) & 4095]; // u and v are never negative here
   return (u: number, v: number, n: number) => {
     const x = u * n, y = v * n, i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, p = a * a * (3 - 2 * a), q = b * b * (3 - 2 * b);
     return lerp(lerp(at(i, j, n), at(i + 1, j, n), p), lerp(at(i, j + 1, n), at(i + 1, j + 1, n), p), q);
@@ -33,8 +33,11 @@ function ready<T extends THREE.Texture>(t: T, repeat = true): T {
   return t;
 }
 
+/** Painted once, however many ask for it. */
+const once = <T>(make: () => T): (() => T) => { let made: T | undefined; return () => (made ??= make()); };
+
 /** Fine noise with its slope, and in A large soft patches. */
-export const noiseTile = () => tileOf(256, 2.2, (u, v) => [0.5 + fbm(u, v, 8, 5) * 0.75, 0.5 + fbm(u + 0.37, v + 0.11, 4, 3) * 0.85]);
+export const noiseTile = once(() => tileOf(256, 2.2, (u, v) => [0.5 + fbm(u, v, 8, 5) * 0.75, 0.5 + fbm(u + 0.37, v + 0.11, 4, 3) * 0.85]));
 
 /** 8 by 24 bricks, 1.8 m wide and high. A: the shade of each brick, and 0 in the mortar. */
 export function brickTile(): THREE.DataTexture {
@@ -55,7 +58,9 @@ export function asphaltTile(): THREE.DataTexture {
     const i = Math.floor(u * n), j = Math.floor(v * n);
     let best = 0, shade = 0;
     for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) {
-      const [x, y, r, tone] = list[((j + b + n) % n) * n + ((i + a + n) % n)], far = Math.hypot(u * n - i - a - x, v * n - j - b - y) / (r * 0.8), h = Math.sqrt(Math.max(0, 1 - far * far)) * (0.5 + 0.5 * tone);
+      const [x, y, r, tone] = list[((j + b + n) % n) * n + ((i + a + n) % n)], dx = u * n - i - a - x, dy = v * n - j - b - y, far = (dx * dx + dy * dy) / (r * r * 0.64);
+      if (far >= 1) continue;
+      const h = Math.sqrt(1 - far) * (0.5 + 0.5 * tone);
       if (h > best) { best = h; shade = tone; }
     }
     const crack = (1 - smoothstep(Math.abs(fbm(u, v, 3, 5)), 0, 0.012)) * smoothstep(soft(u, v, 5), 0.1, 0.4);
@@ -64,7 +69,7 @@ export function asphaltTile(): THREE.DataTexture {
 }
 
 /** Painted metal after many winters. R: height, A: 0 paint, 0.5 bare metal in a scratch, 1 rust. */
-export function metalTile(): THREE.DataTexture {
+export const metalTile = once((): THREE.DataTexture => {
   const N = 512, pen = canvas(N, N), random = makeRng(12);
   pen.fillStyle = '#000'; pen.fillRect(0, 0, N, N); pen.lineCap = 'round';
   for (let i = 0; i < 230; i++) {
@@ -77,7 +82,7 @@ export function metalTile(): THREE.DataTexture {
     const scratch = drawn[(Math.floor(v * N) * N + Math.floor(u * N)) * 4] / 255, patch = fbm(u, v, 7, 6) + 0.45 * fbm(u, v, 34, 3), rust = smoothstep(patch, 0.27, 0.36), blister = rust * (0.5 + fbm(u, v, 50, 3));
     return [clamp(0.45 - scratch * 0.2 + blister * 0.16 + fbm(u, v, 9, 2) * 0.05, 0, 1), Math.max(rust * (0.8 + 0.2 * soft(u, v, 60)), scratch * 0.5)];
   });
-}
+});
 
 function canvas(width: number, height: number): CanvasRenderingContext2D {
   return Object.assign(document.createElement('canvas'), { width, height }).getContext('2d', { willReadFrequently: true })!;
