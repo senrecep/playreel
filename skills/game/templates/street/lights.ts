@@ -2,7 +2,7 @@
 // the two nearest street lamps and the six nearest shops. Which ones that are follows from its place along the road, so a longer street costs nothing more.
 import * as THREE from 'three/webgpu';
 import {
-  cameraPosition, cameraProjectionMatrix, cameraViewMatrix, float, Fn, If, int, interleavedGradientNoise, ivec2, Loop, mix, output, perspectiveDepthToViewZ, positionView, positionWorld,
+  bool, Break, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, float, Fn, If, int, interleavedGradientNoise, ivec2, Loop, mix, output, perspectiveDepthToViewZ, positionView, positionWorld,
   projectionDepth, cameraNear, cameraFar, frameId, screenCoordinate, screenUV, select, texture, textureLoad, uniform, vec2, vec3, vec4,
 } from 'three/tsl';
 import { LOOK, off } from './look.ts';
@@ -54,15 +54,24 @@ const pastHero = (from: any, way: any, far: any) => balls.reduce((left, b) => {
 const contact = (depth: any, way: any, reach: any) => Fn(() => {
   // One pixel of road covers more depth the further away it is: 3 cm at 10 m, a metre at 50. Without that slack the whole road in the distance goes dark.
   const slack = positionView.z.mul(positionView.z).mul(0.0005).add(0.012).toVar();
-  const STEPS = 14, lit = float(1).toVar(), shift = interleavedGradientNoise(screenCoordinate.add(float(frameId.mod(8)).mul(5.588)) as any);
+  const STEPS = 14, lit = float(1).toVar(), shift = interleavedGradientNoise(screenCoordinate.add(float(frameId.mod(8)).mul(5.588)) as any).toVar();
+  // On the screen the walk is a straight line, so both ends are enough and each step only goes on from there.
+  const line = way.mul(reach).toVar(), here = cameraProjectionMatrix.mul(vec4(positionView, 1)).toVar(), there = cameraProjectionMatrix.mul(vec4(line, 0)).toVar();
   Loop(STEPS, ({ i }: any) => {
-    const p = positionView.add(way.mul(reach.mul(float(i).add(shift).add(0.3).div(STEPS)))).toVar(), clip = cameraProjectionMatrix.mul(vec4(p, 1)).toVar();
+    const part = float(i).add(shift).add(0.3).div(STEPS).toVar(), z_ = positionView.z.add(line.z.mul(part)), clip = here.add(there.mul(part)).toVar();
     const at = clip.xy.div(clip.w).mul(vec2(0.5, -0.5)).add(0.5), z = perspectiveDepthToViewZ(projectionDepth(depth.sample(at).r, cameraNear, cameraFar), cameraNear, cameraFar);
-    const behind = z.sub(p.z); // metres that the line runs behind the surface seen there
-    If(behind.greaterThan(slack).and(behind.lessThan(0.3)), () => { lit.assign(lit.min(float(i).div(STEPS).smoothstep(0.55, 1))); }); // what stands further off throws less, so the shadow has no cut end
+    const behind = z.sub(z_); // metres that the line runs behind the surface seen there
+    If(behind.greaterThan(slack).and(behind.lessThan(0.3)), () => { lit.assign(lit.min(float(i).div(STEPS).smoothstep(0.55, 1))); Break(); }); // what stands further off throws less, so the shadow has no cut end
   });
   return lit;
 })();
+
+/** False where the first pass has already seen something in front of this pixel. Walls are drawn in no order, and what nobody will see needs no light and no fog. */
+export const seen = (builder: any): any => {
+  const depth = builder.context.depthBefore?.();
+  if (!depth) return bool(true);
+  return perspectiveDepthToViewZ(projectionDepth(depth.sample(screenUV).r, cameraNear, cameraFar), cameraNear, cameraFar).lessThan(positionView.z.add(positionView.z.mul(positionView.z).mul(0.002).add(0.1)));
+};
 
 export class StreetLight extends THREE.Light {}
 class StreetLightNode extends THREE.AnalyticLightNode<StreetLight> {
@@ -73,12 +82,13 @@ class StreetLightNode extends THREE.AnalyticLightNode<StreetLight> {
     reflectedLight.directDiffuse.toStack(); reflectedLight.directSpecular.toStack();
     Fn(() => {
       const p = positionWorld.toVar(), s = p.z.negate().toVar();
+      If(seen(builder), () => {
       const shine = (way: any, colour: any) => builder.lightsNode.setupDirectLight(builder, this, { lightDirection: cameraViewMatrix.transformDirection(way), lightColor: colour });
       const past = (way: any, far: any) => (isHero || off.has('shadow') ? float(1) : pastHero(p, way, far));
       Loop(2, ({ i }: any) => {
         const k = int(s.div(LAMP).sub(0.5).floor()).add(int(i)).add(2).toVar(), to = lampAt(k, 0).xyz.sub(p).toVar(), far = to.length().toVar(), way = to.div(far).toVar();
         const cone = way.y.smoothstep(0.12, 0.7), bright = lampAt(k, 1).rgb.mul(fade(far, LAMP_REACH, 0.4)).mul(cone).mul(live('lamps')).mul(past(way, far)).toVar();
-        if (depthBefore) bright.mulAssign(contact(depthBefore(), cameraViewMatrix.transformDirection(way), far.mul(0.5).min(1.2)));
+        if (depthBefore) If(positionView.z.greaterThan(-24).and(bright.r.greaterThan(0.03)), () => { bright.mulAssign(contact(depthBefore(), cameraViewMatrix.transformDirection(way), far.mul(0.5).min(1.2))); }); // further away the slack below is larger than any post
         shine(way, bright);
       });
       Loop(6, ({ i }: any) => {
@@ -94,6 +104,7 @@ class StreetLightNode extends THREE.AnalyticLightNode<StreetLight> {
         const to = beam.sub(p).toVar(), far = to.length().toVar(), way = to.div(far).toVar(), in_ = way.negate().dot(beamTo);
         shine(way, beamColor.mul(fade(far, 40, 1)).mul(in_.smoothstep(0.88, 0.985)));
       }
+      });
     }, 'void')();
     return undefined;
   }
@@ -112,12 +123,14 @@ export function wetAir(noise: THREE.Texture): any {
     const left = end.sub(start).mul(thick).negate().exp(), up = way.y.abs().toVar();
     const sky = mix(vec3(0.056, 0.058, 0.07), vec3(0.01, 0.017, 0.034), up.pow(0.55)).mul(live('sky'));
     const sum = sky.mul(left.oneMinus()).toVar();
-    if (!off.has('cones')) {
+    if (!off.has('cones')) If(seen(builder), () => {
       const shift = interleavedGradientNoise(screenCoordinate.add(float(frameId.mod(16)).mul(5.588)) as any).toVar(), first = int(from.z.negate().div(LAMP).sub(0.5).floor()).add(1).toVar();
       Loop(7, ({ i }: any) => {
         const lamp = lampAt(first.add(int(i)), 0).xyz.sub(from).toVar(), mid = lamp.dot(way).toVar(), off_ = lamp.sub(way.mul(mid)).length().max(0.12).toVar();
         const a = start.sub(mid).div(off_).atan().toVar(), b = end.sub(mid).div(off_).atan().toVar(), part = float(0).toVar();
-        If(b.greaterThan(a), () => {
+        // A cone is at most 10.7 m wide on the ground. A line of sight that stays outside it needs no looks.
+        const flat = way.xz, close = lamp.xz.dot(flat).div(flat.dot(flat).max(1e-4)).clamp(start, end), aside = lamp.xz.sub(flat.mul(close)).length();
+        If(b.greaterThan(a).and(aside.lessThan(9.5)), () => {
           Loop(4, ({ i: j }: any) => {
             const t = mix(a, b, float(j).add(shift).div(4)).tan().mul(off_).add(mid).toVar(), q = way.mul(t).toVar(), to = lamp.sub(q).toVar(), r = to.length().toVar();
             const spot = q.add(from), wisps = (texture(noise, spot.xz.add(vec2(spot.y.mul(0.7), spot.y.mul(-0.4))).div(13).add(clock.mul(vec2(0.012, 0.02)))) as any).level(0).a;
@@ -143,7 +156,7 @@ export function wetAir(noise: THREE.Texture): any {
         part.addAssign(away.normalize().dot(beamTo).smoothstep(0.93, 0.995));
       });
       sum.addAssign(beamColor.mul(part.mul(b.sub(a).max(0)).div(gap).div(5)).mul(live('cones')).mul(0.006));
-    }
+    });
     return vec4(output.rgb.mul(left).add(sum), output.a);
   })();
 }
