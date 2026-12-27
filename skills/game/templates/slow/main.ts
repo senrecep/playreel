@@ -160,9 +160,13 @@ await progress(0.9);
 // Compile before play: every shader is made here, behind the loading screen, and not in the first curve. ?cold leaves it out.
 if (!flag('cold')) for (const s of [40, 300, 600]) {
   camera.position.set(roadX(s), eye, -s); camera.lookAt(roadX(s + 20), 1, -s - 20); camera.updateMatrixWorld();
+  // What is not there yet needs its shader too. With a count of 0 nothing would be compiled.
+  sparks(true, roadX(s), -s, RUN, 0.1); for (const mesh of [...traffic, coins]) mesh.count = 1;
   look.follow(roadX(s), -s); world.update(camera.position, 1, inTunnel(s)); look.render();
   await progress(0.9 + s / 6000);
 }
+// The card still works on what the start gave it. Without this line the first seconds of play had a pause of half a second or more. WebGL has no such call.
+await (renderer.backend as any).device?.queue.onSubmittedWorkDone();
 look.renderer.setAnimationLoop(frame);
 harness.ready({ Look: LOOK });
 Object.assign(window, testMode ? { __SLOW__: { renderer, scene, seen: world.seen, go: (s: number) => { start = s; }, openMs: performance.now() - opened, write: async () => (await import('./files.ts')).write() } } : {});

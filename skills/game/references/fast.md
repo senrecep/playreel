@@ -35,7 +35,7 @@ Each row has all the words above it. Street first, tunnel second. **%** is the s
 | 1 **Frustum culling**, what is behind you. three does it by itself: here a line `frustumCulled = false` had switched it off | One mesh for the whole town, never outside the view | Turning round changes `draws` | 7.6 / 5.0 | 70 / 59 | 5,673 / 3,206 | 10.2 M | 0 / 0 |
 | 2 **Occlusion culling**, what is behind walls. `parts/occlusion.ts` | A wall with a gate taken for closed: the town behind it is gone (`?fail=wall`) | 0 % changed, from many places | 6.4 / 4.1 | 29 / 36 | 1,635 / 974 | 2.8 M | 0 / 0 |
 | 3 **Draw call batching**. `parts/levels.ts` with one level | Equal things not one after the other: each stays a draw | `draws` falls, triangles do not | 7.6 / 4.3 | 9 / 8 | 798 / 516 | 2.8 M | 0.2 / 0 |
-| 4 **Level of detail**. `parts/levels.ts` | A pop when a level changes (`?fail=pop`). The fade draws both for a moment | The far ones differ only at their edges | 8.1 / 4.3 | 12 / 10 | 930 / 518 | 0.8 M | 0.4 / 0 |
+| 4 **Level of detail**. `parts/levels.ts` | A pop when a level changes (`?fail=pop`). The fade draws both for a moment, and close by its dots can be seen | The far ones differ only at their edges | 8.1 / 4.3 | 12 / 10 | 930 / 518 | 0.8 M | 0.4 / 0 |
 | 5 **Billboard impostors**, the skyline as cards. `parts/impostor.ts` | One picture for all sides (`?fail=card`), or light from the wrong side | You drive past and it turns | 7.8 / 4.1 | 11 / 11 | 918 / 514 | 0.7 M | 0.1 / 0 |
 | 6 **Light baking**, a tunnel with forty lamps. `parts/bake-light.ts` | What moves stays dark in a bright tunnel (`?fail=bake`): give it the nearest lamps by number | The car is lit as it passes each lamp | 2.9 / 1.9 | 7 / 5 | 918 / 514 | 0.7 M | 0 / 14 |
 | 7 **Object pooling**, sparks. `parts/pool.ts` | A thing comes back with something from its last life | No new objects while they fly | 2.9 / 1.9 | 6 / 5 | 918 / 432 | 0.7 M | 0 / 0 |
@@ -84,7 +84,7 @@ The slow town comes as files. Everything that has to load, in MB, and with gzip:
 |---|---|
 | **Fewer pixels**, `setPixelRatio` | 0.7 of each side: card 2.5 → 1.4 ms in the street, 2.0 → 1.3 in the tunnel. The first thing to try when the card is slow. `keepUp()` in `look.ts` does it while you play |
 | **Shadows only when needed**, `shadow.autoUpdate = false` | `?frozen` draws them again every 12 m: 479 → 348 draws, 762,000 → 356,000 triangles, card 0.1 ms less. What moves has then no true shadow |
-| **Compile before play** | The template draws three places behind the loading screen. `?cold` leaves it out. Its worth was not measured |
+| **Compile before play** | The template draws three places behind the loading screen, then waits for the card (`onSubmittedWorkDone`, WebGPU only). In five drives of 600 pictures none took over 50 ms. With `?cold` one took 0.8 s, about 90 pictures after the start |
 | **A cap on pictures** | `?cap=30`. The way to a cool laptop. Heat was not measured |
 | **Loading in steps** | First what the player sees in the first ten seconds, the rest while they play. Not built here |
 
@@ -106,8 +106,10 @@ For your own game copy single files from `templates/parts/`. Each says at the to
 
 ## What went wrong here
 
+- **A pause of half a second or more, shortly after the start,** wherever the car was. It looked like the tunnel's fault. Drawing the places first was not enough: the card still had that work before it when play began. One line that waits for it ended it.
 - **A picture painted on a canvas took 2.7 s to reach the card**, nine of them. As plain numbers in a `DataTexture` it was a fifth of a second.
 - **The occlusion test made more garbage than the sparks**, by small lists in its loop. Plain `for` loops, and it was gone.
+- **The music took 16 s of work in the background,** because all notes went through one minute of sound. Bar by bar it takes 6. In a browser without a window it was 35 and more, and a reload waited for it.
 - **A tunnel needs its own rule.** From inside, one sees nothing over its walls, however low they are on the plan. They count as endless while the eye is under the roof.
 - **Things near the camera must not be hidden**, even behind a wall: their shadow may lie in the picture. `look(..., 14)` keeps 14 m.
 - **Towers as cards were lit from the wrong side** when each stood at its own angle, because the moon is in the picture. They all face one way now.
