@@ -62,8 +62,8 @@ export function createSpray(air: THREE.Scene, sky: ReturnType<typeof createSky>,
   const thin = (from: THREE.InstancedMesh, streak: boolean) => {
     const list = new THREE.InstancedInterleavedBuffer(from.instanceMatrix.array as Float32Array, 16, 1), own_ = Object.assign(new THREE.InstancedBufferGeometry(), { index: quad.index, attributes: { ...quad.attributes }, instanceCount: 0 });
     list.setUsage(THREE.DynamicDrawUsage);
-    ['wide', 'long', 'mid'].forEach((name, i) => own_.setAttribute(name, new THREE.InterleavedBufferAttribute(list, 3, [0, 4, 12][i])));
-    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false, premultipliedAlpha: true, side: THREE.DoubleSide }), wide = (attribute('wide', 'vec3') as any).length(), long = attribute('long', 'vec3') as any, mid = attribute('mid', 'vec3') as any;
+    ['wide', 'along', 'mid'].forEach((name, i) => own_.setAttribute(name, new THREE.InterleavedBufferAttribute(list, 3, [0, 4, 12][i])));
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false, premultipliedAlpha: true, side: THREE.DoubleSide }), wide = (attribute('wide', 'vec3') as any).length(), long = attribute('along', 'vec3') as any, mid = attribute('mid', 'vec3') as any;
     const q = positionGeometry as any, eye_ = (p: any) => cameraViewMatrix.mul(vec4(p, 1)).xyz as any, half = streak ? long.add(pace.mul(1 / 60)).mul(0.5) : vec3(0, long.length().mul(0.7), 0);
     const a = eye_(mid.sub(half)).toVar(), b_ = eye_(mid.add(half)).toVar(), at_ = (mix(a, b_, q.y.add(0.5)) as any).toVar(), far = at_.z.negate().max(0.05), pixel = far.mul(2).div((cameraProjectionMatrix as any).element(1).y).div(screenSize.y);
     const way_ = b_.xy.div(b_.z.negate().max(0.05)).sub(a.xy.div(a.z.negate().max(0.05))), across = vec2(way_.y, way_.x.negate()).div(way_.length().max(1e-5));
