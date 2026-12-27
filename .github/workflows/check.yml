@@ -98,6 +98,8 @@ jobs:
         run: cp -R . ../street && cd ../street && cp ../skills/game/templates/street/*.ts src/ && npm run typecheck
       - if: matrix.view == 'three' # a view of its own: its types, and that a model from a file stands upright in the crowd
         run: cp ../skills/game/templates/dungeon/*.ts src/ && cp ../tests/crowd.ts tests/ && npm run typecheck && node tests/crowd.ts
+      - if: matrix.view == 'three' # the town that is made fast, only its types
+        run: cp ../skills/game/templates/slow/*.ts ../skills/game/templates/parts/{pool,levels,impostor,occlusion,bake-light,engine}.ts src/ && mv src/slow.spec.ts tests/ && npm run typecheck
 
   rules:
     runs-on: ubuntu-latest

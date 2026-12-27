@@ -34,6 +34,8 @@ The page tests ran with Phaser and with the plain 3D view in Chromium on Linux, 
 Four files in `templates/parts/` that work in any three.js game. Copy the one you need into `src/`. The first three were measured with
 three 0.187.0 and Rapier 0.21.0 in Chromium on macOS, the rain in Chromium on Linux. The WebM path of the recorder, Firefox, Safari and phones were not tested.
 
+Six more are for speed and size, `pool`, `levels`, `impostor`, `occlusion`, `bake-light` and `engine`: see `fast.md`.
+
 ## `ragdoll.ts`: a person falls
 
 Use it when the rules have decided that somebody falls and no clip fits the hit. A clip is better when it fits.

@@ -14,6 +14,7 @@ An agent made this ride in a browser from the cinematic template. It uses no dow
 "Make it realistic" tells Claude little, so it adds [twelve techniques by name](skills/game/references/techniques.md), one at a time from the same camera.
 Whole places to start from, all made by code: [a mountain lake](skills/game/references/landscape.md) where [the sun goes down](skills/game/references/evening.md), [an off-road car in the mud](skills/game/references/offroad.md),
 [a wet street at night](skills/game/references/night-street.md), [a dungeon by torchlight](skills/game/references/dungeon.md) with an army of 420, and [a car race](skills/game/references/race.md) that goes from plain boxes to rain, spray and bloom in ten words.
+"Fix the lag" tells it as little: for that there are [twelve words that make a game fast](skills/game/references/fast.md), from frustum culling to a town made from one number.
 
 ## Install
 
