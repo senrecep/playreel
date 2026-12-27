@@ -28,17 +28,17 @@ for (let s = START + 14; s < FINISH + 30; s += 3) {
 /** The pool at this place, or the next one ahead. */
 export const poolNear = (s: number): Pool => POOLS.find((p) => p.s + p.long * 2 > s) ?? POOLS[POOLS.length - 1];
 /** Height of the water, far below where there is none. */
-export const waterAt = (s: number): number => { const p = poolNear(s); return Math.abs(s - p.s) < p.long * 1.8 ? p.level : -1e3; };
+export const waterAt = (s: number): number => { const p = poolNear(s); const far = Math.abs(s - p.s) / p.long; return far < 1.9 ? p.level - 0.3 * ease(1.55, 1.9, far) : -1e3; };
 
 /** Metres on top of the smooth road: ruts, their rims, lumps, bumps and hollows. It ends at the edge of the track. */
 ROUTE.relief = (s, d) => {
   const inside = ease(HALF + 0.75, HALF - 0.2, Math.abs(d));
   if (!inside) return 0;
   const soft = softAt(s), p = poolNear(s), hollow = bell(s - p.s, p.long), bowl = hollow * bell(d - p.side, p.wide);
-  const from = Math.abs(d - 0.35 * noise(s / 11, 50)) - WHEEL, deep = (0.035 + 0.075 * soft) * (0.75 + 0.7 * noise(s / 3.1, d > 0 ? 3 : 8)) + 0.09 * hollow;
-  const ruts = -deep * bell(from, 0.2) + deep * 0.42 * (bell(from - 0.36, 0.15) + bell(from + 0.36, 0.15)) * (1 + 1.1 * noise(s / 0.9, d * 1.3));
+  const from = Math.abs(d - 0.35 * noise(s / 11, 50)) - WHEEL, deep = (0.035 + 0.075 * soft) * (0.75 + 0.7 * noise(s / 3.1, d > 0 ? 3 : 8)) + 0.09 * hollow, dam = bell(Math.abs(s - p.s) / p.long - 1.55, 0.28); // the ruts end before the water does, or it would stop at a straight line
+  const ruts = -(1 - dam) * deep * bell(from, 0.2) + deep * 0.42 * (bell(from - 0.36, 0.15) + bell(from + 0.36, 0.15)) * (1 + 1.1 * noise(s / 0.9, d * 1.3));
   const lumps = (1 - 0.8 * bowl) * (0.085 * noise(s / 1.25, d / 0.9) * (0.4 + soft * 0.6) + 0.1 * noise(s / 5.3, d / 2.6)); // the bottom of a pool is smooth silt
-  return inside * (ruts + lumps - p.deep * bowl + 0.05 * Math.sin(s * 1.9) * ease(0.1, 0.5, noise(s / 60, 12)));
+  return inside * (ruts + lumps - p.deep * bowl + 0.03 * dam + 0.05 * Math.sin(s * 1.9) * ease(0.1, 0.5, noise(s / 60, 12)));
 };
 ROUTE.bare = (s, d) => Math.abs(d) < HALF - 0.1 && (softAt(s) > 0.45 || Math.abs(d) > 0.3 || waterAt(s) > 0);
 

@@ -152,7 +152,8 @@ export class Sim {
         const e = 0.3, n = unit([ground(hub[0] - e, hub[2]) - ground(hub[0] + e, hub[2]), 2 * e, ground(hub[0], hub[2] - e) - ground(hub[0], hub[2] + e)]);
         const fore = unit(add(nose, n, -dot(nose, n))), side = cross(fore, n), foot = add(add(arm, up, -w.long), n, -r), v = add(car.speed, cross(car.spin, foot));
         const along = dot(v, fore), across = dot(v, side), stiff = 9000;
-        const drive = (engine / 4) * r, stop = braking ? T.brake * Math.abs(car.gas) / 4 * r : go === 0 && Math.abs(ahead) < 0.8 ? 1500 : 0;
+        // The engine lets go of a wheel that spins 5 m/s faster than the ground, and of it alone.
+        const drive = (engine / 4) * r * clamp((9 - Math.abs(w.spin * r - along)) / 5, 0, 1), stop = braking ? T.brake * Math.abs(car.gas) / 4 * r : go === 0 && Math.abs(ahead) < 0.8 ? 1500 : 0;
         // The wheel and the ground pull at each other. Solved for the end of the step, or a light wheel would shake.
         const hold = (T.gripFirm + (T.gripMud - T.gripFirm) * w.soft) * (1.08 - 0.2 * wet * w.soft) * load, stiffNow = load ? stiff : 0;
         let spin = (w.spin + (dt / WHEEL_INERTIA) * (drive + stiffNow * r * along)) / (1 + (dt * stiffNow * r * r) / WHEEL_INERTIA);

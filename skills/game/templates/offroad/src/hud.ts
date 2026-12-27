@@ -14,7 +14,7 @@ style.textContent = `
 #score { top: max(20px, env(safe-area-inset-top)); left: max(24px, env(safe-area-inset-left)); }
 #score.short { color: #ffb38a; }
 #speed { bottom: max(20px, env(safe-area-inset-bottom)); right: max(24px, env(safe-area-inset-right)); }
-#hud #banner { inset: 14% 0 auto; margin: auto; width: fit-content; max-width: 90vw; text-align: center; white-space: pre-line; font-size: clamp(18px, 5vmin, 28px); }`;
+#hud #banner { inset: max(76px, 14%) 0 auto; margin: auto; width: fit-content; max-width: 90vw; text-align: center; white-space: pre-line; font-size: clamp(18px, 5vmin, 28px); }`;
 const hud = document.createElement('div');
 hud.id = 'hud';
 const [score, speed, banner] = ['score', 'speed', 'banner'].map((id) => Object.assign(document.createElement('div'), { id }));
@@ -26,7 +26,7 @@ document.body.append(hud);
 /** Writes only what changed, because every write makes the browser lay out the page again. */
 export function showHud(s: State): void {
   const write = (to: HTMLElement, text: string) => { if (to.textContent !== text) to.textContent = text; };
-  write(score, `${s.left.toFixed(1)} s   ${Math.min(s.score, GATES)} / ${GATES}`);
+  write(score, `${s.left.toFixed(1)} s · ${Math.min(s.score, GATES)} / ${GATES}`);
   score.classList.toggle('short', s.phase === 'playing' && s.left < 5);
   write(speed, `${Math.round(Math.hypot(...s.car.speed) * 3.6)} km/h`);
   write(banner, TEXT[s.phase]);

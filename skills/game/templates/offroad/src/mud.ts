@@ -149,15 +149,17 @@ export function createMud(scene: THREE.Scene, world: ReturnType<typeof buildWorl
     const tilt = vec2(fd, fd.mul(here.a).sub(fs)).add(vec2(px, pz).div(e.mul(2)));
 
     const soft = here.g.max(print.g), firm = soft.smoothstep(0.15, 0.5).oneMinus();
-    const damp = on('wet') ? over.smoothstep(-0.13, -0.005).max(soft.mul(0.62).add(wide.a.sub(0.5).mul(0.5))).max(print.g).clamp(0, 1) : float(0);
+    const damp = on('wet') ? over.smoothstep(-0.13, -0.005).max(soft.mul(0.9).add(wide.a.sub(0.5).mul(0.7))).max(print.g).clamp(0, 1) : float(0);
     const clay = mix(color(0x6a5138), color(0x8a7253), fine.r.mul(0.6).add(wide.a.mul(0.4))), stones = mix(color(0x5a5046), color(0xa79a88), pebble.a);
     const dry = mix(clay, stones, firm.mul(0.65).add(0.12).mul(pebble.r.smoothstep(0.1, 0.45))).mul(grit.r.mul(0.35).add(0.75));
-    const tone = dry.mul(mix(vec3(1), vec3(0.34, 0.3, 0.27), damp));
+    const tone = dry.mul(mix(vec3(1), vec3(0.42, 0.34, 0.27), damp));
     // Standing water hides its bed after a few centimetres: it carries clay.
     const deep = over.max(0).mul(-22).exp(), brew = mix((color(0x4a3822) as any).mul(0.55), tone.mul(0.6), deep);
     m.colorNode = mix(m.colorNode as any, mix(tone, brew, pool), mud) as any;
-    const polish = damp.mul(0.52).add(print.b.mul(damp).mul(0.1));
+    // It shines where water runs together: low places and fresh prints. High places have drained and are only dark.
+    const low = tall.add(wide.a.sub(0.5).mul(0.08)).smoothstep(-0.12, 0.015).oneMinus().mul(damp).max(over.smoothstep(-0.05, 0)), polish = low.mul(0.62).add(print.b.mul(damp).mul(0.12));
     m.roughnessNode = mix(m.roughnessNode as any, mix(float(0.93).sub(polish).add(grit.r.sub(0.5).mul(0.22)), float(0.05), pool), mud) as any;
+    if (close) (m as THREE.MeshPhysicalNodeMaterial).specularIntensityNode = mix(float(0.35), float(1), low.max(pool)) as any; // crumbs shade each other
     const crumbs = slope(fine).mul(0.42).add(slope(grit).mul(0.6)).add(slope(pebble).mul(firm.mul(0.45))).mul(print.b.mul(-0.75).add(1)).mul(damp.mul(-0.35).add(1));
     const ripple = slope(at(q.add(time.mul(vec2(0.05, 0.03))), 1.3)).add(slope(at(q.sub(time.mul(vec2(0.04, 0.06))), 0.8))).mul(0.012);
     const flat = normalWorld as any, total = mix(tilt.add(crumbs), ripple, pool), bare = m.normalNode as any;
@@ -177,7 +179,7 @@ export function createMud(scene: THREE.Scene, world: ReturnType<typeof buildWorl
       const mine = pool.mul(p.y.sub(mirrorY).abs().step(0.06));
       mirror.uvNode = mirror.uvNode.add(ripple.mul(vec2(0.9, 1.6)));
       m.emissiveNode = mirror.rgb.min(3).mul(share).mul(mine) as any;
-      (m as THREE.MeshPhysicalNodeMaterial).specularIntensityNode = mine.oneMinus() as any;
+      (m as THREE.MeshPhysicalNodeMaterial).specularIntensityNode = mix(float(0.35), float(1), low.max(pool)).mul(mine.oneMinus()) as any;
     }
     return m;
   };
@@ -216,7 +218,7 @@ export function createMud(scene: THREE.Scene, world: ReturnType<typeof buildWorl
 
   let from = NaN;
   return {
-    clear: marks.clear, patch,
+    clear: marks.clear, materials: [near, earth],
     update(renderer: THREE.WebGPURenderer, { car, time }: State, list: Mark[], body: THREE.Object3D): void {
       const first = Math.round(-car.at[2] / ROW) - BEHIND;
       if (first !== from) {

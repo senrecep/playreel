@@ -429,7 +429,8 @@ function grass(scene: THREE.Scene) {
         const s = (chunk + seeded()) * CHUNK, middle = !k && i % 16 === 0, edge = HALF - 0.1 + 0.5 * noise(s / 1.7, k), x0 = seeded(), far = seeded();
         const d = middle ? (x0 - 0.5) * 0.9 : (x0 < 0.5 ? -1 : 1) * (edge + kind.wide * far ** 2), x = roadX(s) + d, turn = seeded() * 6.28, size = (kind.low + seeded() * kind.more) * (middle ? 0.4 : 1);
         if (inland(x, -s) < 1.6 || ROUTE.bare(s, d) || (k && noise(x / 7, s / 7) + 0.4 * noise(x / 2, s / 2) < 0.02) || Math.hypot(s - HUT.s, d - HUT.d) < 5.6) continue;
-        o.position.set(x, groundY(s, d) - 0.02, -s); o.rotation.y = turn; o.scale.setScalar(size); o.updateMatrix();
+        const here = ROUTE.relief(s, d), sunk = Math.min(0, ROUTE.relief(s, d - 0.3) - here, ROUTE.relief(s, d + 0.3) - here, ROUTE.relief(s, d - 0.6) - here, ROUTE.relief(s, d + 0.6) - here); // at the edge of a track no blade hangs in the air
+        o.position.set(x, groundY(s, d) - 0.02 + sunk, -s); o.rotation.y = turn; o.scale.setScalar(size); o.updateMatrix();
         mesh.setMatrixAt(n, o.matrix); roots.setXYZ(n++, x, o.position.y, -s);
       }
       mesh.count = n; mesh.instanceMatrix.needsUpdate = roots.needsUpdate = true; mesh.computeBoundingSphere();

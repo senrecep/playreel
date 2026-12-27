@@ -1,7 +1,7 @@
 // An off-road car on a muddy mountain track. The rules are in sim.ts, the ground in track.ts, and everything you see is made by code.
 // ?off= takes a technique away, ?cam= looks from another place: side, front, low, wheel, high, far, people.
 import * as THREE from 'three/webgpu';
-import { createAir, AIR } from './air.ts';
+import { AIR, createAir, createSkyline } from './air.ts';
 import { createCar } from './car.ts';
 import { createEffects } from './effects.ts';
 import { createHarness, hidden, testMode } from './harness.ts';
@@ -24,7 +24,7 @@ const harness = createHarness(sim, createInput(), () => {
   return [...auditHud(), ...hidden(((x + 1) / 2) * innerWidth, ((1 - y) / 2) * innerHeight)];
 });
 // After the rain: the sun stands higher than at the lake, and the air is clean.
-Object.assign(LOOK, { sunElevation: 17, sunAzimuth: 222, sunColor: 0xffdcb4, sunIntensity: 8.5, skyBrightness: 0.36, skyLight: 1.5, exposure: 0.5, bloom: 0.06, shadowDistance: 110, blur: 0.5 });
+Object.assign(LOOK, { sunElevation: 19, sunAzimuth: 216, sunColor: 0xffdcb4, sunIntensity: 7.6, skyBrightness: 0.36, skyLight: 1.5, exposure: 0.5, bloom: 0.06, shadowDistance: 110, blur: 0.5 });
 const look = await createLook(scene, camera);
 // WebGL tells the page about a lost graphics card by itself, WebGPU does not. index.html shows the message.
 const lost = look.renderer.onDeviceLost;
@@ -33,6 +33,7 @@ document.querySelector('#game')!.append(look.renderer.domElement);
 
 createAir(scene);
 const world = buildWorld(scene, look.sunDirection), mud = createMud(scene, world, camera), car = createCar(scene, world.at), spray = createSpray(scene, world.at), wave = createPeople(scene, world.at);
+const skyline = createSkyline(look.renderer, scene, [...mud.materials, ...car.materials]);
 if (off.has('shadow')) car.body.traverse((o) => { o.castShadow = false; });
 
 // Gates: two poles with a flag each. The next one is orange, the others are pale.
@@ -108,6 +109,7 @@ look.renderer.setAnimationLoop((now) => {
   car.drive(state, testMode || !running ? 0 : Math.min(STEP, clock % STEP));
   const s = -state.car.at[2];
   world(s);
+  skyline(s);
   follow(dt);
   mud.update(look.renderer, state, sim.marks.splice(0), car.body);
   spray.update(state, clock);
