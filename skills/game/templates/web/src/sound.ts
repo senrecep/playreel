@@ -2,7 +2,7 @@
 import { use } from './settings.ts';
 import type { GameEvent } from './sim.ts';
 
-const context = new AudioContext();
+export const context = new AudioContext();
 const channel = (key: 'volume' | 'effects' | 'music', to: AudioNode): GainNode => {
   const gain = context.createGain();
   gain.connect(to);
@@ -10,7 +10,7 @@ const channel = (key: 'volume' | 'effects' | 'music', to: AudioNode): GainNode =
   return gain;
 };
 const master = channel('volume', context.destination);
-const effects = channel('effects', master), music = channel('music', master);
+export const effects = channel('effects', master), music = channel('music', master);
 // Browsers allow sound only after the first press, and with a finger only when it is lifted.
 for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, () => { void context.resume(); }, true);
 
