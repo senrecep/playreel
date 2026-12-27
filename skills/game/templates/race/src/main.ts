@@ -9,7 +9,7 @@ import { createHarness, hidden, testMode } from './harness.ts';
 import { auditHud, showHud } from './hud.ts';
 import { createInput } from './input.ts';
 import { createBounce, createField } from './light.ts';
-import { createLook, DAY, LOOK, off } from './look.ts';
+import { calm, createLook, DAY, LOOK, off } from './look.ts';
 import { drive, Sim, STEP } from './sim.ts';
 import { createSky, SKY } from './sky.ts';
 import { playCars, playEvent } from './sound.ts';
@@ -56,7 +56,11 @@ scene.fogNode = fogOf(mix((sky.air as any)(past).mul(0.7) as any, sky.seen(past,
 const earth = world.terrain.material as any, plain = vec3(0.12, 0.17, 0.05) as any;
 earth.colorNode = mix(plain, earth.colorNode, level('pbr')).mul(mix(float(1), float(0.62), sky.rain)); earth.roughnessNode = mix(earth.roughnessNode, float(0.62), sky.rain); earth.normalNode = mix(normalView, earth.normalNode, level('normal')).normalize();
 // The needles of an evening are too yellow for noon, and in the rain they are dark.
-for (const m of new Set(world.woods.map((o: any) => o.material))) m.colorNode = m.colorNode.mul(vec4(mix(vec3(0.5, 0.63, 0.72), vec3(0.34, 0.44, 0.5), sky.rain), 1));
+for (const m of new Set(world.woods.map((o: any) => o.material))) {
+  const noon = mix(vec3(0.44, 0.44, 0.62), vec3(0.34, 0.42, 0.5), sky.rain);
+  m.colorNode = m.colorNode.mul(vec4(noon, 1));
+  if (m.thicknessColorNode) m.thicknessColorNode = m.thicknessColorNode.mul(noon).mul(0.7); // light through a needle too, or it glows like a lime
+}
 const lake = world.water.material as THREE.MeshBasicNodeMaterial, own = lake.colorNode as any;
 lake.lights = false;
 lake.colorNode = Fn(() => { const wave = world.at(positionWorld.xz, 37).gb.sub(0.5).mul(0.06) as any, e = eye.normalize(); return vec4(mix(own.rgb as any, sky.seen(vec3(e.x.add(wave.x), e.y.abs().add(wave.y.abs()), e.z).normalize(), 2).rgb.mul(0.75) as any, 0.8) as any, 1); })() as any;
@@ -106,11 +110,11 @@ function follow(dt: number, lag: number, clock: number): void {
     return;
   }
   // It follows the road more than the nose, and arrives late. In test mode it is always there, so pictures repeat.
-  const want = h + (car.turn - h) * 0.35;
+  const want = h + (car.turn - h) * (calm ? 0 : 0.35);
   if (Number.isNaN(turn) || testMode || chase.distanceTo(aim.set(x, y, z)) > 12) { turn = want; chase.y = y; wide = car.u; }
   turn += (want - turn) * (1 - Math.exp(-dt * 5)); chase.set(x, chase.y + (y - chase.y) * (1 - Math.exp(-dt * 10)), z); wide += (car.u - wide) * (1 - Math.exp(-dt * 2.2));
   // The film goes slowly from one side of the car to the other.
-  const swing = film ? 0.36 * Math.sin(clock * 0.28 - 0.9) : 0, far = 5.7 + wide * 0.022, up = 1.62 + (film ? 0.35 : 0);
+  const swing = film && !calm ? 0.36 * Math.sin(clock * 0.28 - 0.9) : 0, far = 5.7 + wide * 0.022, up = 1.62 + (film ? 0.35 : 0);
   const a = turn + swing;
   camera.position.set(x - Math.sin(a) * far, chase.y + up, z + Math.cos(a) * far);
   camera.lookAt(nose.set(x + Math.sin(turn) * 7, chase.y + 0.78, z - Math.cos(turn) * 7));

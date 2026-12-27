@@ -91,6 +91,36 @@ test('has sliders that change the car while it drives', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+// Test mode draws the same moment many times, and that hides a fault of a single picture. So this one looks at the race as it runs, like a player.
+test('no picture flashes while the race runs live', async ({ page, context }) => {
+  test.setTimeout(90_000);
+  await page.goto('/?film=1&words=4&off=grain'); // no rain and no spray, which are new in every picture
+  await page.waitForFunction(() => /^4 /.test(document.querySelector('#word')?.textContent ?? ''), null, { timeout: 60_000 });
+  const cdp = await context.newCDPSession(page), film: string[] = [];
+  cdp.on('Page.screencastFrame', ({ data, sessionId }) => { film.push(data); cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {}); });
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 80 });
+  await page.waitForTimeout(6000);
+  await cdp.send('Page.stopScreencast');
+  await page.goto('about:blank'); // the race would take the time that the pictures need
+  test.skip(film.length < 90, `only ${film.length} pictures in 6 s, too slow to judge`);
+  const small: number[][] = [];
+  for (let i = 0; i < film.length; i += 40) small.push(...await page.evaluate(async (list) => {
+    const pen = new OffscreenCanvas(320, 90).getContext('2d', { willReadFrequently: true })!, out: number[][] = [];
+    for (const data of list) {
+      const image = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))]));
+      pen.drawImage(image, 0, 0, image.width, image.height * 0.42, 0, 0, 320, 90);
+      const { data: rgba } = pen.getImageData(0, 0, 320, 90);
+      out.push(Array.from({ length: 320 * 90 }, (_, k) => rgba[k * 4 + 1]));
+    }
+    return out;
+  }, film.slice(i, i + 40)));
+  const apart = (a: number[], b: number[]) => a.reduce((sum, v, k) => sum + Math.abs(v - b[k]), 0) / a.length;
+  // A flash differs from the picture before and from the one after, while those two are alike.
+  const flashes = small.slice(1, -1).filter((now, i) => Math.min(apart(now, small[i]), apart(now, small[i + 2])) - apart(small[i], small[i + 2]) > 1).length;
+  console.log(`${flashes} flashes in ${small.length} pictures`);
+  expect(flashes).toBeLessThan(small.length * 0.02);
+});
+
 test('records a burst of one second for a contact sheet', async ({ page }) => {
   await open(page);
   await scenario(page, 'at-1200');

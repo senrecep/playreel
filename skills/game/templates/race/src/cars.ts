@@ -54,11 +54,12 @@ export async function createCars(scene: THREE.Scene, field: ReturnType<typeof cr
   const slot = p.z.add(1.30).div(0.055), slots = slot.fract().sub(0.5).abs().smoothstep(0.2, 0.26).oneMinus().mul(line(p.x.abs(), 0.70, 0.9)).mul(line(p.z, -1.56, -1.23)).mul(n.y.step(0.5)).toVar();
   const dirt = at(vec2(p.z.add(who.mul(3)), p.y.add(p.x)), 0.9).a.smoothstep(0.35, 0.8).mul(p.y.smoothstep(0.1, 0.55).oneMinus()).mul(0.55).add(p.z.smoothstep(1.2, 2.3).mul(0.12)).toVar();
   const lacquer = mix(mix(mix(mainOf.rgb, secondOf, second), color(0xf4f2ec), disc), color(0x0c0d0f), digits.max(tail.mul(0))) as any;
-  const coat = new THREE.MeshPhysicalNodeMaterial({ clearcoat: 1, clearcoatRoughness: 0.04, specularIntensity: 0.35 }); // the coat mirrors, the colour under it hardly does
+  const coat = new THREE.MeshPhysicalNodeMaterial({ clearcoat: 1, clearcoatRoughness: 0.04, specularIntensity: 0.12 }); // the coat mirrors, the colour under it hardly does
   coat.colorNode = mix(mix(mix(lacquer, color(0xf4f2ec), tail), color(0x050505), gaps.mul(0.85).max(slots)), color(0x2e2822), dirt.mul(0.7)).mul(pins.mul(0.5).oneMinus()) as any;
   coat.metalnessNode = float(0.18).mul(disc.max(digits).oneMinus()).mul(gaps.max(slots).oneMinus()) as any;
   coat.roughnessNode = mix(float(0.36), float(0.8), dirt.max(slots)) as any;
-  (coat as any).clearcoatNode = gaps.max(slots).max(dirt).oneMinus();
+  // All of a white sky in the coat makes red paint pink. In the dry it mirrors less than real lacquer does.
+  (coat as any).clearcoatNode = gaps.max(slots).max(dirt).oneMinus().mul(mix(float(0.42), float(0.9), rain));
   const grain = floor(p.mul(520)) as any, g1 = hash(grain.x.add(grain.y.mul(57)).add(grain.z.mul(131)).add(9000)), g2 = hash(grain.x.mul(3).add(grain.y.mul(17)).add(grain.z.mul(29)).add(7000));
   const flakes = vec3(g1.sub(0.5), g2.sub(0.5), g1.add(g2).fract().sub(0.5)).mul(0.15).mul(far.smoothstep(4, 16).oneMinus());
   const dent = vec3(0, 0, 1).mul(p.z.add(0.74).sign().mul(gap(p.z.add(0.74))).add(p.z.sub(0.70).sign().mul(gap(p.z.sub(0.70))))).mul(0.6);
@@ -137,10 +138,11 @@ export async function createCars(scene: THREE.Scene, field: ReturnType<typeof cr
     const sine = Math.sin(car.turn), cosine = Math.cos(car.turn);
     return to.set(car.x + (sine * car.u + cosine * car.w) * lag, roadHeight(car.s + car.u * lag, car.d), car.z + (-cosine * car.u + sine * car.w) * lag, car.turn + car.spin * lag);
   };
-  const spot = new THREE.Vector4();
+  const spot = new THREE.Vector4(), none = new THREE.Matrix4(), nothing = new THREE.Vector3();
   return {
     place, body: o,
     update({ cars }: State, lag: number, dt: number, clock: number, eye: THREE.Vector3): void {
+      // Each car keeps its place in the lists, also while it is not drawn: another place would give it the past of another car, and the motion blur smears it for one picture.
       const real = shows('blender'), count = { close: 0, away: 0, wheels: 0 };
       cars.forEach((car, i) => {
         if (i >= TEAMS.length) return;
@@ -152,13 +154,14 @@ export async function createCars(scene: THREE.Scene, field: ReturnType<typeof cr
         o.updateMatrix();
         const gap = eye.distanceTo(o.position), full = gap < FAR || off.has('level');
         if (!real) { for (const b of boxes) put(b, i, i, o.matrix); return; }
-        if (!full) { put(away, i, count.away++, o.matrix); return; }
-        put(close, i, count.close++, o.matrix);
+        none.copy(o.matrix).scale(nothing);
+        put(away, i, i, full ? none : o.matrix); put(close, i, i, full ? o.matrix : none);
+        if (full) count.close = i + 1; else count.away = i + 1;
         for (const [a, z] of AXLES.entries()) for (const x of [-1, 1]) {
           w.position.set(x * TRACK, CAR.radius, z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -spot.w); w.position.add(spot as unknown as THREE.Vector3); w.position.y += slope * -z;
           // The outside of the rim looks outwards on both sides.
           w.rotation.set(0, -spot.w - (a ? 0 : car.steer) + (x > 0 ? Math.PI : 0), 0); w.rotateX((x > 0 ? 1 : -1) * (car.roll + (car.u * lag) / CAR.radius)); w.updateMatrix();
-          put(wheels, i, count.wheels++, w.matrix);
+          put(wheels, i, i * 4 + a * 2 + (x > 0 ? 1 : 0), full ? w.matrix : none); if (full) count.wheels = i * 4 + 4;
         }
       });
       const show = (set: Set, k: number, materials: Record<string, THREE.Material>) => { set.ids.needsUpdate = true; for (const { mesh, name } of set.meshes) { mesh.count = k; mesh.visible = k > 0; mesh.material = materials[name]; mesh.instanceMatrix.needsUpdate = true; } };

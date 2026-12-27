@@ -11,18 +11,22 @@ import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
 import { ssr } from 'three/addons/tsl/display/SSRNode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
-import type { Settings } from './settings.ts';
+import { use, type Settings } from './settings.ts';
 import { built, level, off } from './words.ts';
 
 export { off };
 export const LOOK = {
   sunElevation: 33, sunAzimuth: 222, // degrees; azimuth 180 = straight ahead along -Z
-  sunColor: 0xffe2bd, sunIntensity: 7.2, sunRain: 0.42, skyLight: 1, exposure: 0.44, exposureRain: 1, shadowDistance: 170, brightest: 40,
+  // Under a closed cloud no sun arrives as a beam. With a rest of it every puddle has a white patch that looks like snow.
+  sunColor: 0xffe2bd, sunIntensity: 7.2, sunRain: 0, skyLight: 1, exposure: 0.44, exposureRain: 0.95, shadowDistance: 170, brightest: 40,
   blur: 0.5, bloom: 0.09, lamps: 260, grain: 0.035, vignette: 0.3,
   skyBrightness: 1, hazeDensity: 0, hazeBrightest: 0, // hour.ts of the land writes these. sky.ts makes the sky and the haze here
 };
 /** world.ts writes the evening light of its lake into LOOK when it is loaded. main.ts puts this back. */
 export const DAY = { ...LOOK };
+/** The setting "Shake and flashes" is off, or the system asks for less motion: no blur over the picture, no swing of the camera, less spray from the player's own car. */
+export let calm = false;
+use('shake', (on) => { calm = !on; });
 const live = (key: keyof typeof LOOK) => uniform(LOOK[key]).onRenderUpdate(() => LOOK[key]) as any;
 
 /** `?gi=screen` finds the bounced light in the picture, `?gi=both` adds it to the light that is known beforehand. See light.ts. */
@@ -69,8 +73,8 @@ export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: T
   const slant = float(1).sub(normalView.dot(positionViewDirection).saturate()).pow(4);
   const shine = metalness.max(slant.mul(0.92).add(0.08)).mul(roughness.smoothstep(0.2, 0.62).oneMinus()).mul(positionView.z.negate().smoothstep(60, 170).oneMinus()).mul(positionWorld.y.smoothstep(0.3, 0.5));
   const needs: Record<string, any> = { output, velocity };
-  if (built('ssr') || bounce) needs.normal = vec4(normalView, 1);
-  if (built('ssr')) needs.shine = vec4(shine, roughness, 0, 1);
+  if ((built('ssr') && !off.has('trace')) || bounce) needs.normal = vec4(normalView, 1);
+  if (built('ssr') && !off.has('trace')) needs.shine = vec4(shine, roughness, 0, 1);
   if (bounce) needs.paint = vec4(diffuseColor.rgb, 1);
   world.setMRT(mrt(needs));
   // WebGPU promises 32 bytes for all these pictures together. Two of them need only two numbers.
@@ -85,15 +89,15 @@ export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: T
     const light = found.getGINode(), dark = found.getAONode();
     image = vec4(image.rgb.mul(mix(float(1), dark.r, level('gi'))).add(world.getTextureNode('paint').rgb.mul(light.rgb).mul(level('gi'))), 1);
   }
-  if (built('ssr')) {
+  if (built('ssr') && !off.has('trace')) { // ?off=trace: the rain stays, only the search for the mirror goes
     const wet = world.getTextureNode('shine');
     traced = ssr(convertToTexture(image), depth as any, world.getTextureNode('normal') as any, { metalnessNode: wet.r, roughnessNode: wet.g, camera } as any);
     traced.resolutionScale = 0.5; traced.maxDistance.value = 60; traced.thickness.value = 0.5; traced.quality.value = 0.5;
     const seen = traced.getTextureNode(), much = level('ssr');
-    image = vec4(image.rgb.mul(float(1).sub(wet.r.mul(seen.a.min(1)).mul(much))).add(seen.rgb.mul(wet.r.step(0.002)).mul(1.4).mul(much)), 1);
+    image = vec4(image.rgb.mul(float(1).sub(wet.r.mul(seen.a.min(1)).mul(much))).add(seen.rgb.mul(wet.r.step(0.002)).mul(1.25).mul(much)), 1);
   }
   if (!off.has('traa')) image = traa(image, depth, motion, camera);
-  if (!off.has('blur')) image = shutter(convertToTexture(image), motion, live('blur'));
+  if (!off.has('blur')) image = shutter(convertToTexture(image), motion, uniform(0).onRenderUpdate(() => (calm ? 0 : LOOK.blur)));
   if (built('particles')) {
     // Spray hides what is behind it: in a stands how much of the picture is left.
     const thin = pass(air, camera, { samples: 0, depthBuffer: false } as any);

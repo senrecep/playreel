@@ -82,14 +82,15 @@ export function createField(colours: THREE.Color[]) {
 export function createBounce(scene: THREE.Scene, map: THREE.DataTexture, sunDirection: THREE.Vector3, field: ReturnType<typeof createField>, sunlit: (p: any) => any) {
   BounceLight.registerNode(BounceNode as any);
   const size = LENGTH + 2400, { slopes, ground } = walk(map, sunDirection, 256, size), much = level('gi'), rain = level('ssr');
-  const sun = uniform(new THREE.Color()).onRenderUpdate((_: any, self: any) => self.value.set(LOOK.sunColor).multiplyScalar(LOOK.sunIntensity * lerp(1, LOOK.sunRain, rain.value)) as any) as any;
+  const sun = uniform(new THREE.Color()).onRenderUpdate((_: any, self: any) => self.value.set(LOOK.sunColor).multiplyScalar(LOOK.sunIntensity * lerp(1, 0.3, rain.value)) as any) as any; // in the rain the same light comes through the cloud, from everywhere
   /** Light of the whole sky on a flat place, about what sky.ts shows. */
   const above = mix(vec3(0.95, 1.35, 2.0), vec3(1.15, 1.3, 1.5), rain);
   const at = (t: THREE.Texture, p: any) => texture(t, vec2(p.x.add(2100), float(600).sub(p.z)).div(size)) as any;
 
-  /** What the cars around add to a place on the ground, and how much sky they hide. A side of a car is a long low wall: near it, it fills half of the view. */
+  const ASPHALT = vec3(0.2, 0.19, 0.175);
+  /** What the cars around add to a place on the ground, and how much sky they hide, with 2 added where the place is a part of a car and has the road below it. A side of a car is a long low wall: near it, it fills half of the view. */
   const cars = Fn(([p]: any) => {
-    const sum = vec3(0).toVar(), dark = float(1).toVar();
+    const sum = vec3(0).toVar(), dark = float(1).toVar(), over = float(0).toVar();
     Loop(CARS, ({ i }: any) => {
       const car = field.where.element(i), paint = field.paint.element(i).rgb, d = p.xz.sub(car.xz), c = car.w.cos(), s = car.w.sin();
       const across = d.x.mul(c).add(d.y.mul(s)).toVar(), along = d.x.mul(s).sub(d.y.mul(c)).abs(), beside = across.abs().sub(0.93).max(0), past = along.sub(2.2).max(0);
@@ -97,18 +98,20 @@ export function createBounce(scene: THREE.Scene, map: THREE.DataTexture, sunDire
       const share = gap.div(gap.mul(gap).add(0.32).sqrt()).oneMinus().mul(0.5).mul(low);
       // The side that looks at the sun sends back most.
       const side = vec2(c, s).mul(across.sign()), faces = side.dot(vec2(uniform(sunDirection).x, uniform(sunDirection).z)).max(0);
-      sum.addAssign(paint.mul(share).mul(sun.mul(faces).mul(sunlit(p)).add(above.mul(0.5))).mul(4.5));
+      // Beside the car stands its painted side, behind it only the black tail.
+      sum.addAssign(paint.mul(share).mul(beside.add(0.02).div(gap).min(1)).mul(sun.mul(faces).mul(sunlit(p)).mul(1.7).add(above.mul(0.6))).mul(4.5));
+      over.assign(over.max(gap.lessThan(0.75).and(p.y.sub(car.y).greaterThan(0.1)).select(float(2), float(0))));
       dark.mulAssign(share.mul(0.9).add(gap.smoothstep(0.02, 0.35).oneMinus().mul(0.35).mul(low)).oneMinus());
     });
-    return vec4(sum, dark);
+    return vec4(sum, dark.add(over));
   });
 
   const light = new BounceLight(0xffffff, 1);
   light.give = () => {
-    const n = normalWorld, up = n.y.mul(0.5).add(0.5), round = at(slopes, positionWorld).toVar(), below = at(ground, positionWorld).rgb;
-    const near = (cars as any)(positionWorld).toVar(), touched = n.y.smoothstep(0.2, 0.8);
+    const n = normalWorld, up = n.y.mul(0.5).add(0.5), round = at(slopes, positionWorld).toVar(), road = ASPHALT.mul(sunlit(positionWorld).mul(0.5).add(0.12));
+    const near = (cars as any)(positionWorld).toVar(), below = near.a.greaterThan(1.5).select(road, at(ground, positionWorld).rgb) as any, dark = near.a.mod(2) as any, touched = n.y.smoothstep(0.2, 0.8);
     const given = round.rgb.mul(up).add(below.mul(up.oneMinus())).mul(sun).mul(1.6).add(near.rgb.mul(touched));
-    return { light: given.mul(much), open: mix(float(1), round.a.mul(0.8).add(0.2).mul(mix(float(1), near.a, touched)), much) };
+    return { light: given.mul(much), open: mix(float(1), round.a.mul(0.8).add(0.2).mul(mix(float(1), dark, touched)), much) };
   };
   if (built('gi') && GI !== 'screen') scene.add(light);
   return { slopes, ground };

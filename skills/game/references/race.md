@@ -9,10 +9,10 @@ template. Everything else is made by code when the page starts, and nothing is d
 Make the cinematic game as in `cinematic.md`, then copy the land, the rain and the race over it. The last two lines take out two shell tests that ask for a player who moves in pixels, and correct the keys in the menu:
 
 ```bash
-cp "<skill>/templates/landscape/"*.ts "<skill>/templates/parts/rain.ts" src/
+cp "<skill>/templates/landscape/"*.ts "<skill>/templates/parts/rain.ts" "<skill>/templates/offroad/src/input.ts" src/
 cp -R "<skill>/templates/race/." .             # its own rules, view, car and tests
 perl -0pi -e "s/  test\('a second finger works.*?(?=  test\('two fingers)//s; s/test\('two tabs that change.*?(?=^test\()//ms" tests/shell.spec.ts
-perl -pi -e "s/\['Move', .*\]/['Drive', 'Arrows, or W, A, S and D. On a phone hold a side of the screen and the car drives there. Both sides brake']/" src/menu.ts
+perl -pi -e "s/\['Move', .*\]/['Drive', 'Arrows, or W, A, S and D. On a phone hold a side of the screen and the car drives there. Both sides brake'],\n  ['Words', 'N and B add and take away a technique']/" src/menu.ts
 npm run bot && npm run typecheck && npm run play
 ```
 

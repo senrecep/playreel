@@ -5,7 +5,36 @@ import {
 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bendAt, FINISH, heading, LENGTH, RAIL, roadHeight, spot, START, WIDE } from './track.ts';
+import { makeRng } from './rng.ts';
 import { level, shows } from './words.ts';
+
+/** Broken stone in tar, a third of a metre of it: chips of 4 to 10 mm with flat tops that lean each its own way, and dark gaps. R: height, G and B: its slope, A: how light the chip is. */
+function chips(): THREE.DataTexture {
+  const N = 512, h = new Float32Array(N * N), data = new Uint8Array(N * N * 4), random = makeRng(5), byte = (v: number) => Math.min(255, Math.max(0, v * 255));
+  const sizes = [44, 86].map((n) => ({ n, list: Array.from({ length: n * n }, () => [random(), random(), random(), random() - 0.5, random() - 0.5]) }));
+  for (let y = 0, k = 0; y < N; y++) for (let x = 0; x < N; x++, k++) {
+    h[k] = 0.1; data[k * 4 + 3] = 50 + random() * 40;
+    for (const [i, { n, list }] of sizes.entries()) {
+      const u = (x / N) * n, v = (y / N) * n, a = Math.floor(u), b = Math.floor(v);
+      let one = 9, two = 9, best = list[0], dx = 0, dy = 0;
+      for (let j = b - 1; j < b + 2; j++) for (let q = a - 1; q < a + 2; q++) {
+        const c = list[((j + n) % n) * n + ((q + n) % n)], ex = u - q - c[0], ey = v - j - c[1], far = Math.hypot(ex, ey);
+        if (far < one) { two = one; one = far; best = c; dx = ex; dy = ey; } else if (far < two) two = far;
+      }
+      const top = Math.min(1, (two - one) / 0.22); // the edge between two neighbours is a straight line, so a chip has corners
+      if (best[2] < (i ? 0.25 : 0.45)) continue; // no chip here, but smaller ones or tar
+      const high = top * (0.5 + best[2] * 0.4) + top * (dx * best[3] + dy * best[4]) * 0.9;
+      if (high > h[k]) { h[k] = high; data[k * 4 + 3] = byte(0.22 + top * (0.2 + 0.3 * ((best[2] * 7.3) % 1)) + random() * 0.12); }
+    }
+  }
+  for (let y = 0, k = 0; y < N; y++) for (let x = 0; x < N; x++, k++) {
+    const at = (i: number, j: number) => h[((y + j + N) % N) * N + ((x + i + N) % N)];
+    data[k * 4] = byte(h[k]); data[k * 4 + 1] = byte(0.5 + (at(1, 0) - at(-1, 0)) * 0.6); data[k * 4 + 2] = byte(0.5 + (at(0, 1) - at(0, -1)) * 0.6);
+  }
+  const t = new THREE.DataTexture(data, N, N);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
+  return t;
+}
 
 export function createRoad(scene: THREE.Scene, at: (p: any, size: number) => any, pebbles: THREE.Texture) {
   const pbr = level('pbr'), bumps = level('normal'), rain = level('ssr');
@@ -27,7 +56,11 @@ export function createRoad(scene: THREE.Scene, at: (p: any, size: number) => any
 
   // ---- the asphalt
   const m = new THREE.MeshStandardNodeMaterial(), p = uv() as any, d = p.x, s = p.y, far = positionView.z.negate(), wide = d.abs();
-  const patch = at(vec2(d.mul(0.8), s), 13), large = at(vec2(d, s.mul(0.35)), 61), grit = texture(pebbles, p.div(0.17)) as any, grit2 = texture(pebbles, p.div(0.41).add(0.31)) as any;
+  const patch = at(vec2(d.mul(0.8), s), 13), large = at(vec2(d, s.mul(0.35)), 61);
+  // Two layers of the same stone, turned against each other, so the eye finds no rows. The small pictures of a texture are flat, so grain fades by itself where it is smaller than a pixel.
+  const stones = chips(), turned = (v: any, a: number) => vec2(v.x.mul(Math.cos(a)).sub(v.y.mul(Math.sin(a))), v.x.mul(Math.sin(a)).add(v.y.mul(Math.cos(a)))) as any;
+  const grit = texture(stones, turned(p, 0.35).div(0.36)) as any, grit2 = texture(stones, turned(p, 1.9).div(0.53)) as any, blend = at(p, 3.1).a.smoothstep(0.4, 0.6) as any;
+  const light = mix(float(0.42), mix(grit.a, grit2.a, blend), bumps).toVar(); // before the word "normal map" the colour is even
   // Repairs: long rectangles in another grey, one half of the road wide.
   const cell = vec2(floor(d.div(WIDE)), floor(s.div(23))), dice = hash(cell.x.add(cell.y.mul(7)).add(400)), inside = s.div(23).fract().sub(0.5).abs().smoothstep(0.18, 0.183).oneMinus().mul(dice.step(0.3).oneMinus());
   const joint = Fn(() => { // cracks and seams, 1 where the road is open
@@ -41,15 +74,15 @@ export function createRoad(scene: THREE.Scene, at: (p: any, size: number) => any
   const bend = varying(attribute('bend', 'float') as any) as any, lane = d.sub(bend.mul(170).clamp(-1, 1).mul(2.6)).toVar();
   const groove = lane.abs().sub(0.8).abs().smoothstep(0.1, 0.7).oneMinus();
   const streak = (shift: number, long: number) => { const k = floor(s.div(long)), off = hash(k.add(shift * 91 + 300)).sub(0.5).mul(3.2), there = hash(k.add(shift * 57 + 700)).step(0.42).oneMinus(), along = s.div(long).fract(); return lane.sub(off).sub(along.mul(along).mul(hash(k.add(shift)).sub(0.5)).mul(2.2)).abs().sub(0.8).abs().smoothstep(0.09, 0.14).oneMinus().mul(along.smoothstep(0, 0.15)).mul(along.smoothstep(0.55, 1).oneMinus()).mul(there); };
-  const rubber = groove.mul(0.32).add(streak(1, 38).max(streak(2, 61)).max(streak(3, 27)).mul(0.62)).mul(grit.a.mul(0.5).add(0.7)).clamp(0, 0.85).toVar();
-  const tone = mix(color(0x55534f), color(0x7c7973), patch.a.mul(0.6).add(large.a.mul(0.4))).mul(mix(float(1), float(0.72), inside)).mul(grit.a.mul(0.55).add(grit2.a.mul(0.25)).add(0.6));
+  const rubber = groove.mul(0.32).add(streak(1, 38).max(streak(2, 61)).max(streak(3, 27)).mul(0.62)).mul(light.mul(0.5).add(0.75)).clamp(0, 0.85).toVar();
+  const tone = mix(color(0x55534f), color(0x7c7973), patch.a.mul(0.6).add(large.a.mul(0.4))).mul(mix(float(1), float(0.72), inside)).mul(light.mul(1.05).add(0.44));
   const dry = mix(mix(tone, color(0xd9d6cc), lines), color(0x141414), rubber.max(joint.mul(0.75)));
   // Water: a film everywhere, and puddles where the road sinks in, most of them in the grooves and at the edge.
   const pool = large.a.mul(0.55).add(at(vec2(d.mul(0.55), s.mul(0.16)), 5.2).a.mul(0.5)).add(groove.mul(0.07)).add(wide.smoothstep(3.2, 5).mul(0.08)).toVar();
-  const puddle = pool.smoothstep(0.565, 0.63).mul(rain).toVar(), film = pool.smoothstep(0.36, 0.56).mul(rain).toVar();
+  const puddle = pool.smoothstep(0.52, 0.68).mul(rain).toVar(), film = pool.smoothstep(0.36, 0.56).mul(rain).toVar();
   const soaked = dry.mul(mix(vec3(1), vec3(0.4, 0.41, 0.43), rain)).mul(mix(float(1), float(0.55), puddle));
   m.colorNode = mix(color(0x6a6a6a), soaked, pbr) as any;
-  m.roughnessNode = mix(float(0.9), mix(mix(grit.r.mul(-0.15).add(0.93).sub(rubber.mul(0.2)), float(0.42), rain), mix(float(0.27), float(0.045), puddle), film), pbr) as any;
+  m.roughnessNode = mix(float(0.9), mix(mix(float(0.9).sub(rubber.mul(0.2)), float(0.42), rain), mix(float(0.26), float(0.07), puddle), film), pbr) as any;
   // Rings of drops: squares of a grid, each with one ring at a time at a place of its own.
   const rings = Fn(() => {
     const sum: any = vec2(0).toVar();
@@ -61,9 +94,10 @@ export function createRoad(scene: THREE.Scene, at: (p: any, size: number) => any
     return sum.mul(far.smoothstep(7, 24).oneMinus());
   })();
   const slope = (t: any) => t.gb.sub(0.5) as any;
-  const wave = slope(at(vec2(d, s), 7.5)).mul(0.05).add(slope(patch).mul(0.035)); // long and flat: this is what makes a mirrored lamp a tall streak
-  const rough = slope(grit).mul(0.4).add(slope(grit2).mul(0.2)).mul(far.smoothstep(4, 30).oneMinus().mul(0.85).add(0.15)).mul(mix(mix(float(1), float(0.34), film), float(0.02), puddle));
-  const tilt = rough.add(wave.mul(mix(float(1), float(0.25), puddle))).add(vec2(d.sign(), 0).mul(d.abs().smoothstep(0, 0.02)).mul(joint).mul(0.4).mul(rain.oneMinus())).add(rings.mul(film).mul(level('particles')).mul(0.16));
+  const soft = (size: number) => slope((at(p, size) as any).bias(3.5)) as any; // the sharp picture has ridges of a hand's width, and wet asphalt with those is wrinkled skin
+  const wave = soft(7.5).mul(0.09).add(soft(17).mul(0.07)); // long and flat: this is what makes a mirrored lamp a tall streak
+  const rough = mix(turned(slope(grit), -0.35), turned(slope(grit2), -1.9), blend as any).mul(0.9).mul(mix(mix(float(1), float(0.34), film), float(0.02), puddle));
+  const tilt = (rough as any).add(wave.mul(mix(float(1), float(0.25), puddle))).add(vec2(d.sign(), 0).mul(d.abs().smoothstep(0, 0.02)).mul(joint).mul(0.4).mul(rain.oneMinus())).add(rings.mul(film).mul(level('particles')).mul(0.16));
   const k = varying(attribute('lean', 'vec2') as any) as any; // the way of the road, to turn its right and its ahead into the world
   m.normalNode = mix(normalView, transformNormalToView(vec3(tilt.x.mul(k.x).add(tilt.y.mul(k.y)).negate(), 1, tilt.x.mul(k.y).sub(tilt.y.mul(k.x)).negate()).normalize()), bumps).normalize() as any;
   const asphalt = band([-WIDE, -4.6, -3, -1.5, 0, 1.5, 3, 4.6, WIDE].map((x) => ({ d: x, y: 0 })), -100, LENGTH + 100, 1.5);
