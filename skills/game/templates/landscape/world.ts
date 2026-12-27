@@ -11,7 +11,7 @@ import { testMode } from './harness.ts';
 import { evening, hour, lightAt, live } from './hour.ts';
 import { LOOK, off } from './look.ts';
 import { makeRng } from './rng.ts';
-import { groundY, HALF, height, HUT, inland, LENGTH, noise, roadX } from './road.ts';
+import { groundY, HALF, height, HUT, inland, LENGTH, noise, roadX, ROUTE } from './road.ts';
 
 // The light of this place. The sun stands in the gap of the western wall.
 Object.assign(LOOK, {
@@ -118,7 +118,8 @@ const ROWS = lines(-700, 3300, 4, 0.02, 16, LENGTH + 150), COLS = lines(-2300, 1
 /** Square map of the land for the shaders: metres per side, and its corner. */
 const MAP = { cells: 512, size: 4000, x: -2100, z: 600 };
 
-export function buildWorld(scene: THREE.Scene, sunDirection: THREE.Vector3): (s: number, seconds: number) => void {
+/** Call what it returns with the metres travelled and the clock of the game. The rest is for a game that paints on this ground. */
+export function buildWorld(scene: THREE.Scene, sunDirection: THREE.Vector3) {
   const tile = noiseTile(), pebbles = pebbleTile(), at = (p: any, size: number) => texture(tile, p.div(size)) as any, slope = (t: any) => t.gb.sub(0.5) as any;
 
   const pos = new Float32Array(ROWS.length * COLS.length * 3), across = new Float32Array(ROWS.length * COLS.length * 2), index: number[] = [];
@@ -189,15 +190,15 @@ export function buildWorld(scene: THREE.Scene, sunDirection: THREE.Vector3): (s:
   hut(scene, at);
   stones(scene, at);
   const meadow = grass(scene);
-  lake(scene, sun, sunDirection, at, field, sunlit, meadow.meshes);
+  const water = lake(scene, sun, sunDirection, at, field, sunlit, meadow.meshes);
   if (on('mist')) mist(scene, at, field, sunlit, sunDirection);
 
   const last = new THREE.Vector3(), step = hour && evening(scene, sunDirection, at);
-  return (s, seconds) => {
+  return Object.assign((s: number, seconds: number) => {
     if (step) follow(step(seconds));
     else if (!last.equals(sunDirection)) cast(last.copy(sunDirection));
     meadow.follow(s); trees.follow(s);
-  };
+  }, { terrain, water, at, pebbles, meadow: meadow.meshes });
 }
 
 /** How high the shade reaches above every place, found in one walk away from the sun: the ridge seen so far sinks with the angle of the sun.
@@ -453,8 +454,9 @@ function grass(scene: THREE.Scene) {
         if (i % 1000 === 999) yield;
         const s = (chunk + seeded()) * CHUNK, middle = !k && i % 16 === 0, edge = HALF - 0.1 + 0.5 * noise(s / 1.7, k), x0 = seeded(), far = seeded();
         const d = middle ? (x0 - 0.5) * 0.9 : (x0 < 0.5 ? -1 : 1) * (edge + kind.wide * far ** 2), x = roadX(s) + d, turn = seeded() * 6.28, size = (kind.low + seeded() * kind.more) * (middle ? 0.4 : 1);
-        if (inland(x, -s) < 1.6 || (k && noise(x / 7, s / 7) + 0.4 * noise(x / 2, s / 2) < 0.02) || Math.hypot(s - HUT.s, d - HUT.d) < 5.6) continue;
-        o.position.set(x, groundY(s, d) - 0.02, -s); o.rotation.y = turn; o.scale.setScalar(size); o.updateMatrix();
+        if (inland(x, -s) < 1.6 || ROUTE.bare(s, d) || (k && noise(x / 7, s / 7) + 0.4 * noise(x / 2, s / 2) < 0.02) || Math.hypot(s - HUT.s, d - HUT.d) < 5.6) continue;
+        const here = ROUTE.relief(s, d), sunk = Math.min(0, ROUTE.relief(s, d - 0.3) - here, ROUTE.relief(s, d + 0.3) - here, ROUTE.relief(s, d - 0.6) - here, ROUTE.relief(s, d + 0.6) - here); // at the edge of a track no blade hangs in the air
+        o.position.set(x, groundY(s, d) - 0.02 + sunk, -s); o.rotation.y = turn; o.scale.setScalar(size); o.updateMatrix();
         mesh.setMatrixAt(n, o.matrix); roots.setXYZ(n++, x, o.position.y, -s);
       }
       mesh.count = n; mesh.instanceMatrix.needsUpdate = roots.needsUpdate = true; mesh.computeBoundingSphere();
@@ -551,7 +553,7 @@ function stones(scene: THREE.Scene, at: (p: any, size: number) => any): void {
 
 // ---------------------------------------------------------------- water and air
 
-function lake(scene: THREE.Scene, sun: any, sunDirection: THREE.Vector3, at: any, field: any, sunlit: any, meadow: THREE.Object3D[]): void {
+function lake(scene: THREE.Scene, sun: any, sunDirection: THREE.Vector3, at: any, field: any, sunlit: any, meadow: THREE.Object3D[]): THREE.Mesh {
   const material = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: true }), p = positionWorld, view = p.sub(cameraPosition), far = view.length();
   // Two layers of small waves that run in different directions. Between the gusts the water lies still.
   const drift = (x: number, y: number) => vec2(x, y).mul(time);
@@ -592,6 +594,7 @@ function lake(scene: THREE.Scene, sun: any, sunDirection: THREE.Vector3, at: any
   material.opacityNode = thick;
   const water = new THREE.Mesh(new THREE.PlaneGeometry(700, 2300, 1, 1).rotateX(-Math.PI / 2).translate(-300, 0, -900), material);
   scene.add(water);
+  return water;
 }
 
 /** Mist that lies on the lake: twelve looks along each ray, only inside the low layer. It thins out with the height above the water and ends where the land

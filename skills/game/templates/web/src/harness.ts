@@ -121,7 +121,8 @@ export function createHarness(sim: Sim, readInput: () => Input, audit: () => str
     /** Call once per frame with the real time since the last frame. Does nothing in test mode. */
     tick(deltaMs: number): void {
       menu.frame();
-      if (!testMode) steps(Math.min(deltaMs, 100) / 1000);
+      // Never below 0: after a long first frame the clock of the browser can lie behind, and the rules would stand still for as long.
+      if (!testMode) steps(Math.max(0, Math.min(deltaMs, 100)) / 1000);
     },
     /** Call when assets are loaded and the first frame can be drawn. More tables of numbers get sliders too: ready({ Look: LOOK }). */
     ready(tables: Record<string, object> = {}): void {
