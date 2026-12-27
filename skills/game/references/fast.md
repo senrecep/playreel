@@ -1,0 +1,113 @@
+# Twelve words that make a game fast
+
+Read this when somebody says "it is slow", "it stutters", "it takes long to open" or "my laptop gets hot". "Fix the lag" names no change. A word does, and it can be measured.
+The first seven are for the time of a picture, the last five for the size of the download. How it should look: `techniques.md`.
+
+`templates/slow/` is a night drive through a town with a tunnel, built as a beginner would build it and slow for real reasons. Each word is a switch. All numbers below come from it: three 0.187.0,
+WebGPU, an RTX 4060 on Linux at 2560x1440. **No phone and no laptop was measured.** Other programs ran beside it, and two runs of the same step gave 5 and 8 ms for the processor. Trust the large steps only.
+
+## First find out what is slow
+
+```bash
+node "<skill>/scripts/measure.mjs" start --run 10            # card, processor, draws, triangles, garbage, longest pause
+node "<skill>/scripts/measure.mjs" start --run 10 --slow 6   # the same with the processor slowed six times
+```
+
+| What you see | What it is | Take |
+|---|---|---|
+| `cpuMs` high, `draws` in the thousands | The processor hands out too many draws | 1, 2, 3 |
+| `gpuMs` falls by half with half the pixels (`?scale=0.7`) | Too many pixels, or too much work in each | Fewer pixels, fewer real lights (6) |
+| `gpuMs` stays the same with half the pixels | Too many triangles, or the shadow map | 4, 5, shadows only when needed |
+| Both low on average, `longestMs` high again and again | Garbage. In a performance trace of the browser: "Major GC" | 7 |
+| One long pause when something new comes into view | A shader is made, or a picture goes to the card | Compile before play |
+| All low, but it takes long to open | Bytes, or work at the start | 8 to 12. A trace tells which |
+| All good, but the machine gets hot | It draws 170 pictures a second | A cap |
+
+A window that lies behind another gets fewer pictures from the browser. An empty page ran at 22 a second here, and that looked like a slow game. The script measures an empty page first: read that line.
+
+## The first seven: the time of a picture
+
+Each row has all the words above it. Street first, tunnel second. **%** is the share of pixels that this step changed.
+
+| Word | Usual failure | It works when | Card ms | Processor ms | Draws | Triangles, street | % |
+|---|---|---|---|---|---|---|---|
+| Nothing | | | 8.9 / 6.7 | 134 / 140 | 10,662 / 10,745 | 20.9 M | |
+| 1 **Frustum culling**, what is behind you. three does it by itself: here a line `frustumCulled = false` had switched it off | One mesh for the whole town, never outside the view | Turning round changes `draws` | 7.6 / 5.0 | 70 / 59 | 5,673 / 3,206 | 10.2 M | 0 / 0 |
+| 2 **Occlusion culling**, what is behind walls. `parts/occlusion.ts` | A wall with a gate taken for closed: the town behind it is gone (`?fail=wall`) | 0 % changed, from many places | 6.4 / 4.1 | 29 / 36 | 1,635 / 974 | 2.8 M | 0 / 0 |
+| 3 **Draw call batching**. `parts/levels.ts` with one level | Equal things not one after the other: each stays a draw | `draws` falls, triangles do not | 7.6 / 4.3 | 9 / 8 | 798 / 516 | 2.8 M | 0.2 / 0 |
+| 4 **Level of detail**. `parts/levels.ts` | A pop when a level changes (`?fail=pop`). The fade draws both for a moment | The far ones differ only at their edges | 8.1 / 4.3 | 12 / 10 | 930 / 518 | 0.8 M | 0.4 / 0 |
+| 5 **Billboard impostors**, the skyline as cards. `parts/impostor.ts` | One picture for all sides (`?fail=card`), or light from the wrong side | You drive past and it turns | 7.8 / 4.1 | 11 / 11 | 918 / 514 | 0.7 M | 0.1 / 0 |
+| 6 **Light baking**, a tunnel with forty lamps. `parts/bake-light.ts` | What moves stays dark in a bright tunnel (`?fail=bake`): give it the nearest lamps by number | The car is lit as it passes each lamp | 2.9 / 1.9 | 7 / 5 | 918 / 514 | 0.7 M | 0 / 14 |
+| 7 **Object pooling**, sparks. `parts/pool.ts` | A thing comes back with something from its last life | No new objects while they fly | 2.9 / 1.9 | 6 / 5 | 918 / 432 | 0.7 M | 0 / 0 |
+| All twelve | | | 2.6 / 2.0 | 5 / 5 | 479 / 242 | 0.8 M | 4.6 / 0 |
+
+From 7 pictures a second to more than 150. With the processor slowed six times: from 1.3 s for a picture to about 0.05 s, so from 0.8 pictures a second to 15 or 19. That is still not smooth.
+
+**Alone, on the slow town:** batching took the processor from 134 to 12 ms, occlusion culling to 55, frustum culling to 70. Levels, cards, baking and pooling did nothing for it that stood out from the noise.
+So begin with batching when `cpuMs` is the problem.
+
+**What it cost.** Batching took the card 1.2 ms more in the street, in two runs. Probably because things are no longer drawn from near to far. Baking changed 14 % of the tunnel: the shine of the lamps on tiles and wet road is gone, because a shine follows the eye. The trim sheet changed 4 % of the street:
+eight rooms behind the windows became one row with fewer.
+
+### What gave nothing here, or less than its name
+
+- **Levels and cards.** 2.8 million triangles became 0.7, and this card did not care. The processor needed more, because more kinds of shape are more draws. They are for a weaker card, and nobody measured one.
+- **The pool.** Most garbage came from three itself, for each draw: about half a megabyte per picture at the end. The pool took away about a sixth of that in the tunnel, and 82 draws, because the sparks became one mesh. That it made the longest
+  pause shorter is not shown: that number jumped between 14 and 290 ms without a pattern. For three things a second, write no pool.
+- **Frustum culling written by hand.** three asks every mesh already. It cannot help when it sees one thing: a merged town, or an `InstancedMesh`. Its sphere is made once: after moving instances call
+  `computeBoundingSphere()`. Vertices moved in a shader are unknown to it. Inside a `BundleGroup` nothing is culled at all.
+- **Batching everything into one geometry.** Then all 20.9 million triangles are drawn from every place. `BatchedMesh` tests each instance, so words 1 and 2 go on working: triangles before and after are the same.
+- **Not tried:** occlusion queries of WebGPU (`occlusionTest`, `isOccluded`: the answer comes later than the picture), `BundleGroup`, and the meshlets in the examples of three.
+
+## The last five: the size of the download
+
+The slow town comes as files. Everything that has to load, in MB, and with gzip:
+
+| Word | Usual failure | Raw | gzip |
+|---|---|---|---|
+| Nothing | | 295.8 | 161.1 |
+| 8 **Mesh quantization**: `npx --yes @gltf-transform/cli@4.5.1 quantize town.glb town.small.glb` | Too few bits: seams open, flat walls ripple | 227.7 | 153.0 |
+| 9 **Trim sheets**: one picture with a row for each surface. `trim` in `world.ts` | Colour of the next row at the edge. Things of one row look alike | 130.9 | 57.1 |
+| 10 **Tree shaking**: import names, never hand over a whole library as an object | `{ ...THREE }` once, and all of it stays | 126.5 | 55.8 |
+| 11 **Audio synthesis**: `sound.ts` and `parts/engine.ts` | It sounds like a machine. Nobody has listened to this one | 114.0 | 45.0 |
+| 12 **Procedural generation**: the town from one number, `plan.ts` | Every street alike, or a start that takes longer than the download | 1.07 | 0.30 |
+
+- Opening took 9 s at step 0 and 3 to 4 s at step 12 **from a local disk**. No network was in that number. At the end the time goes into painting pictures, not into loading.
+- Memory of the card went from 818 to 420 MB, nearly all by the trim sheet. Quantized meshes saved none here, because the template turns them back into fractions to put them into one batch.
+- With meshopt instead of plain quantization the town is 37.7 MB and not 85.2: `meshopt` in place of `quantize`. The loader then needs `setMeshoptDecoder`. The tool is MIT. This was written and weighed, not loaded.
+- A maker's town in PNG is the worst case. WebP or KTX2 come long before a rewrite as code. KTX2 also stays small on the card. Its encoder is not on this machine, so it was not run.
+- A real model takes the place of one made by code through `playreel:assets`. Its licence goes into the ledger.
+
+## Words the list leaves out
+
+| What | Here |
+|---|---|
+| **Fewer pixels**, `setPixelRatio` | 0.7 of each side: card 2.5 → 1.4 ms in the street, 2.0 → 1.3 in the tunnel. The first thing to try when the card is slow. `keepUp()` in `look.ts` does it while you play |
+| **Shadows only when needed**, `shadow.autoUpdate = false` | `?frozen` draws them again every 12 m: 479 → 348 draws, 762,000 → 356,000 triangles, card 0.1 ms less. What moves has then no true shadow |
+| **Compile before play** | The template draws three places behind the loading screen. `?cold` leaves it out. Its worth was not measured |
+| **A cap on pictures** | `?cap=30`. The way to a cool laptop. Heat was not measured |
+| **Loading in steps** | First what the player sees in the first ten seconds, the rest while they play. Not built here |
+
+## Start
+
+Make the 3D game as in `SKILL.md`, then:
+
+```bash
+cp "<skill>/templates/slow/"*.ts "<skill>/templates/parts/"{effects,hud,pool,levels,impostor,occlusion,bake-light,engine}.ts src/
+cp "<skill>/templates/slow/files.mjs" tests/
+npm run typecheck && npm run play
+node tests/files.mjs    # only for fewer than twelve words: writes 420 MB into public/slow/. Keep it out of git and out of a build
+```
+
+`?words=0` to `?words=12` is a step, `?on=cull,batch` only these, `?off=levels` all but this one, `?at=600` a place, `?run` a drive that is the same each time. Tree shaking is a switch of the build:
+`VITE_SLOW=1 npm run release`.
+
+For your own game copy single files from `templates/parts/`. Each says at the top what it needs. `levels.ts` needs the mask `fading` from `surfaces.ts` for its fade, or `band = 0`.
+
+## What went wrong here
+
+- **A picture painted on a canvas took 2.7 s to reach the card**, nine of them. As plain numbers in a `DataTexture` it was a fifth of a second.
+- **The occlusion test made more garbage than the sparks**, by small lists in its loop. Plain `for` loops, and it was gone.
+- **A tunnel needs its own rule.** From inside, one sees nothing over its walls, however low they are on the plan. They count as endless while the eye is under the roof.
+- **Things near the camera must not be hidden**, even behind a wall: their shadow may lie in the picture. `look(..., 14)` keeps 14 m.
+- **Towers as cards were lit from the wrong side** when each stood at its own angle, because the moon is in the picture. They all face one way now.

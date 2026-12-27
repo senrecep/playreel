@@ -76,6 +76,7 @@ test('a broken save gives a new round and says so', async ({ page }) => {
   const old = '{"version":1,"data":{"state":{"phase":"playing","score":17}}}';
   await page.addInitScript((text) => { for (const key of ['round:/', 'round:/.bak']) if (!localStorage.getItem(`${key}.broken`)) localStorage.setItem(key, text); }, old);
   await page.goto('/');
+  await page.waitForFunction(() => window.__GAME__?.ready); // a large world needs longer than the 5 s of the next line
   await expect(page.locator('#menu')).toBeVisible();
   await expect(page.locator('#menu')).toContainText('could not be read');
   await page.getByRole('button', { name: 'Continue' }).click();

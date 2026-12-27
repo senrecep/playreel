@@ -16,6 +16,7 @@ registries, under their own licences.
 | Inter (`@fontsource-variable/inter`) | OFL-1.1 | Video template |
 | jsfxr | Unlicense | Sound effects |
 | MediaPipe (`@mediapipe/tasks-vision`) | Apache-2.0 | Body control, optional |
+| glTF Transform (`@gltf-transform/cli`) | MIT | Smaller models, run with `npx`, optional |
 | inkjs | MIT | Long stories, optional |
 | Tone.js | MIT | Named in the audio page, optional |
 | Piper | GPL-3.0-or-later | Named in the audio page, run as a separate program |
