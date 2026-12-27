@@ -5,6 +5,7 @@ import { createMenu } from './menu.ts';
 import { createPanel } from './panel.ts';
 import { createRecorder, playBack, type Replay } from './replay.ts';
 import { createSaves, type Loaded } from './saves.ts';
+import { createSteps, type Between } from './steps.ts';
 import { isSaved, STEP, type Input, type Saved, type State, type Sim } from './sim.ts';
 import './touch.ts';
 import { TUNING } from './tuning.ts';
@@ -34,9 +35,14 @@ export const hidden = (x: number, y: number): string[] => (document.elementFromP
 
 const painted = () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
 
-export function createHarness(sim: Sim, readInput: () => Input, audit: () => string[] = () => []) {
+/** `between` draws the picture between two steps. Without it `shown` is the last step as it is. */
+export function createHarness(sim: Sim, readInput: () => Input, audit: () => string[] = () => [], between?: Between<State>) {
   const recorder = allowTest ? createRecorder(sim.seed) : undefined;
-  let left = 0;
+  const loop = createSteps<State>(sim, () => {
+    const input = readInput();
+    recorder?.step(input);
+    sim.step(input);
+  }, testMode ? undefined : between); // In a test the picture is the state that the test reads.
   let clock = 0;
   let paused = false;
   let shown = false; // Behind the loading screen nothing pauses and nothing is saved.
@@ -58,7 +64,7 @@ export function createHarness(sim: Sim, readInput: () => Input, audit: () => str
   };
   const now = () => JSON.stringify(sim.save());
   let kept = saves.load(), last = ''; // `last` is the round as this tab loaded or saved it.
-  const take = (round: Saved) => { sim.load(round); recorder?.load(round); left = 0; last = now(); };
+  const take = (round: Saved) => { sim.load(round); recorder?.load(round); loop.cut(); last = now(); };
   const write = () => {
     if (saves.save(sim.save())) last = now();
     else menu.tell(kept.from === 'newer' ? trouble.newer! : 'This browser does not keep your progress here.');
@@ -80,7 +86,8 @@ export function createHarness(sim: Sim, readInput: () => Input, audit: () => str
     const seed = Date.now() >>> 0;
     sim.reset(seed);
     recorder?.begin(seed);
-    left = clock = 0;
+    loop.cut();
+    clock = 0;
     open(false);
     write();
   });
@@ -104,20 +111,15 @@ export function createHarness(sim: Sim, readInput: () => Input, audit: () => str
   const steps = (seconds: number) => {
     if (paused) return;
     clock += seconds;
-    left += seconds;
-    // The small margin stops float error from dropping the last step.
-    while (left >= STEP - 1e-9) {
-      const input = readInput();
-      recorder?.step(input);
-      sim.step(input);
-      left -= STEP;
-    }
+    loop.run(seconds);
   };
 
   return {
     pause,
     /** Seconds for effects. Unlike `state.time` it goes on after a win or a loss, and in test mode only `advance()` moves it. */
     get clock() { return clock; },
+    /** The state to draw. Each call mixes it anew. */
+    get shown() { return loop.shown; },
     /** Call once per frame with the real time since the last frame. Does nothing in test mode. */
     tick(deltaMs: number): void {
       menu.frame();
@@ -135,13 +137,14 @@ export function createHarness(sim: Sim, readInput: () => Input, audit: () => str
       if (!testMode) return;
       window.__GAME__ = {
         ready: true,
-        seed: (n) => { left = clock = 0; pause(false); sim.reset(n); recorder.begin(n); },
+        seed: (n) => { loop.cut(); clock = 0; pause(false); sim.reset(n); recorder.begin(n); },
         state: () => structuredClone(sim.state),
         advance: async (ms) => { steps(ms / 1000); await painted(); return structuredClone(sim.state); },
         scenario: async (name) => { sim.scenario(name); recorder.scenario(name); await painted(); return structuredClone(sim.state); },
         recording: recorder.replay,
         replay: async (saved, seconds = Infinity) => {
-          left = clock = 0;
+          loop.cut();
+          clock = 0;
           pause(false);
           let steps = Math.round(seconds / STEP);
           for (const _ of playBack(sim, saved)) {

@@ -40,6 +40,25 @@ from `tool-list.md` in `playreel:playreel`. In first person make shards smaller 
 - **Gamepad:** `pad.vibrationActuator?.playEffect('dual-rumble', { duration: 180, strongMagnitude: 0.3, weakMagnitude: 0.3 })`.
   For a heavy hit use 250 ms and 0.9.
 
+## Even on every screen
+
+The rules go in 60 steps a second. A screen of 144 pictures shows each step two or three times, and everything trembles, most of all with a camera that follows.
+**No test in `?test=1` shows it,** because there time goes in whole steps. Measured with the starter at 144 pictures a second: the speed of the player changed by 200 percent from one
+picture to the next, and by less than 0.1 when drawn between two steps. The price is a picture that is at most one step, 17 ms, behind the rules.
+
+`harness.shown` is that picture, and `between()` in `sim.ts` says what is mixed. Change it with your `State`:
+
+- **Mix** places, times and turns. A turn goes the short way round, or a body spins once when its angle jumps from 180 to -180 degrees.
+- **Never mix** a pose, the time inside a pose that has just changed, a jump to another place, a cut in a film, or something born in this step. They come from the last step.
+- A jump shorter than a fast step is not seen by its distance. Count jumps in the state, and compare the count.
+- `tests/bot.ts` runs the real loop at 60 to 144 pictures a second, even and uneven, and fails above 1 percent. Add each thing that moves by itself: a door, the camera, the eye of a film.
+- The camera reads `harness.shown` too, never `sim.state`. One follows the picture and the other the rules, so together they tremble again.
+
+**A follower stays behind.** A camera, a hip or a door on `x += (goal - x) * (1 - Math.exp(-k * dt))` is `speed / k` late while the goal moves: at 3 m/s and k = 6 half a metre. A stiffer
+one trembles. Aim ahead instead, at `goal + speedOfGoal / k`. Then it arrives without delay and stays soft.
+
+**Never start a running clip again from its beginning.** Two rolls or two shots in a row throw the body from the last pose to the first: "In three.js" in `characters.md` of `playreel:assets`.
+
 ## Rules
 
 - Send all feedback through one function, such as `feedback(event)`. It picks sound, shake, flash and particles together,

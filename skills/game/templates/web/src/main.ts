@@ -3,7 +3,7 @@ import { createHarness, hidden } from './harness.ts';
 import { createInput } from './input.ts';
 import { progress } from './loading.ts';
 import { use } from './settings.ts';
-import { Sim, type GameEvent } from './sim.ts';
+import { between, Sim, type GameEvent } from './sim.ts';
 import { playEvent, playMusic } from './sound.ts';
 import { TUNING as T } from './tuning.ts';
 
@@ -14,7 +14,7 @@ class Play extends Phaser.Scene {
   private score!: Phaser.GameObjects.Text;
   private banner!: Phaser.GameObjects.Text;
   private shake = true;
-  private harness = createHarness(sim, createInput(), () => this.audit());
+  private harness = createHarness(sim, createInput(), () => this.audit(), between);
 
   preload(): void {
     this.load.on('progress', progress); // For the pictures and sounds you add here.
@@ -41,7 +41,7 @@ class Play extends Phaser.Scene {
   update(_time: number, delta: number): void {
     this.harness.tick(delta);
     playMusic(this.harness.clock);
-    const s = sim.state;
+    const s = this.harness.shown;
     for (const event of sim.events.splice(0)) this.feedback(event);
 
     this.g.clear();

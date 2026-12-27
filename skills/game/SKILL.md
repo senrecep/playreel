@@ -36,6 +36,7 @@ For a game through the eyes of the player read `references/first-person.md`. It 
 | `src/main.ts` | The view: draws the state and plays effects |
 | `src/input.ts`, `src/touch.ts` | Keyboard and touch, turned into one neutral input. Buttons that work while the other thumb steers |
 | `src/harness.ts` | Fixed steps, pause, the saved round, and `window.__GAME__` for tests |
+| `src/steps.ts` | Draws the picture between two steps, so nothing trembles on a screen of 75 to 144 pictures a second |
 | `src/menu.ts`, `src/settings.ts` | The pause menu, its settings and the list of keys |
 | `src/sound.ts` | A volume for each channel, with placeholder tones |
 | `src/saves.ts` | Saves that survive a full storage, a broken file and an update |
@@ -77,6 +78,7 @@ For a game through the eyes of the player read `references/first-person.md`. It 
 - The rules advance in steps of 1/60 s. The view may use real time for effects, never for rules.
 - What makes time pass faster, such as sleep, runs more steps or moves every counter by the same hours: hunger, fire, weather. Test that they agree afterwards.
 - The view reads the state and never changes it. Things that happened arrive through `sim.events`.
+- Draw from `harness.shown`, decide from `sim.state`. Rewrite `between()` in `sim.ts` together with your `State`: "Even on every screen" in `references/feel.md`.
 - `window.__GAME__` exists only with `?test=1`, in the dev server or in a `playtest` build. A release build does not contain it.
 - When you add a mechanic, add a `scenario()` that starts right before it, and a test that reaches it with real keys.
 

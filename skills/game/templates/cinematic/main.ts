@@ -8,7 +8,7 @@ import { createInput } from './input.ts';
 import { createLook, LOOK } from './look.ts';
 import { HALF, LENGTH, roadX, roadY } from './road.ts';
 import { use } from './settings.ts';
-import { Sim } from './sim.ts';
+import { between, Sim } from './sim.ts';
 import { playEvent, playMusic } from './sound.ts';
 import { TUNING as T } from './tuning.ts';
 import { buildWorld, stoneGeometry } from './world.ts';
@@ -17,7 +17,7 @@ const sim = new Sim(Date.now());
 const harness = createHarness(sim, createInput(), () => {
   const { x, y } = here.clone().project(camera);
   return [...auditHud(), ...hidden(((x + 1) / 2) * innerWidth, ((1 - y) / 2) * innerHeight)];
-});
+}, between);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 6000);
 const look = await createLook(scene, camera);
@@ -74,11 +74,12 @@ const coins = pool(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 28).rotateX(Math.P
 
 const at = new THREE.Object3D();
 function place(mesh: THREE.InstancedMesh, bodies: { id: number; x: number; y: number }[], s: number, size: number, lift: number, spin: number): void {
+  const { player, time } = harness.shown;
   mesh.count = Math.min(bodies.length, 64);
   for (let i = 0; i < mesh.count; i++) {
-    const b = bodies[i], ahead = s + (sim.state.player.y - b.y) / ALONG;
+    const b = bodies[i], ahead = s + (player.y - b.y) / ALONG;
     at.position.set(roadX(ahead) + lane(b.x), roadY(ahead) + lift, -ahead);
-    at.rotation.y = b.id + sim.state.time * spin;
+    at.rotation.y = b.id + time * spin;
     at.scale.setScalar(size);
     at.updateMatrix();
     mesh.setMatrixAt(i, at.matrix);
@@ -107,7 +108,7 @@ look.renderer.setAnimationLoop((now) => {
   const dt = timer.getDelta();
   harness.tick(dt * 1000);
   playMusic(harness.clock);
-  const { state } = sim;
+  const state = harness.shown;
   showHud(state);
   // shortcut: after LENGTH metres the road starts again with a cut, long runs need a longer or looping road
   const s = travelled(state.time) % (LENGTH - 200);

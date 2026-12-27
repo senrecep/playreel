@@ -23,6 +23,21 @@ export const isSaved = (d: any): d is Saved => Number.isFinite(d?.random) && Num
 export const EVENTS = ['start', 'coin', 'hit', 'win'] as const;
 export type GameEvent = (typeof EVENTS)[number];
 
+/** Further than this in one step is a jump to another place and no way. A shorter jump needs a sign in the state, or the picture glides over it. */
+const JUMP = 60;
+/**
+ * The picture between two steps, see steps.ts. Only what moves by itself is mixed: a place, a time, a turn (the short way round). A pose, a word or a count comes from
+ * the last step. What was just born, what jumped and another phase stand at once where the rules have them.
+ */
+export function between(from: State, to: State, part: number): State {
+  if (from.phase !== to.phase) return to;
+  const mix = (a: number, b: number) => a + (b - a) * part;
+  const way = <P extends { x: number; y: number }>(a: P | undefined, b: P): P =>
+    (!a || Math.hypot(b.x - a.x, b.y - a.y) > JUMP ? b : { ...b, x: mix(a.x, b.x), y: mix(a.y, b.y) });
+  const all = (a: Body[], b: Body[]) => { const was = new Map(a.map((body) => [body.id, body])); return b.map((body) => way(was.get(body.id), body)); };
+  return { ...to, time: mix(from.time, to.time), player: way(from.player, to.player), rocks: all(from.rocks, to.rocks), coins: all(from.coins, to.coins) };
+}
+
 export class Sim {
   state!: State;
   /** Events since the last render. The view reads them for sound and effects, then empties the list. */
