@@ -97,7 +97,8 @@ For a game through the eyes of the player read `references/first-person.md`. It 
 | It should look like a film: low sun, haze, speed | `references/cinematic.md` |
 | It should look like a photograph, or a 3D game needs a frame budget. What a view costs: `scripts/measure.mjs` | `references/photoreal.md` |
 | "Make it realistic", or it looks like plastic: techniques by name, from normal mapping and ambient occlusion to screen space reflection, motion blur and volumetric fog, with code, cost and usual failure | `references/techniques.md` |
-| Mountains, forest, meadow, a lake: ten techniques by name, and a place that runs, from golden hour to a night with stars | `references/landscape.md` |
+| Mountains, forest, meadow, a lake: ten techniques by name, and a place that runs | `references/landscape.md` |
+| The sun goes down while one looks: golden hour, sunset, blue hour, stars and moon | `references/evening.md` |
 | Rain (`templates/parts/rain.ts`), snow, fog, night, another hour of the day | `references/weather.md` |
 | Hands and a gun in view, aiming, a shooting range | `references/first-person.md` |
 | Enemies that see and shoot, weapon numbers | `references/enemies.md` |

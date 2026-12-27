@@ -155,9 +155,11 @@ export function buildWorld(scene: THREE.Scene, sunDirection: THREE.Vector3): (s:
     const side = n.x.abs().pow(3).div(n.x.abs().pow(3).add(n.z.abs().pow(3)).add(1e-4));
     const bent = at(flat, 1300).a.sub(0.5).mul(160); // or the same crack shows again every so many metres of a far wall
     const face = (size: number) => [at(p.zy.add(bent), size), at(p.xy.add(bent), size)], big = face(150), small = face(17);
-    const both = (f: any[]) => mix(f[1], f[0], side) as any, crag = both(big), grain = both(small);
+    // On a far wall one sees many repeats of a picture side by side, as rows. So each size gives way to a larger one with the distance.
+    const huge = face(640), close = cameraPosition.distance(p).smoothstep(1100, 250);
+    const both = (f: any[]) => mix(f[1], f[0], side) as any, crag = mix(both(huge), both(big), close.mul(0.65).add(0.35)) as any, grain = { r: mix(float(0.5), both(small).r, close) as any };
     const steep = n.y.add(wide.a.sub(0.5).mul(0.22)).add(mid.r.sub(0.5).mul(0.1)).smoothstep(0.82, 0.68);
-    const layers = sin(p.y.mul(0.16).add(crag.a.mul(9))).mul(0.5).add(0.5);
+    const layers = sin(p.y.mul(0.16).add(crag.a.mul(9))).mul(close.mul(0.35).add(0.15)).add(0.5);
     const stone = mix(color(0x4d4a48), color(0xa39a8f), crag.r.mul(0.55).add(grain.r.mul(0.45))).mul(mix(float(0.78), float(1.12), layers));
     const moss = mix(mix(color(0x2f3a1a), color(0x5f6428), wide.a), color(0x86703a), mid.a.mul(0.75)).mul(fine.r.mul(0.7).add(0.55));
     const scree = mix(color(0x57524c), color(0x9a9186), texture(pebbles, flat.div(6)).a).mul(mid.r.mul(0.5).add(0.7));
@@ -176,7 +178,7 @@ export function buildWorld(scene: THREE.Scene, sunDirection: THREE.Vector3): (s:
     earth.roughnessNode = mix(mix(float(0.96), float(0.8), wet), float(0.55), snow);
     const level = mix(slope(fine).mul(0.5).add(slope(mid).mul(0.6)), slope(pebble).mul(0.6), path.max(beach)).mul(snow.mul(-0.75).add(1)) as any;
     const wall = (f: any[], much: number) => mix(vec3(slope(f[1]).x, slope(f[1]).y, 0), vec3(0, slope(f[0]).y, slope(f[0]).x), side).mul(much);
-    const tilt = mix(vec3(level.x, 0, level.y), wall(big, 1.5).add(wall(small, 0.9)).mul(snow.mul(-0.6).add(1)), steep);
+    const tilt = mix(vec3(level.x, 0, level.y), wall(big, 1.5).mul(close.mul(0.6).add(0.4)).add(wall(huge, 1.8).mul(close.oneMinus())).add(wall(small, 0.9).mul(close)).mul(snow.mul(-0.6).add(1)), steep);
     earth.normalNode = transformNormalToView(n.sub(tilt).normalize());
   } else earth.colorNode = color(0x6b6a55);
   const terrain = new THREE.Mesh(ground, earth);
