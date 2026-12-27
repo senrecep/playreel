@@ -566,6 +566,21 @@ save("walker.glb")
     const top = (rough) => Math.max(...Array.from({ length: 400 }, (_, i) => height(300 + (i % 20) * 60, -100 * Math.floor(i / 20), rough)));
     assert.ok(top(true) > 600 && top(false) < 450, `${top(true)} and ${top(false)} m`);
   },
+  async 'the muddy track is wide, holds water and leaves the lake land as it was for others'() {
+    const templates = join(work, 'offroad-land');
+    for (const from of ['landscape/road.ts', 'offroad/src/track.ts']) cpSync(script(`game/templates/${from}`), join(templates, basename(from)));
+    const flat = await import(pathToFileURL(script('game/templates/landscape/road.ts'))), before = flat.groundY(300, 0);
+    const { FINISH, ground, POOLS, softness, waterAt } = await import(pathToFileURL(join(templates, 'track.ts'))), { roadX, roadY } = await import(pathToFileURL(join(templates, 'road.ts')));
+    let soft = 0, wet = 0;
+    for (let s = 0; s <= FINISH; s += 5) {
+      const middle = ground(roadX(s), -s);
+      assert.ok(Math.abs(middle - roadY(s)) < 0.6, `${s} m: the ground is ${middle}, the track ${roadY(s)}`);
+      if (softness(roadX(s), -s) > 0.6) soft++;
+      if (Math.min(...[-0.8, 0, 0.8].map((d) => ground(roadX(s) + d, -s))) < waterAt(s)) wet++;
+    }
+    assert.ok(POOLS.length > 5 && soft > 20 && wet > 10, `${POOLS.length} pools, ${soft} soft and ${wet} wet places`);
+    assert.equal(flat.groundY(300, 0), before);
+  },
   'the bot of the web template counts every event and names the one that never happens'() {
     const game = join(work, 'game');
     cpSync(script('game/templates/web'), game, { recursive: true, filter: (f) => !/node_modules|dist|test-results|shots/.test(basename(f)) });

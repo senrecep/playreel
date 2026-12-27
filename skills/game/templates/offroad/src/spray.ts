@@ -28,14 +28,14 @@ export function createSpray(scene: THREE.Scene, at: (p: any, size: number) => an
   /** Air slows small bits down: speed falls by `slow` per second. */
   const flight = (t: any, slow: number, fall: number) => { const k = t.mul(-slow).exp().oneMinus().div(slow); return born.xyz.add(way.xyz.mul(k)).add(vec3(0, float(-fall).mul(t.sub(k).div(slow)) as any, 0)); };
 
-  const lump = mergeVertices(new THREE.IcosahedronGeometry(1, 2).deleteAttribute('uv').deleteAttribute('normal')), v = lump.attributes.position;
+  const lump = mergeVertices(new THREE.IcosahedronGeometry(1, 1).deleteAttribute('uv').deleteAttribute('normal')), v = lump.attributes.position;
   for (let i = 0; i < v.count; i++) { const k = 0.85 + 0.14 * Math.sin(v.getX(i) * 5 + v.getY(i) * 3) * Math.cos(v.getZ(i) * 4); v.setXYZ(i, v.getX(i) * k, v.getY(i) * k, v.getZ(i) * k); }
   lump.computeVertexNormals();
   const clay = new THREE.MeshStandardNodeMaterial({ roughness: 0.42, color: 0x3a2b1c });
   // Below 0 the size means water.
   const wetBit = varying(way.w.step(0)) as any, tone = varying(born.x.mul(91.7).add(born.z.mul(57.3)).fract()) as any;
-  clay.colorNode = mix(color(0x707872), mix(color(0x2a1f15), color(0x5e4932), tone), wetBit) as any; // water is dark, and bright only where it mirrors
-  clay.roughnessNode = mix(float(0.12), float(0.45), wetBit) as any;
+  clay.colorNode = mix(color(0x707872), mix(color(0x2c1d11), color(0x5c4128), tone), wetBit) as any; // water is dark, and bright only where it mirrors
+  clay.roughnessNode = mix(float(0.12), float(0.85), wetBit) as any;
   clay.positionNode = Fn(() => {
     const here = flight(age, 0.9, 9.81).toVar(), before = flight(age.sub(1 / 60).max(0), 0.9, 9.81).toVar(), move = here.sub(before), pace = move.length().max(1e-4), ahead = move.div(pace);
     // A wet clod is pulled long in its flight.
@@ -81,7 +81,7 @@ export function createSpray(scene: THREE.Scene, at: (p: any, size: number) => an
           const v = [0, 1, 2].map((k) => car.speed[k] * 0.72 + back[k] * dir * Math.cos(a) * tyre * (0.55 + random() * 0.5) + up[k] * (Math.sin(a) * tyre * (0.35 + random() * 0.5) + random() * 1.3) + right[k] * side);
           if (water) { const out = Math.sign(i % 2 ? 1 : -1) * (1 + random() * 3) * Math.min(1.4, pace / 8); for (let k = 0; k < 3; k++) v[k] = car.speed[k] * (0.35 + random() * 0.35) + right[k] * out * (random() < 0.75 ? 1 : -0.7) + (k === 1 ? 0.8 + random() * 3.2 * Math.min(1.3, pace / 9) : 0); }
           if (from[1] < ground(from[0], from[2]) - 0.05) from[1] = ground(from[0], from[2]);
-          if (random() < 0.9) clods.throw(from, t, v, water ? -0.003 - random() ** 4 * 0.0095 : 0.005 + random() ** 5 * 0.032);
+          if (random() < 0.9) clods.throw(from, t, v, water ? -0.003 - random() ** 4 * 0.0095 : 0.005 + random() ** 6 * 0.028);
           else veils.throw(from, t, v.map((s) => s * 0.7), (0.35 + random() * 0.5) * (water ? 1 : -1));
         }
       });
