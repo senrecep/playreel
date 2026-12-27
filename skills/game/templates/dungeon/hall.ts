@@ -184,10 +184,10 @@ export function buildHall(scene: THREE.Scene): Hall {
   /** Where it is damp: large patches that go through floor and walls alike, wettest near the ground, and in runs below a leak. */
   const patch = texture(rough, vec2(p.x.add(p.y.mul(0.35)), p.z.add(p.y.mul(0.2))).div(17)).a as any;
   const leak = texture(rough, vec2(p.z.mul(0.21).add(p.x.mul(0.13)), p.y.mul(0.012))).a.smoothstep(0.56, 0.7) as any;
-  const damp = patch.smoothstep(0.4, 0.62).mul(p.y.smoothstep(3.2, 0).mul(0.75).add(0.25)).max(leak.mul(p.y.smoothstep(5.5, 0.5)).mul(0.8)).toVar() as any;
+  const damp = patch.smoothstep(0.4, 0.62).mul(p.y.smoothstep(0, 3.2).oneMinus().mul(0.75).add(0.25)).max(leak.mul(p.y.smoothstep(0.5, 5.5).oneMinus()).mul(0.8)).toVar() as any;
   const tint = (dark: number, light: number, t: any) => mix(color(dark), color(light), t) as any;
   /** Moss grows where three things meet: damp, a face that looks up, and a hold for its roots. On a dry or upright stone there is none. */
-  const moss = (facing: any, hold: any) => (on('moss') ? damp.mul(facing.y.smoothstep(0.12, 0.7).mul(0.9).add(p.y.smoothstep(1.1, 0).mul(0.34))).add(hold.mul(damp).mul(0.35)).add(read(0.9, 0.3).r.sub(0.5).mul(0.9)).smoothstep(0.42, 0.62) : float(0)) as any;
+  const moss = (facing: any, hold: any) => (on('moss') ? damp.mul(facing.y.smoothstep(0.12, 0.7).mul(0.9).add(p.y.smoothstep(0, 1.1).oneMinus().mul(0.34))).add(hold.mul(damp).mul(0.35)).add(read(0.9, 0.3).r.sub(0.5).mul(0.9)).smoothstep(0.42, 0.62) : float(0)) as any;
   const green = (t: any) => tint(0x1c2a0e, 0x66803a, t);
   const view = (v: any) => (cameraViewMatrix as any).transformDirection(v);
 
@@ -199,7 +199,7 @@ export function buildHall(scene: THREE.Scene): Hall {
     const bare = on('noise') ? tint(0x35363a, 0x97958f, tone.mul(0.5).add(big.r.mul(0.55)).add(small.r.mul(0.35)).sub(0.2)).mul(big.a.mul(0.5).add(0.72)) : color(0x6a6864);
     // Soot above, dark where it is damp.
     const dark = on('wet') ? damp.mul(0.5).oneMinus() : float(1);
-    stone.colorNode = mix((bare as any).mul(dark).mul(p.y.smoothstep(6.5, 3.5).mul(0.5).add(0.5)), green(small.r.mul(1.3).sub(0.2)), m);
+    stone.colorNode = mix((bare as any).mul(dark).mul(p.y.smoothstep(3.5, 6.5).oneMinus().mul(0.5).add(0.5)), green(small.r.mul(1.3).sub(0.2)), m);
     stone.normalNode = view((mix(bumped, soft, m) as any).normalize());
     stone.roughnessNode = mix(on('wet') ? float(0.9).sub(damp.mul(0.42)).sub(small.r.mul(damp).mul(0.2)) : float(0.9), float(0.97), m) as any;
   }

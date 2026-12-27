@@ -14,7 +14,7 @@ export function dice(a: number, b = 0, c = 0): number {
 }
 
 export interface Stone { x: number; y: number; w: number; h: number; out: number; tone: number }
-/** A wall of `wide` by `high` metres as courses of single stones. `out` is how far each one stands in front of the wall, and the joints are never above each other. */
+/** A wall of `wide` by `high` metres as courses of single stones. `out` is how far each one stands in front of the wall. Every other row begins with a shorter stone. */
 export function courses(wide: number, high: number, seed: number): Stone[] {
   const stones: Stone[] = [];
   for (let y = 0, row = 0; y < high - 0.05; row++) {

@@ -1,6 +1,7 @@
 // Torches: the flames, and the few real lights that walk from torch to torch with the player.
 // A light with a shadow draws the scene six more times, once for each side of a cube. So only the nearest few cast one. takeSeats() in plan.ts says who.
-// `?off=` takes a technique away: shadow, flicker, flames, bounce. `?cast=2&map=512` sets the number of shadows and their size.
+// Of those the nearest one is drawn in every picture and the others in turns: a torch does not move, and what walks far away may be a sixtieth of a second late.
+// `?off=` takes a technique away: shadow, flicker, flames, bounce. `turns` draws all shadows in every picture. `?cast=2&map=512` sets the number of shadows and their size.
 import * as THREE from 'three/webgpu';
 import { attribute, cameraPosition, float, Fn, Loop, mix, mrt, normalWorld, positionGeometry, positionWorld, sin, texture, uniform, uniformArray, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -53,7 +54,7 @@ export function createTorches(scene: THREE.Scene, rough: THREE.Texture) {
       const l = placeNode.element(i), d = l.xyz.sub(positionWorld), far = d.dot(d);
       sum.addAssign(tintNode.element(i).rgb.mul(vec3(0.92, 0.88, 0.84)).mul(l.w.div(far.add(5))).mul(normalWorld.dot(d.div(far.sqrt())).mul(0.35).add(0.65)));
     });
-    return sum.mul(live('bounce')).mul(0.16).add(vec3(0.55, 0.75, 1).mul(live('dark')));
+    return sum.mul(live('bounce')).mul(2.6).add(vec3(0.55, 0.75, 1).mul(live('dark')));
   })()) as any;
   scene.add(back);
 
@@ -77,7 +78,7 @@ export function createTorches(scene: THREE.Scene, rough: THREE.Texture) {
     const bent = x.add(slow.r.sub(0.5).mul(y).mul(2.4)), wide = y.smoothstep(-0.05, 0.16).mul(y.oneMinus().pow(0.8)).mul(0.62).add(0.02);
     const body = bent.abs().div(wide).oneMinus().sub(fast.r.sub(0.36).mul(y).mul(3.4)).toVar(), heat = body.smoothstep(0, 0.9), shape = body.smoothstep(0, 0.28);
     const beat = sin(clock.mul(9.7).add(k.mul(2.1))).mul(0.09).add(1);
-    flame.colorNode = vec4((mix(vec3(1.0, 0.16, 0.02) as any, vec3(1.0, 0.62, 0.2), heat) as any).mul(heat.mul(9).add(1.6)).mul(beat).add(vec3(0.05, 0.12, 0.5).mul(y.smoothstep(0.22, 0.05)).mul(shape)), shape.mul(y.smoothstep(1, 0.75)));
+    flame.colorNode = vec4((mix(vec3(1.0, 0.16, 0.02) as any, vec3(1.0, 0.62, 0.2), heat) as any).mul(heat.mul(9).add(1.6)).mul(beat).add(vec3(0.05, 0.12, 0.5).mul(y.smoothstep(0.05, 0.22).oneMinus()).mul(shape)), shape.mul(y.smoothstep(0.75, 1).oneMinus()));
   }
   const EACH = 9, ember = shine(), embers = Object.assign(new THREE.Mesh(quads(SHOWN * EACH, EACH), ember), { count: SHOWN * EACH, frustumCulled: false });
   {
@@ -88,7 +89,7 @@ export function createTorches(scene: THREE.Scene, rough: THREE.Texture) {
   }
   if (!off.has('flames')) scene.add(flames, embers);
 
-  let shown = NaN;
+  let shown = NaN, picture = 0;
   const o = new THREE.Object3D(), warm = new THREE.Color(FIRE);
   const move = (first: number) => {
     const small = embers.geometry.attributes.root as THREE.InstancedBufferAttribute;
@@ -112,6 +113,9 @@ export function createTorches(scene: THREE.Scene, rough: THREE.Texture) {
       takeSeats(cast, near, BAY * 0.75);
       // The others are asked from a place further ahead, because that is where the player looks.
       takeSeats(plain, near.filter((n) => !cast.some((c) => c.id === n.id)).map((n) => ({ id: n.id, far: Math.abs(-torchAt(n.id).z - s - 14) })), BAY);
+      const turns = !off.has('turns') && CAST > 1, nearest = cast.reduce((best, seat, i) => (seat.share > cast[best].share ? i : best), 0);
+      for (let i = 0; i < CAST; i++) { lights[i].shadow.autoUpdate = !turns; if (turns) lights[i].shadow.needsUpdate = i === nearest || (i - nearest + CAST) % CAST === 1 + (picture % (CAST - 1)); }
+      picture++;
       [...cast, ...plain].forEach((seat, i) => {
         const light = lights[i], beat = seat.id === null ? 0 : flicker(seat.id, t) * (i < CAST ? 1 : seat.share);
         light.intensity = LOOK.torch * beat;

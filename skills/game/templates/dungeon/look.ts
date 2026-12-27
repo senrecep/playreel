@@ -3,7 +3,7 @@
 import * as THREE from 'three/webgpu';
 import {
   builtinAOContext, cdl, exp, float, Fn, frameId, getViewPosition, interleavedGradientNoise, Loop, mix, mrt, normalView, output, pass, renderOutput,
-  screenCoordinate, screenUV, select, texture, time, uniform, vec2, vec3, vec4, velocity,
+  screenCoordinate, screenUV, select, texture, uniform, vec2, vec3, vec4, velocity,
 } from 'three/tsl';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
@@ -39,11 +39,11 @@ export async function createLook(scene: THREE.Scene, camera: THREE.PerspectiveCa
     shade.resolutionScale = 0.5; shade.radius.value = 0.6; shade.useTemporalFiltering = !off.has('traa');
     world.contextNode = builtinAOContext((shade.getTextureNode() as any).sample(screenUV).r);
   }
-  let image: any = world.getTextureNode('output');
+  let image: any = world.getTextureNode('output'), now = 0;
 
   // Air and mist in one drawing over the whole picture. In the material of each thing it would be counted again for every bone behind a bone.
   if (!off.has('mist') || !off.has('air')) {
-    const inverse = uniform(camera.projectionMatrixInverse), eye = uniform(camera.matrixWorld), TOP = 1.7, STEPS = 6;
+    const inverse = uniform(camera.projectionMatrixInverse), eye = uniform(camera.matrixWorld), clock = uniform(0).onRenderUpdate(() => now), TOP = 1.7, STEPS = 6;
     image = Fn(() => {
       const clear = world.getTextureNode('output').toVar() as any, view = getViewPosition(screenUV, (depth as any).r, inverse as any), end = (eye as any).mul(vec4(view, 1)).xyz;
       // Not `cameraPosition`: in a full-screen drawing that is the place of the camera of the full-screen triangle.
@@ -56,7 +56,7 @@ export async function createLook(scene: THREE.Scene, camera: THREE.PerspectiveCa
         const shift = interleavedGradientNoise(screenCoordinate.add(float(frameId.mod(16)).mul(5.588)) as any);
         Loop(STEPS, ({ i }: any) => {
           const p = from.add(ray.mul(start.add(part.mul(float(i).add(shift))))).toVar();
-          const bank = texture(rough, p.xz.div(11).add(time.mul(vec2(0.006, 0.011)))).a.mul(0.7).add(texture(rough, p.xz.div(3.7).sub(time.mul(vec2(0.013, 0.007)))).a.mul(0.3)).smoothstep(0.42, 0.62) as any;
+          const bank = texture(rough, p.xz.div(11).add(clock.mul(vec2(0.006, 0.011)))).a.mul(0.7).add(texture(rough, p.xz.div(3.7).sub(clock.mul(vec2(0.013, 0.007)))).a.mul(0.3)).smoothstep(0.42, 0.62) as any;
           const thick = p.y.max(0).div(bank.mul(0.26).add(0.08)).negate().exp().mul(bank.mul(0.93).add(0.07)).mul(float(TOP).sub(p.y).smoothstep(0, 0.5)).mul(live('mist'));
           const kept = exp(thick.mul(metres).negate()).toVar();
           sum.addAssign(lamps.glow(p).mul(vec3(0.62, 0.8, 1.02)).add(vec3(0.02, 0.019, 0.02)).mul(left).mul(kept.oneMinus()).mul(0.5));
@@ -79,7 +79,8 @@ export async function createLook(scene: THREE.Scene, camera: THREE.PerspectiveCa
   image = vec4(image.rgb.mul(edge), 1);
   // The tone curve runs here, because grading works on finished colours. The pipeline must not run it again.
   image = renderOutput(image);
-  if (!off.has('grade')) image = vec4((cdl as any)(image, vec3(1.03, 1.0, 0.98), vec3(-0.012, 0, 0.02), vec3(1.04, 1.02, 0.98), float(0.94)).rgb, 1);
+  // Dark places go to blue, bright ones to amber: the offset moves the dark end, the slope the bright one.
+  if (!off.has('grade')) image = vec4((cdl as any)(image, vec3(1.07, 1.0, 0.93), vec3(-0.024, -0.002, 0.03), vec3(1.08, 1.03, 0.97), float(1)).rgb, 1);
   const pipeline = new THREE.RenderPipeline(renderer, image);
   pipeline.outputColorTransform = false;
 
@@ -92,5 +93,9 @@ export async function createLook(scene: THREE.Scene, camera: THREE.PerspectiveCa
     if (slow < 1.5 || ratio <= 0.6) return;
     slow = 0; ratio = Math.max(0.6, ratio * 0.8); resize();
   };
-  return { renderer, resize, setQuality, keepUp, render: () => { renderer.toneMappingExposure = LOOK.exposure; pipeline.render(); } };
+  return {
+    renderer, resize, setQuality, keepUp,
+    /** `t`: seconds of the game. The mist drifts by them and not by a clock of its own, so a paused game stands still and test pictures repeat. */
+    render: (t: number) => { now = t; renderer.toneMappingExposure = LOOK.exposure; pipeline.render(); },
+  };
 }

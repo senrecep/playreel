@@ -566,6 +566,22 @@ save("walker.glb")
     const top = (rough) => Math.max(...Array.from({ length: 400 }, (_, i) => height(300 + (i % 20) * 60, -100 * Math.floor(i / 20), rough)));
     assert.ok(top(true) > 600 && top(false) < 450, `${top(true)} and ${top(false)} m`);
   },
+  async 'the walls of the dungeon have no holes, and a torch keeps its light until the shadow has faded'() {
+    const { BAY, courses, takeSeats, torchAt } = await import(pathToFileURL(script('game/templates/dungeon/plan.ts')));
+    for (let seed = 0; seed < 40; seed++) {
+      const stones = courses(6, 6.7, seed), area = stones.reduce((sum, s) => sum + s.w * s.h, 0);
+      assert.ok(Math.abs(area - 6 * 6.7) < 1e-6 && stones.every((s) => s.w >= 0.2 && s.h > 0.1 && s.x + s.w / 2 < 6 + 1e-6), `wall ${seed}: ${area} m2`);
+    }
+    const seats = [{ id: null, share: 0 }, { id: null, share: 0 }, { id: null, share: 0 }];
+    let moved = 0;
+    for (let s = 0; s < 120; s += 0.1) {
+      const before = seats.map((seat) => ({ ...seat })), near = Array.from({ length: 30 }, (_, k) => ({ id: k, far: Math.abs(-torchAt(k).z - s - 5) }));
+      takeSeats(seats, near, BAY * 0.75);
+      assert.equal(new Set(seats.map((seat) => seat.id)).size, 3, `${s} m: two lights at one torch`);
+      if (s) seats.forEach((seat, i) => { if (seat.id === before[i].id) return; moved++; assert.ok(before[i].share < 0.05 && seat.share < 0.05, `${s.toFixed(1)} m: a shadow of ${before[i].share} jumps to ${seat.share}`); });
+    }
+    assert.ok(moved > 15 && moved < 25, `${moved} times in 120 m`);
+  },
   'the bot of the web template counts every event and names the one that never happens'() {
     const game = join(work, 'game');
     cpSync(script('game/templates/web'), game, { recursive: true, filter: (f) => !/node_modules|dist|test-results|shots/.test(basename(f)) });

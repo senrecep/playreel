@@ -24,10 +24,10 @@ export function createWizard(rough: THREE.Texture) {
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, side: THREE.DoubleSide }), weave = texture(rough, uv().mul(vec2(3, 2))) as any, worn = texture(rough, uv().mul(vec2(0.7, 0.5)).add(0.3)) as any;
     m.colorNode = mix(color(dark), color(light), weave.r.mul(0.6).add(worn.a.mul(0.7)).sub(0.25)) as any;
     if (trim) { // A woven band, and dust above the hem.
-      const band = uv().y.sub(0.045).abs().smoothstep(0.02, 0.014), knot = sin(uv().x.mul(260)).mul(0.5).add(0.5);
-      m.colorNode = mix(mix(m.colorNode as any, color(0x6a5c49), uv().y.smoothstep(0.16, 0).mul(worn.r)), mix(color(trim), color(0x2a1d0c), knot.mul(0.6)), band) as any;
+      const band = uv().y.sub(0.045).abs().smoothstep(0.014, 0.02).oneMinus(), knot = sin(uv().x.mul(260)).mul(0.5).add(0.5);
+      m.colorNode = mix(mix(m.colorNode as any, color(0x6a5c49), uv().y.smoothstep(0, 0.16).oneMinus().mul(worn.r)), mix(color(trim), color(0x2a1d0c), knot.mul(0.6)), band) as any;
       // The hem swings with the steps, a little late, and more at the back.
-      const p = positionGeometry, down = p.y.smoothstep(1.0, 0.05), a = p.x.atan(p.z), swing = down.mul(down).mul(pace);
+      const p = positionGeometry, down = p.y.smoothstep(0.05, 1.0).oneMinus(), a = p.x.atan(p.z), swing = down.mul(down).mul(pace);
       m.positionNode = p.add(vec3(sin(stride.sub(down.mul(0.9)).add(a)).mul(0.035).mul(swing), 0, sin(stride.mul(2).sub(down).add(a.mul(2))).mul(0.03).add(0.07).mul(swing)));
     }
     return m;
@@ -87,7 +87,7 @@ export function createWizard(rough: THREE.Texture) {
     const eye = (modelWorldMatrixInverse as any).mul(vec4(cameraPosition, 1)).xyz, at = positionGeometry as any, inside = at.sub(eye).normalize().refract(normalGeometry, float(1 / 1.75)).toVar();
     const out = at.add(inside.mul(float(0.075).sub(at.y.abs().mul(0.3)))).toVar(), side = out.z.atan(out.x).div(6.2832).mul(6).add(6).add(out.y.greaterThan(0.035).select(0.5, 0)).toVar(), cell = side.floor().mod(6).add(out.y.greaterThan(0.035).select(7, 0)).add(out.y.lessThan(-0.05).select(13, 0));
     const own = cell.mul(12.9898).sin().mul(43758.55).fract(), seam = side.fract().sub(0.5).abs().smoothstep(0.44, 0.5), rim = normalView.dot(positionViewDirection).saturate().oneMinus().pow(3);
-    const heart = at.cross(inside).length().smoothstep(0.03, 0).pow(2), vein = (texture(rough, out.xy.add(out.z).mul(3)) as any).r.smoothstep(0.55, 0.8);
+    const heart = at.cross(inside).length().smoothstep(0, 0.03).oneMinus().pow(2), vein = (texture(rough, out.xy.add(out.z).mul(3)) as any).r.smoothstep(0.55, 0.8);
     glass.emissiveNode = (mix(vec3(0.02, 0.22, 0.5) as any, vec3(0.5, 0.95, 1), heart) as any).mul(own.mul(own).mul(0.9).add(heart.mul(0.8)).add(seam.mul(0.7)).add(vein.mul(0.35)).add(rim.mul(0.8)).add(0.02));
   }
   const crystal = put(shape, glass, staff);

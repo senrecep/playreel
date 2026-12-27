@@ -47,9 +47,9 @@ const army = (() => {
   const part = attribute<'float'>('part', 'float') as any, grain = texture(hall.rough, positionGeometry.xy.add(positionGeometry.z.mul(0.7)).mul(1.9)) as any, fine = texture(hall.rough, positionGeometry.zy.mul(vec2(7, 3))) as any;
   const is = (n: number) => part.sub(n).abs().lessThan(0.5), own = (attribute<'vec4'>('soul', 'vec4') as any).x;
   const dirt = grain.r.mul(0.9).add(fine.r.mul(0.5)).sub(own.mul(0.35)).smoothstep(0.35, 0.85).toVar();
-  const bone = mix(color(0x5a4630), color(0xd8caa8), dirt), rust = mix(color(0x43301f), color(0x6c6a68), fine.r.smoothstep(0.42, 0.62)), wood = mix(color(0x2c241a), color(0x6e5a40), fine.r), rag = mix(color(0x2a2220), color(0x5e4038), grain.r.add(own.mul(0.5)).sub(0.2));
+  const bone = mix(color(0x66573f), color(0xddd2b6), dirt), rust = mix(color(0x43301f), color(0x6c6a68), fine.r.smoothstep(0.42, 0.62)), wood = mix(color(0x2c241a), color(0x6e5a40), fine.r), rag = mix(color(0x2a2220), color(0x5e4038), grain.r.add(own.mul(0.5)).sub(0.2));
   const metal = is(WEAR.helmet).or(is(WEAR.sword)).or(is(WEAR.shoulder)) as any, boss = positionGeometry.sub(vec3(0.25, 0.98, 0)).yz.length().lessThan(0.06).or(positionGeometry.sub(vec3(0.25, 0.98, 0)).yz.length().greaterThan(0.25)) as any;
-  const planks = positionGeometry.z.mul(14).fract().sub(0.5).abs().smoothstep(0.5, 0.42) as any;
+  const planks = positionGeometry.z.mul(14).fract().sub(0.5).abs().smoothstep(0.42, 0.5).oneMinus() as any;
   bones.colorNode = select(metal, rust, select(is(WEAR.shield), select(boss, rust, wood.mul(planks.mul(0.7).add(0.3))), select(is(WEAR.spear), wood, select(is(WEAR.cloth), rag, bone))));
   bones.metalnessNode = select(metal, fine.r.smoothstep(0.42, 0.62).mul(0.8), float(0)) as any;
   bones.roughnessNode = select(metal, float(0.42), mix(float(0.9), float(0.55), dirt)) as any;
@@ -122,7 +122,7 @@ const graves = (() => {
     slab.colorNode = mix(color(0x2c2b2a), color(0x807c75), (texture(hall.rough, positionGeometry.xz.mul(0.09).add(own)) as any).r.mul(0.8).add(own.mul(13).fract().mul(0.4))) as any;
     const d = positionGeometry.xz.length(), rag = (texture(hall.rough, positionGeometry.xz.mul(0.35).add(spot.w)) as any).r;
     soil.positionNode = positionGeometry.mul(0.62).add(vec3(spot.x, 0.007, spot.y));
-    soil.colorNode = (vec4 as any)(mix(color(0x0b0907), color(0x2b231a), rag.mul(d)), d.add(rag.sub(0.5).mul(0.9)).smoothstep(0.85, 0.55).mul(since.smoothstep(0.4, 1.2)));
+    soil.colorNode = (vec4 as any)(mix(color(0x0b0907), color(0x2b231a), rag.mul(d)), d.add(rag.sub(0.5).mul(0.9)).smoothstep(0.55, 0.85).oneMinus().mul(since.smoothstep(0.4, 1.2)));
   }
   // One broken piece of paving: five corners, none like the next, wider at the top than below.
   const piece = new THREE.CylinderGeometry(1, 0.86, 2, 5), corner = piece.attributes.position;
@@ -239,6 +239,6 @@ look.renderer.setAnimationLoop((now) => {
   effects.update(t);
   effects.shake(camera, t, 0.15);
   if (!testMode) look.keepUp(dt);
-  look.render();
+  look.render(t);
 });
 harness.ready({ Look: LOOK });
