@@ -100,6 +100,7 @@ For a game through the eyes of the player read `references/first-person.md`. It 
 | Mountains, forest, meadow, a lake: ten techniques by name, and a place that runs | `references/landscape.md` |
 | The sun goes down while one looks: golden hour, sunset, blue hour, stars and moon | `references/evening.md` |
 | A car, mud with tyre marks, puddles, spray, hazy distance | `references/offroad.md` |
+| A city, a night, wet ground, many lamps, rooms behind windows, water on the lens: a street in the rain that runs | `references/night-street.md` |
 | Rain (`templates/parts/rain.ts`), snow, fog, night, another hour of the day | `references/weather.md` |
 | Hands and a gun in view, aiming, a shooting range | `references/first-person.md` |
 | Enemies that see and shoot, weapon numbers | `references/enemies.md` |

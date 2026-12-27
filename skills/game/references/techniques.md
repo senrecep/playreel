@@ -33,6 +33,8 @@ A second list is for landscapes: displacement, procedural textures, alpha-cut fo
 reflection, animated normals, volumetric fog, emissive with bloom. All ten run together in one place: `landscape.md`.
 Tyre marks, wet mud, thrown mud and aerial perspective: `offroad.md`.
 
+A third is for a wet night: rain rings, rooms behind glass, contact shadows, drops on the lens, many lamps by number. They run in `night-street.md`.
+
 ## How to ask
 
 Name the technique, the place, the amount and what would be wrong. Copy this and change the bold words:
