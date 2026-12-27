@@ -143,7 +143,7 @@ export function paintGround(name: string): [HTMLCanvasElement, HTMLCanvasElement
   if (name === 'asphalt') {
     fill(pens, [grey(70), grey(128), orm(0, 0.86)], 0, 0, N, N);
     for (let i = 0; i < 26000; i++) { const x = random() * N, y = random() * N, r = 1 + random() * 2; map.fillStyle = grey(52 + random() * 46); map.fillRect(x, y, r, r); height.fillStyle = grey(90 + random() * 130); height.fillRect(x, y, r, r); }
-    for (let i = 0; i < 5; i++) { let x = random() * N, y = random() * N; for (const [pen, c] of [[map, grey(24)], [height, grey(40)]] as const) { pen.strokeStyle = c; pen.lineWidth = 2; pen.beginPath(); pen.moveTo(x, y); } for (let k = 0; k < 14; k++) { x += random() * 50 - 20; y += random() * 50 - 20; map.lineTo(x, y); height.lineTo(x, y); } map.stroke(); height.stroke(); }
+    for (let i = 0; i < 3; i++) { let x = random() * N, y = random() * N, way = random() * 7; for (const [pen, c] of [[map, 'rgba(24,24,24,.55)'], [height, grey(80)]] as const) { pen.strokeStyle = c; pen.lineWidth = 1.2; pen.beginPath(); pen.moveTo(x, y); } for (let k = 0; k < 60; k++) { way += random() * 1.4 - 0.7; x += Math.cos(way) * 6; y += Math.sin(way) * 6; map.lineTo(x, y); height.lineTo(x, y); } map.stroke(); height.stroke(); }
     noise(0.35, 512);
   } else {
     const [w, h, joint] = name === 'tiles' ? [64, 32, 2] : [128, 128, 3];

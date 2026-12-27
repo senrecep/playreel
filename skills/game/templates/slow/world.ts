@@ -126,13 +126,14 @@ export function buildWorld(renderer: THREE.WebGPURenderer, scene: THREE.Scene, {
     m.lightMap = bakeLight(renderer, mesh, tunnelLights(), 2048, 256); m.lightMapIntensity = Math.PI;
   }
 
-  const walls = fails('wall') ? map.walls.map((w) => ({ ...w, top: w.top + 60 })) : map.walls;
+  // ?fail=wall takes the hill for one solid block and forgets that a road goes through it.
+  const gate = roadX(TUNNEL[1]), walls = fails('wall') ? [...map.walls, { corners: [[gate - 14, 1 - TUNNEL[1]], [gate + 14, 1 - TUNNEL[1]], [gate + 14, -TUNNEL[1]], [gate - 14, -TUNNEL[1]]] as [number, number][], top: 11 }] : map.walls;
   const behind = has('hide') ? createOcclusion(walls, map.cells) : undefined, seen = { cells: map.cells.length, hidden: 0 };
   return {
     seen,
     update(eye: THREE.Vector3, sharp: number, inHill: boolean): void {
       // Under the roof of the tunnel nothing is seen over its walls, however high it is.
-      if (inHill !== wasInHill && !fails('wall')) { wasInHill = inHill; for (const w of map.walls.slice(-hillWalls)) w.top = inHill ? 1e4 : 11; }
+      if (inHill !== wasInHill) { wasInHill = inHill; for (const w of map.walls.slice(-hillWalls)) w.top = inHill ? 1e4 : 11; }
       const hidden = behind?.look(eye.x, eye.y, eye.z, 14);
       if (flag('count') && hidden) seen.hidden = hidden.reduce((n, h) => n + h, 0);
       for (const update of updates) update(eye, sharp, hidden);

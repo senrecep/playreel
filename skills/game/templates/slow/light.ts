@@ -24,15 +24,15 @@ const inside = (s: any, more: number) => s.greaterThan(TUNNEL[0] - more).and(s.l
 /** What the lamps add to a surface. Goes into `emissiveNode`. */
 export const nightLight = (albedo: any, rough: any) => Fn(() => {
   const sum = vec3(0).toVar(), s = positionWorld.z.negate(), across = positionWorld.x.sub(bend(s)), street = across.div(STREET).round().clamp(-1, 1).mul(STREET).toVar();
-  If(inside(s, 16).not(), () => {
+  If(inside(s, 0).not(), () => {
     for (const k of [-1, 0, 1]) {
       const i = s.div(LAMPS).floor().add(k), at = i.add(0.5).mul(LAMPS), side = i.mod(2).mul(-2).add(1);
       const from = vec3(bend(at).add(street).add(side.mul(HALF - 1.7)), 8.05, at.negate());
-      sum.addAssign(shine(from, albedo, rough, (far: any, l: any) => l.y.max(0).pow(1.5).mul(STREET_POWER).div(far.mul(far)).mul(far.div(44).pow(4).oneMinus().clamp(0, 1)).mul(inside(at, 16).select(0, 1))).mul(sodium));
+      sum.addAssign(shine(from, albedo, rough, (far: any, l: any) => l.y.max(0).pow(1.5).mul(STREET_POWER).div(far.mul(far)).mul(far.div(44).pow(4).oneMinus().clamp(0, 1)).mul(inside(at, 6).select(0, 1))).mul(sodium));
     }
     // Shop windows light the pavement in front of them, and what is parked there.
     const wall = float(HALF + WALK).sub(across.sub(street).abs()), slot = s.div(6.4).floor().add(street).mul(12.9898).sin().mul(43758.5453).fract().smoothstep(0.35, 0.8);
-    sum.addAssign(albedo.mul(vec3(1, 0.72, 0.42)).mul(wall.max(0).mul(-0.5).exp()).mul(step(-1, wall)).mul(positionWorld.y.smoothstep(3.6, 0.6)).mul(slot).mul(0.9));
+    sum.addAssign(albedo.mul(vec3(1, 0.72, 0.42)).mul(wall.max(0).mul(-0.5).exp()).mul(step(-1, wall)).mul(positionWorld.y.smoothstep(3.6, 0.6)).mul(slot).mul(inside(s, 14).select(0, 0.9)));
   });
   // Once the tunnel is baked its lamps are gone. Whatever moves through it asks for the six nearest by number instead.
   if (has('bake') && !fails('bake')) If(inside(s, REACH), () => { sum.addAssign(tunnelLamps(albedo, rough)); });
