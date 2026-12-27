@@ -1,18 +1,18 @@
 # Ten techniques for a landscape
 
 A mountain lake at golden hour, with a forest, a meadow and a hut whose windows are lit. It runs, and everything in it is made by code when the page starts: no
-model and no picture is downloaded. Read this for mountains, forests, meadows and water outside. For a wall, a cloth or a lamp close by read `techniques.md`. Rain and snow that fall: `weather.md`.
+model and no picture is downloaded. A real tree or hut takes the place of `treeShape` or `hut`: find it with playreel:assets, and record its licence. Read this for mountains, forests, meadows and water outside. For a wall, a cloth or a lamp close by read `techniques.md`. Rain and snow that fall: `weather.md`.
 
 ## Start
 
-Make the cinematic game as in `cinematic.md`, then copy two files over it:
+Make the cinematic game as in `cinematic.md`, then copy three files over it:
 
 ```bash
-cp "<skill>/templates/landscape/"*.ts src/     # world.ts and road.ts. main.ts, look.ts and the rules stay
+cp "<skill>/templates/landscape/"*.ts src/     # world.ts, road.ts and hour.ts. main.ts, look.ts and the rules stay
 ```
 
 `road.ts` is the shape of the land, without a browser: the height at any place, the road, the shore, the place of the hut. `world.ts` is everything you see. It also sets the
-light, in `LOOK` at the top. Change the shape first, then the light, then the colours. Look from three places on the road after each step: the sun comes through gaps in the western
+light, in `LOOK` at the top. `hour.ts` lets the sun go down when the address asks for it: `evening.md`. Change the shape first, then the light, then the colours. Look from three places on the road after each step: the sun comes through gaps in the western
 wall, so one place says little about the next.
 
 Every technique has a switch in the address. `?off=mirror,mist` takes two away.
@@ -69,6 +69,8 @@ Each of these was seen in a picture of this scene. The names were read in three 
 - **A bright line along the far shore.** The mirror is cut off at the water, so behind the shore it has only sky, and a blurred reading pulls that in. Read a little lower, by the width of the blur.
 - **A glittering lake bed.** Wet stones are smooth, and a low sun makes them shine through the water. The sun must fade with the depth.
 - **Dots in the mist.** With 8 looks along each ray the noise stayed visible at the far shore, with 12 it was gone. That is most of the price of the mist.
+
+- **Mountains with rows of the same scratches.** On a wall 1 km away a picture of 17 m repeats dozens of times. Each size gives way to a larger one with the distance (`close`), up to 640 m. The whole frame took 8.6 ms with it and 8.6 without, in three rounds that differed by 0.7.
 
 **Still there:** in a slow ride of 40 pictures, `flicker.mjs` called 12 of 103 moving places restless. The eight worst were all grass in the lower third, not the trees. Wind and waves are part of that, and nobody separated them.
 A tree changes its shape at 55 and at 240 m in one picture, without a fade. Its light stays.

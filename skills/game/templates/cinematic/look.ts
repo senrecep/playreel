@@ -35,6 +35,9 @@ const shutter = (sharp: any, motion: any, open: any) => Fn(() => {
 /** `?off=blur,bloom` turns effects off, so one screenshot can be compared with another. */
 export const off = new Set((new URLSearchParams(location.search).get('off') ?? '').split(','));
 
+/** Colour grading, for a scene that needs it: a function from picture to picture, set before createLook runs. It works on light, before the tone curve. */
+export const lens: { grade?: (image: any) => any } = {};
+
 export async function createLook(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
   const renderer = new THREE.WebGPURenderer({ antialias: false, forceWebGL: off.has('webgpu') });
   await renderer.init();
@@ -100,6 +103,7 @@ export async function createLook(scene: THREE.Scene, camera: THREE.PerspectiveCa
   image = vec4(image.rgb.min(live('brightest')), 1);
   // Mixed in and not added: a lens scatters a share of all light. Added, the glow of a low sun turns a third of the sky white.
   if (!off.has('bloom')) image = vec4(mix(image.rgb, (bloom(image, 1, 0.6, 0) as any).rgb.div(3), live('bloom')) as any, 1);
+  if (lens.grade) image = lens.grade(image);
   if (!off.has('grain')) image = film(image, live('grain'));
   if (!off.has('vignette')) {
     const edge = screenUV.sub(0.5).length().smoothstep(0.35, 0.85).mul(live('vignette')).oneMinus();

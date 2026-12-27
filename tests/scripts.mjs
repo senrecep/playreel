@@ -566,6 +566,16 @@ save("walker.glb")
     const top = (rough) => Math.max(...Array.from({ length: 400 }, (_, i) => height(300 + (i % 20) * 60, -100 * Math.floor(i / 20), rough)));
     assert.ok(top(true) > 600 && top(false) < 450, `${top(true)} and ${top(false)} m`);
   },
+  'the evening of the mountain lake begins with the light of the lake, and is dark where the moon takes over'() {
+    const read = (f) => readFileSync(script(`game/templates/landscape/${f}`), 'utf8'), hour = read('hour.ts'), world = read('world.ts');
+    const rows = runInContext(hour.match(/const ROWS = (\[\n[^]*?\n\]);/)[1], createContext({}));
+    const [first] = rows, look = (key) => Number(world.match(new RegExp(`${key}: ([\\d.]+)`))[1]);
+    assert.deepEqual([first.sun, first.light, first.sky, first.exposure, first.haze, first.hazeMost], ['sunElevation', 'sunIntensity', 'skyLight', 'exposure', 'hazeDensity', 'hazeBrightest'].map(look));
+    for (const key of ['shade', 'lit']) assert.ok(world.includes(`live('${key}', vec3(${first[key].join(', ')}))`), `${key} in the first row is not the colour of the lake`);
+    rows.forEach((r, i) => assert.ok(!i || (r.sun < rows[i - 1].sun && Object.keys(r).join() === Object.keys(first).join()), `row ${i}`));
+    const change = Number(hour.match(/heightOf\(sunAt\(h, out\)\) > (-[\d.]+)/)[1]), i = rows.findIndex((r) => r.sun < change);
+    for (const r of [rows[i - 1], rows[i]]) assert.ok(r.light === 0 && r.beam === 0 && r.glint.every((v) => v === 0), `light at ${r.sun} degrees, where the sun gives way to the moon at ${change}`);
+  },
   'the bot of the web template counts every event and names the one that never happens'() {
     const game = join(work, 'game');
     cpSync(script('game/templates/web'), game, { recursive: true, filter: (f) => !/node_modules|dist|test-results|shots/.test(basename(f)) });
