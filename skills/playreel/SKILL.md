@@ -71,7 +71,7 @@ Write the answers as a brief of about ten lines and get a yes before you build.
 | When | Read |
 |---|---|
 | The request is a subject and not yet a design | `references/brief.md` |
-| A large game with parts that can be built at the same time | `references/big-build.md`: several agents, without stepping on each other |
+| A large game with parts that can be built at the same time | `references/big-build.md`: several agents, a part behind a switch, work that is cut off, a reference book |
 | Installing something, or choosing between two tools | `references/stack.md` |
 | The result will be sold or published | `references/licences.md` |
 | No page or template covers the request, the default is not enough, or the person names another tool | `references/more-tools.md`: how to find, check and add a tool or a skill |

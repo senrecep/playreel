@@ -31,6 +31,10 @@ npm run update      # builds two versions, updates from one to the other and che
   new version and may come late.
 - A part that the game loads late can be gone after an update. The notice then comes at once, but the game must survive the missing part.
 
+- **A part that waits for the file that waits for it never starts, and there is no error.** `main.ts` says `await import('./late.ts')` at its top level, and `late.ts` takes a value from `main.ts`. In a large game the bundler
+  had put a shared file into the waiting one, so only the release build stood still and the dev server ran. Let a late file take only types from the game, or put what both need into a third file, and open every late part in the release build too.
+- **After publishing ask for every file, more than once.** New files can answer 404 for a short time. Ask again for a minute before you call it broken or go back, and never leave the question out.
+
 How to publish on Cloudflare: `cloudflare.md`. The update test ran against a small server with these headers. `wrangler dev` sent them too.
 The template itself was not deployed to Cloudflare or Netlify.
 
@@ -43,7 +47,8 @@ await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 60
 ```
 
 - Write down two lists: what the first minute needs, and what may come while the person plays, such as far places, music and large textures. Load the second list after the start.
-- Test the start with the second list held back and with one of its files missing. The game must run with a stand-in.
+- Test the start with the second list held back and with one of its files missing. The game must run with a stand-in. The stand-in shows everything that
+  is solid: where the rules stop the player and nothing is drawn, he meets an invisible wall.
 
 ## Let the person play while you work
 

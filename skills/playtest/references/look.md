@@ -28,7 +28,25 @@ distance where they change.
 | `darkest`, brightness that 1 percent of the pixels stay below | 0.12 with the sun ahead, 0.2 with the sun behind | 0.11 | 0.04 |
 | `greenSkyPercent`, green as the highest channel in the upper fifth | 0.5 | 15.8 | 0 |
 
-The last two columns are the opening view at 1280x720. The limits do not fit night, fog, snow, a cartoon, or trees at the top of the picture. For another place measure
+**Is there a hole, does the outside show?** Do not search pictures for it, count. Paint the outside green and all else black, look from each room in six directions, and count the green points. Run with WebGL, not with
+`WebGPURenderer`: a closed room gave 0, a gap of 20 cm under its ceiling 1,736 of 393,216. Take several places in each room, and 1024 for thin slits.
+
+```ts
+function holes(from: THREE.Vector3): number {
+  const seen = new THREE.WebGLCubeRenderTarget(256), eye = new THREE.CubeCamera(0.05, 500, seen), side = new Uint8Array(256 * 256 * 4), sky = scene.background;
+  scene.background = new THREE.Color(0, 1, 0);
+  scene.overrideMaterial = new THREE.MeshBasicMaterial({ color: 0, fog: false });
+  eye.position.copy(from);
+  eye.update(renderer, scene);
+  scene.background = sky; scene.overrideMaterial = null;
+  let green = 0;
+  for (let i = 0; i < 6; i++) { renderer.readRenderTargetPixels(seen, 0, 0, 256, 256, side, i); for (let k = 1; k < side.length; k += 4) if (side[k] > 128) green++; }
+  seen.dispose();
+  return green;
+}
+```
+
+The last two columns of the table are the opening view at 1280x720. The limits do not fit night, fog, snow, a cartoon, or trees at the top of the picture. For another place measure
 three photographs of it first. A photograph can be the first picture of `compare.mjs`.
 
 | What does this effect buy? | How to find out |

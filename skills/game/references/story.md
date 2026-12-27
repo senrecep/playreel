@@ -62,6 +62,8 @@ if ('data' in loaded) sim.state.place = loaded.data;
 - A save that cannot be read is moved to the key with `.broken` at the end before a new one replaces it. A repaired release can read it there.
 - `changed()` says that another tab has saved since. Then load instead of saving, or the older tab wins.
 - When the shape changes, raise `version` and add the step: `upgrades: { 1: (d) => ({ ...d, vars: { ...d.vars, coin: 0 } }) }`.
+- Before each release write some tens of rounds with the version that is online, at all sorts of places, and open them in the new one: is the player in the same place, and can he walk away from it? A changed wall
+  may now stand where he stood, and no check of the shape sees that.
 - The same save on every device needs a server: `cloudflare.md`.
 - Godot, not run here: JSON gives back every number as float, so use `int()`. Never load a player's save as `.tres`, because it can run code.
 

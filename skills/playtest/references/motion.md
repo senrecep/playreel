@@ -61,6 +61,9 @@ const points = await page.evaluate(async () => {
 writeFileSync('shots/walk.json', JSON.stringify({ fps: 60, height: 1.8, points }));
 ```
 
+**Anything that hangs on a distance** jumps in play and looks right in every picture: the reach of a shadow, the strength of a lamp, how far the camera stands. Write its value down as a point too, `[value, 0]`, in every picture
+while real keys walk past the place where it changes, with its usual size as `height`. Tried with made numbers: a shadow that reached 90 m and 60 for one picture was named, a slow drift was not.
+
 ## From a video page
 
 Open the page with Playwright. The timeline of a HyperFrames page can go to any moment:

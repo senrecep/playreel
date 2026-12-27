@@ -27,9 +27,13 @@ The numbers come from one desert game in the browser. They are one project, not 
    cut first when it does not fit. One file has one owner. A file that everybody needs is written once in the base and then closed.
 2. **Check the claims.** Researchers sound sure and are sometimes wrong: here the planner corrected at least four claims at the source, about a texture size, a shadow setting, a
    light effect and a tool. Open the page or the code behind each number that the plan stands on.
+   Then let somebody who did not write the plan try to refute it, against the running code and with measurements, and build each risky piece once in a copy that is thrown away. One plan for a new
+   place read well, and its author had been to the top of it. The one who refuted it sent 150 imitated players through the real rules, and 1 arrived. The place was planned anew before a model was made.
 3. **Base.** The shared part alone: interfaces, light, measuring tools, tests. **Before it is closed, use every interface once** as each part will, with ten
    lines that run. Two parts could not get their data here, because nobody had tried the interface while it was written.
+   Plant a few known faults in every check the project makes for itself, and see it find them before anybody relies on it.
 4. **Numbers from one place.** Positions and sizes come from the file that makes the models. When they are copied by hand, the parts wait for each other.
+   Must two agents work on one place, such as its rules and its model? Fix the shared sizes and names before both start, and let a test compare the two sides.
 5. **Parts,** each in its own copy of the repository, with its own port and its own output folder:
 
    ```
@@ -54,6 +58,30 @@ start: a second browser, another port, a push. Ask for the commit, the commands 
 **One graphics card, many agents.** Let each browser test wait for a lock: `flock -o /tmp/gpu.lock npm run play` (Linux). Start a server that stays **before** the lock, never inside it:
 without `-o` it inherits the open lock file, and the lock stays shut after the test has ended. This once cost 12 minutes. `lsof /tmp/gpu.lock` names the holder.
 
+## A new part behind a switch
+
+A part that takes days grows in the released game, behind a switch in the address such as `?cave`. Then it is never far from the rest, and the person can try it on every device.
+
+```ts
+if (new URLSearchParams(location.search).has('cave')) (await import('./cave.ts')).open(world);
+```
+
+- **Without the switch nothing of it is loaded, not one file.** Test it: collect `page.on('request')` in a run without the switch and look for its files. A model once came down for everybody, because its name was not
+  in the list. So decide by a rule, one folder or one beginning of the name, and not by a list of names.
+- **What was made for the part must stay in it.** An effect for its narrow rooms also ran outside in the sun, and nobody was told. Play the old places with the switch on and off, and compare the pictures.
+- **Open it in the release build too,** in every test round. There a late file can wait for ever for the one that waits for it: "Separate files" in `ship.md` of `playreel:game`.
+- **It opens for all when strangers find their way.** "Can it be found, not only reached" in `levels.md` of `playreel:game` has the steps: a checklist, imitated players, pictures, people who do not know the place.
+- **Before each release** measure the new build against the one online by turns (`photoreal.md` there), open saves of the online version (`story.md` there), and compare changed rules over the whole map (`levels.md`).
+
+## When the work is cut off
+
+A limit, a crash or a closed lid stopped one project four times. What helped, and what did harm:
+
+- **Commit at every step that works,** and keep one note beside the journal: what runs, in which folder and branch, what is next, what is known to be broken. Write it before the stop, not after.
+- **First close what the stopped agents left:** servers, browsers, tests that wait for a lock. Such a queue once held the graphics card for 50 minutes. Stop them by process id, never by name.
+- **Waiting is dear.** An agent that waits for a test reads its whole history again at every step. Start long tests in the background, write their output to a file and read only its last lines.
+- **Give work that is nearly done to a cheaper model,** with a short note: what is finished, what is left, how to prove it. It went on and cost less.
+
 ## When the person has a new wish in the middle
 
 Write it into a roadmap, under the release where it fits, and say so. Change the running round only when it would build the wrong thing. Here two
@@ -65,3 +93,25 @@ Let the person play a fixed build at its own address while you work. When the de
 
 One file, a few lines after each round: what was asked, what was done, the numbers, what went wrong, its cause, and what to do differently. Write
 "not checked" where that is true. It is what a new session reads first.
+
+## Keep a reference book
+
+The journal goes by time. After a few weeks nobody finds in it how the doors work. So a game of this size also gets a book by feature, in `docs/`: a tree of the features, and for each one what it does, in which files, **why** it is as it
+is, what was tried and dropped, and what another game can take over. Refer to code as `src/sim.ts#between`, by file and name, never by line. Whoever changes a feature changes its page in the same commit.
+
+Without a test the book is wrong after the first busy week. This one, as `tests/docs.mjs`, finds files without a page, names that are gone and a missing version. It needs Node 22 and ran as written:
+
+```js
+import { existsSync, globSync, readFileSync } from 'node:fs';
+
+const read = (file) => readFileSync(file, 'utf8'), pages = globSync('docs/*.md'), wrong = [], book = pages.map(read).join('\n');
+for (const file of globSync('{src,tests}/**/*.{ts,mjs}')) if (!book.includes(`\`${file.replaceAll('\\', '/')}`)) wrong.push(`no page names ${file}`);
+for (const page of pages) for (const [, file, name] of read(page).matchAll(/`((?:src|tests)\/[\w./-]+)(?:#([\w$]+))?`/g)) {
+  if (!existsSync(file)) wrong.push(`${page}: ${file} is gone`);
+  else if (name && !new RegExp(`\\b${name}\\b`).test(read(file))) wrong.push(`${page}: ${name} is not in ${file}`);
+}
+if (!book.includes(JSON.parse(read('package.json')).version)) wrong.push('no page names the version in package.json');
+if (wrong.length) { console.error(wrong.join('\n')); process.exit(1); }
+```
+
+It cannot check a reason. Two readers found about 30 mistakes in one book that passed: mostly lists of "take these files along" that lacked one. Make such lists from the import lines with a script, not from memory.

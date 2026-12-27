@@ -21,6 +21,8 @@ come from other people's reports and from the source of the libraries.
 | A character lies on its face with a new clip | The clip was made for another rest pose. Read `characters.md` in `playreel:assets` |
 | Works in development, empty after the build | Absolute paths. Set `base: './'` in Vite and load assets by relative path |
 | The picture shows another game * | An old server still holds the port |
+| Something exists twice, or a change has only half an effect, and a fresh start is fine | The dev server ran while files changed and gave one module out under two addresses. Start it anew before each test run |
+| A test fails only while the computer is busy | It waits on the clock of the game for something that fades on the real clock, or the other way round. Let both use one: `harness.clock` in the web template |
 | `http://localhost:5174 is already used` | Another program holds the port. Change both numbers of `port` in `playwright.config.ts` |
 | A long streak across the picture after a restart * | The trail joined the old place to the new one. Reset it |
 
