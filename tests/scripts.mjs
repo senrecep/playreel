@@ -566,6 +566,28 @@ save("walker.glb")
     const top = (rough) => Math.max(...Array.from({ length: 400 }, (_, i) => height(300 + (i % 20) * 60, -100 * Math.floor(i / 20), rough)));
     assert.ok(top(true) > 600 && top(false) < 450, `${top(true)} and ${top(false)} m`);
   },
+  async 'the plan of the night street leaves no gap, and each light stands where the shader looks for it'() {
+    const game = join(work, 'street');   // the page copies road.ts beside the rng.ts of the web template
+    mkdirSync(game, { recursive: true });
+    for (const f of ['web/src/rng.ts', 'street/road.ts']) cpSync(script(`game/templates/${f}`), join(game, basename(f)));
+    const { beside, HALF, KERB, LAMP, LENGTH, plan, roadX, SLOT, WALK } = await import(pathToFileURL(join(game, 'road.ts')));
+    assert.ok(KERB > 0);
+    const { houses, lamps, shops } = plan();
+    for (const side of [-1, 1]) {
+      const row = houses.filter((h) => Math.sign(h.x - roadX(-h.z)) === side), ends = row.map((h) => [1, -1].map((k) => [h.x - side * k * Math.cos(h.turn) * h.width / 2, h.z + side * k * Math.sin(h.turn) * h.width / 2]).sort((p, q) => q[1] - p[1]));
+      assert.ok(row.length > 100, `${row.length} houses`);
+      for (let i = 1; i < row.length; i++) { const gap = Math.hypot(ends[i][0][0] - ends[i - 1][1][0], ends[i][0][1] - ends[i - 1][1][1]); assert.ok(gap < 3, `house ${i}: ${gap.toFixed(2)} m to the one before it`); }
+      for (const h of row) assert.ok(Math.abs(h.x - roadX(-h.z)) > HALF + WALK - 1, `the house at ${-h.z} m stands on the road`);
+    }
+    // A pixel asks for its lamps and shops by floor(metres / LAMP) and floor(metres / SLOT). One in the wrong cell lights nothing.
+    lamps.forEach((l, i) => assert.equal(Math.floor(-l.z / LAMP), i - 2, `lamp ${i}`));
+    for (const s of shops) assert.equal(Math.floor(-s.z / SLOT), s.slot, `the shop at ${-s.z} m`);
+    assert.equal(new Set(shops.map((s) => `${s.slot} ${s.side}`)).size, shops.length, 'two lit shops in one slot');
+    assert.deepEqual(plan(), plan(), 'the same street twice');
+    assert.equal(new Set(plan(false).houses.map((h) => `${h.floors} ${h.style} ${h.width}`)).size, 1, 'without variation all houses are equal');
+    assert.ok(new Set(houses.map((h) => `${h.floors} ${h.style} ${h.width}`)).size > 20);
+    assert.ok(beside(LENGTH, 0).z === -LENGTH);
+  },
   'the bot of the web template counts every event and names the one that never happens'() {
     const game = join(work, 'game');
     cpSync(script('game/templates/web'), game, { recursive: true, filter: (f) => !/node_modules|dist|test-results|shots/.test(basename(f)) });

@@ -52,12 +52,14 @@ const pastHero = (from: any, way: any, far: any) => balls.reduce((left, b) => {
 /** Contact shadow: a short walk through the depth picture towards the light. Whatever is just in front of that line stops it.
  *  SSSNode.js of three does the same for one DirectionalLight. Here every lamp has a direction of its own, so the walk happens inside the light. */
 const contact = (depth: any, way: any, reach: any) => Fn(() => {
-  const STEPS = 10, lit = float(1).toVar(), shift = interleavedGradientNoise(screenCoordinate.add(float(frameId.mod(8)).mul(5.588)) as any);
+  // One pixel of road covers more depth the further away it is: 3 cm at 10 m, a metre at 50. Without that slack the whole road in the distance goes dark.
+  const slack = positionView.z.mul(positionView.z).mul(0.0005).add(0.012).toVar();
+  const STEPS = 14, lit = float(1).toVar(), shift = interleavedGradientNoise(screenCoordinate.add(float(frameId.mod(8)).mul(5.588)) as any);
   Loop(STEPS, ({ i }: any) => {
     const p = positionView.add(way.mul(reach.mul(float(i).add(shift).add(0.3).div(STEPS)))).toVar(), clip = cameraProjectionMatrix.mul(vec4(p, 1)).toVar();
     const at = clip.xy.div(clip.w).mul(vec2(0.5, -0.5)).add(0.5), z = perspectiveDepthToViewZ(projectionDepth(depth.sample(at).r, cameraNear, cameraFar), cameraNear, cameraFar);
     const behind = z.sub(p.z); // metres that the line runs behind the surface seen there
-    If(behind.greaterThan(0.012).and(behind.lessThan(0.3)), () => { lit.assign(0); });
+    If(behind.greaterThan(slack).and(behind.lessThan(0.3)), () => { lit.assign(lit.min(float(i).div(STEPS).smoothstep(0.55, 1))); }); // what stands further off throws less, so the shadow has no cut end
   });
   return lit;
 })();
@@ -75,7 +77,7 @@ class StreetLightNode extends THREE.AnalyticLightNode<StreetLight> {
       Loop(2, ({ i }: any) => {
         const k = int(s.div(LAMP).sub(0.5).floor()).add(int(i)).add(2).toVar(), to = lampAt(k, 0).xyz.sub(p).toVar(), far = to.length().toVar(), way = to.div(far).toVar();
         const cone = way.y.smoothstep(0.12, 0.7), bright = lampAt(k, 1).rgb.mul(fade(far, LAMP_REACH, 0.4)).mul(cone).mul(live('lamps')).mul(past(way, far)).toVar();
-        if (depthBefore) bright.mulAssign(contact(depthBefore, cameraViewMatrix.transformDirection(way), far.mul(0.5).min(0.7)));
+        if (depthBefore) bright.mulAssign(contact(depthBefore(), cameraViewMatrix.transformDirection(way), far.mul(0.5).min(1.2)));
         shine(way, bright);
       });
       Loop(6, ({ i }: any) => {

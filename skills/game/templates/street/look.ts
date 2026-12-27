@@ -61,7 +61,8 @@ export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: T
     const dark = shade.getTextureNode().sample(screenUV).r;
     told.getAO = (given: any, { material }: any) => (material.transparent ? given : given ? given.mul(dark) : dark);
   }
-  if (!off.has('contact')) told.depthBefore = near;
+  // A function, not the node itself: three looks through the nodes in a context for more contexts, finds the empty one of `before`, and that one wins.
+  if (!off.has('contact')) told.depthBefore = () => near;
   const world = pass(scene, camera, { samples: 0 });
   world.contextNode = context(told) as any;
   world.setMRT(mrt({ output, velocity }));
@@ -70,7 +71,7 @@ export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: T
   let image: any = world.getTextureNode('output');
   if (!off.has('traa')) image = (traa(image, world.getTextureNode('depth'), motion, camera) as any).getTextureNode();
   if (!off.has('blur')) image = shutter(image, motion, live('blur'));
-  // Rain comes after the smoothing over time. That takes a tenth of the new picture and nine of the old ones, and a drop that is somewhere else each time would be gone.
+  // Rain comes after the smoothing over time. That mixes a little of the new picture into many old ones, and a drop that is somewhere else each time would be gone.
   const wet = pass(air, camera, { samples: 0, depthBuffer: false } as any);
   image = vec4(image.rgb.add(wet.rgb).min(live('brightest')), 1);
   if (!off.has('bloom')) image = vec4(mix(image.rgb, (bloom(image, 1, 0.75, 0) as any).rgb.div(3), live('bloom')) as any, 1);
