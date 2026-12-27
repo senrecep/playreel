@@ -29,18 +29,18 @@ export function createRoad(scene: THREE.Scene, at: (p: any, size: number) => any
   const m = new THREE.MeshStandardNodeMaterial(), p = uv() as any, d = p.x, s = p.y, far = positionView.z.negate(), wide = d.abs();
   const patch = at(vec2(d.mul(0.8), s), 13), large = at(vec2(d, s.mul(0.35)), 61), grit = texture(pebbles, p.div(0.17)) as any, grit2 = texture(pebbles, p.div(0.41).add(0.31)) as any;
   // Repairs: long rectangles in another grey, one half of the road wide.
-  const cell = vec2(floor(d.div(WIDE)), floor(s.div(23))), dice = hash(cell.x.add(cell.y.mul(7)).add(400)), inside = s.div(23).fract().sub(0.5).abs().smoothstep(0.18, 0.183).oneMinus().mul(dice.step(0.3));
+  const cell = vec2(floor(d.div(WIDE)), floor(s.div(23))), dice = hash(cell.x.add(cell.y.mul(7)).add(400)), inside = s.div(23).fract().sub(0.5).abs().smoothstep(0.18, 0.183).oneMinus().mul(dice.step(0.3).oneMinus());
   const joint = Fn(() => { // cracks and seams, 1 where the road is open
     const middle = d.add(at(vec2(d, s), 9).a.sub(0.5).mul(0.05)).abs().smoothstep(0.006, 0.03).oneMinus();
-    const wander = at(vec2(d, s), 31).a.sub(0.5).mul(2.4), cross = s.add(wander).add(hash(floor(s.div(17))).mul(9)).div(17).fract().sub(0.5).abs().mul(17).smoothstep(0.008, 0.035).oneMinus().mul(hash(floor(s.div(17)).add(9)).step(0.62).oneMinus());
-    const edge = s.div(23).fract().sub(0.5).abs().sub(0.1815).abs().mul(23).smoothstep(0.01, 0.045).oneMinus().mul(dice.step(0.3));
+    const wander = at(vec2(d, s), 31).a.sub(0.5).mul(2.4), cross = s.add(wander).add(hash(floor(s.div(17))).mul(9)).div(17).fract().sub(0.5).abs().mul(17).smoothstep(0.008, 0.035).oneMinus().mul(hash(floor(s.div(17)).add(9)).step(0.62));
+    const edge = s.div(23).fract().sub(0.5).abs().sub(0.1815).abs().mul(23).smoothstep(0.01, 0.045).oneMinus().mul(dice.step(0.3).oneMinus());
     return middle.max(cross).max(edge);
   })().toVar();
   const lines = wide.sub(WIDE - 0.28).abs().smoothstep(0.06, 0.075).oneMinus().mul(at(p, 1.1).r.mul(1.3).add(patch.a.mul(0.5)).smoothstep(0.35, 0.6)).toVar();
   // Rubber lies where everybody drives, and dark stripes where somebody braked or slid.
   const bend = varying(attribute('bend', 'float') as any) as any, lane = d.sub(bend.mul(170).clamp(-1, 1).mul(2.6)).toVar();
   const groove = lane.abs().sub(0.8).abs().smoothstep(0.1, 0.7).oneMinus();
-  const streak = (shift: number, long: number) => { const k = floor(s.div(long)), off = hash(k.add(shift * 91 + 300)).sub(0.5).mul(3.2), there = hash(k.add(shift * 57 + 700)).step(0.42), along = s.div(long).fract(); return lane.sub(off).sub(along.mul(along).mul(hash(k.add(shift)).sub(0.5)).mul(2.2)).abs().sub(0.8).abs().smoothstep(0.09, 0.14).oneMinus().mul(along.smoothstep(0, 0.15)).mul(along.smoothstep(0.55, 1).oneMinus()).mul(there); };
+  const streak = (shift: number, long: number) => { const k = floor(s.div(long)), off = hash(k.add(shift * 91 + 300)).sub(0.5).mul(3.2), there = hash(k.add(shift * 57 + 700)).step(0.42).oneMinus(), along = s.div(long).fract(); return lane.sub(off).sub(along.mul(along).mul(hash(k.add(shift)).sub(0.5)).mul(2.2)).abs().sub(0.8).abs().smoothstep(0.09, 0.14).oneMinus().mul(along.smoothstep(0, 0.15)).mul(along.smoothstep(0.55, 1).oneMinus()).mul(there); };
   const rubber = groove.mul(0.32).add(streak(1, 38).max(streak(2, 61)).max(streak(3, 27)).mul(0.62)).mul(grit.a.mul(0.5).add(0.7)).clamp(0, 0.85).toVar();
   const tone = mix(color(0x55534f), color(0x7c7973), patch.a.mul(0.6).add(large.a.mul(0.4))).mul(mix(float(1), float(0.72), inside)).mul(grit.a.mul(0.55).add(grit2.a.mul(0.25)).add(0.6));
   const dry = mix(mix(tone, color(0xd9d6cc), lines), color(0x141414), rubber.max(joint.mul(0.75)));
@@ -76,7 +76,7 @@ export function createRoad(scene: THREE.Scene, at: (p: any, size: number) => any
   // ---- crushed stone between the asphalt and the grass
   const loose = new THREE.MeshStandardNodeMaterial({ alphaTest: 0.5 }), stone = texture(pebbles, p.div(0.15)) as any, stone2 = texture(pebbles, p.div(0.33).add(0.4)) as any, worn2 = at(vec2(d, s), 3.7), trodden = wide.smoothstep(5, 6.4).oneMinus();
   loose.colorNode = mix(vec3(0.1), mix(color(0x45433f), color(0x99948b), stone.a.mul(0.5).add(stone2.a.mul(0.3)).add(worn2.r.mul(0.2))).mul(worn2.a.mul(0.5).add(0.6)).mul(mix(float(1), float(0.7), trodden)).mul(mix(float(1), float(0.45), rain)), pbr) as any;
-  loose.opacityNode = wide.add(worn2.a.sub(0.5).mul(1.6)).add(stone.a.mul(0.25)).step(7.1) as any;
+  loose.opacityNode = wide.add(worn2.a.sub(0.5).mul(1.6)).add(stone.a.mul(0.25)).step(7.1).oneMinus() as any;
   loose.roughnessNode = mix(float(0.92), float(0.5), rain) as any;
   loose.normalNode = mix(normalView, transformNormalToView(vec3(slope(stone).x.add(slope(stone2).x), 1.2, slope(stone).y.add(slope(stone2).y).negate()).normalize()), bumps).normalize() as any;
   for (const side of [-1, 1]) {
@@ -91,7 +91,7 @@ export function createRoad(scene: THREE.Scene, at: (p: any, size: number) => any
   lawn.receiveShadow = true; scene.add(lawn);
 
   // ---- kerbs on the inside of the bends
-  const worn = at(p.add(vec2(3, 0)), 1.4), stripe = s.div(2.4).fract().step(0.5);
+  const worn = at(p.add(vec2(3, 0)), 1.4), stripe = s.div(2.4).fract().step(0.5).oneMinus();
   const paint = new THREE.MeshStandardNodeMaterial();
   paint.colorNode = mix(mix(color(0xd8d4c8), color(0xa81d18), stripe), color(0x3c3a38), mix(float(0), worn.a.smoothstep(0.5, 0.8).mul(0.55), pbr)).mul(mix(float(1), float(0.62), rain)) as any;
   paint.roughnessNode = mix(float(0.75), float(0.24), rain) as any;

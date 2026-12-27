@@ -36,22 +36,22 @@ export async function createCars(scene: THREE.Scene, field: ReturnType<typeof cr
   const secondOf = seconds.reduce((rest: any, c, i) => select(who.sub(i).abs().lessThan(0.5), vec3(c.r, c.g, c.b), rest), vec3(1)) as any;
 
   // ---- paint: colour, flakes under a clear coat, gaps between the panels, stripes and numbers, all by the place on the car
-  const print = numbers(), side = n.x.abs().step(0.6).oneMinus(), on = (cx: any, cy: any, size: number) => {
-    const u = vec2(cx, cy).div(size).add(0.5) as any, inside = u.x.step(0).oneMinus().mul(u.x.step(1)).mul(u.y.step(0).oneMinus()).mul(u.y.step(1));
+  const print = numbers(), side = n.x.abs().step(0.6), on = (cx: any, cy: any, size: number) => {
+    const u = vec2(cx, cy).div(size).add(0.5) as any, inside = u.x.step(0).mul(u.x.step(1).oneMinus()).mul(u.y.step(0)).mul(u.y.step(1).oneMinus());
     return (texture(print, vec2(u.x.clamp(0.01, 0.99).add(floor(who.add(0.5))).div(6), u.y)) as any).a.mul(inside);
   };
   const flip = p.x.sign(), door = vec2(p.z.sub(0.02).mul(flip.negate()), p.y.sub(0.36)), nose = vec2(p.x, p.z.add(1.38).negate()), fin = vec2(p.z.sub(1.72).mul(flip.negate()), p.y.sub(0.83));
-  const disc = door.length().smoothstep(0.205, 0.212).oneMinus().mul(side).max(nose.length().smoothstep(0.205, 0.212).oneMinus().mul(n.y.step(0.5).oneMinus()));
-  const digits = on(door.x, door.y, 0.33).mul(side).max(on(nose.x, nose.y, 0.33).mul(n.y.step(0.5).oneMinus())), tail = on(fin.x, fin.y, 0.22).mul(p.x.abs().step(0.02)).mul(p.z.step(0.9).oneMinus());
+  const disc = door.length().smoothstep(0.205, 0.212).oneMinus().mul(side).max(nose.length().smoothstep(0.205, 0.212).oneMinus().mul(n.y.step(0.5)));
+  const digits = on(door.x, door.y, 0.33).mul(side).max(on(nose.x, nose.y, 0.33).mul(n.y.step(0.5))), tail = on(fin.x, fin.y, 0.22).mul(p.x.abs().step(0.02).oneMinus()).mul(p.z.step(0.9));
   // Three ways to share two colours: a band over the middle, a wave along the side, a dark nose.
   const kind = floor(hash(who.add(3)).mul(3)), line = (v: any, a: number, b: number) => v.smoothstep(a, a + 0.006).mul(v.smoothstep(b, b + 0.006).oneMinus());
   const band = line(p.x.abs(), -1, 0.13).add(line(p.x.abs(), 0.165, 0.19)), sweep = p.y.add(p.z.mul(0.13)).add(sin(p.z.mul(1.5)).mul(0.07)), wave = line(sweep, -1, 0.3).add(line(sweep, 0.34, 0.365)), front = p.z.add(p.x.abs().mul(0.7)).smoothstep(-1.115, -1.11).oneMinus();
   const second = select(kind.lessThan(0.5), band, select(kind.lessThan(1.5), wave, front.max(line(p.z.sub(p.x.abs().mul(0.5)), 1.5, 1.62)))).clamp(0, 1);
-  const gap = (v: any) => v.abs().smoothstep(0.0025, 0.007).oneMinus() as any, body = p.y.step(0.98);
-  const gaps = gap(p.z.add(0.74)).max(gap(p.z.sub(0.70)).mul(p.x.abs().step(0.33).oneMinus())).max(gap(p.x.abs().sub(0.47)).mul(p.z.step(-0.74))).max(gap(p.y.sub(0.205)).mul(side).mul(p.z.abs().step(0.95))).mul(body);
-  const pins = [[0.62, -0.80], [0.30, -0.80], [0.62, 0.77], [0.88, 0.77]].reduce((sum: any, [x, z]) => sum.max(vec2(p.x.abs().sub(x), p.z.sub(z)).length().smoothstep(0.011, 0.014).oneMinus()), float(0)).mul(n.y.step(0.4).oneMinus());
+  const gap = (v: any) => v.abs().smoothstep(0.0025, 0.007).oneMinus() as any, body = p.y.step(0.98).oneMinus();
+  const gaps = gap(p.z.add(0.74)).max(gap(p.z.sub(0.70)).mul(p.x.abs().step(0.33))).max(gap(p.x.abs().sub(0.47)).mul(p.z.step(-0.74).oneMinus())).max(gap(p.y.sub(0.205)).mul(side).mul(p.z.abs().step(0.95).oneMinus())).mul(body);
+  const pins = [[0.62, -0.80], [0.30, -0.80], [0.62, 0.77], [0.88, 0.77]].reduce((sum: any, [x, z]) => sum.max(vec2(p.x.abs().sub(x), p.z.sub(z)).length().smoothstep(0.011, 0.014).oneMinus()), float(0)).mul(n.y.step(0.4));
   // Slots over the wheels let the air out.
-  const slot = p.z.add(1.30).div(0.055), slots = slot.fract().sub(0.5).abs().smoothstep(0.2, 0.26).oneMinus().mul(line(p.x.abs(), 0.70, 0.9)).mul(line(p.z, -1.56, -1.23)).mul(n.y.step(0.5).oneMinus()).toVar();
+  const slot = p.z.add(1.30).div(0.055), slots = slot.fract().sub(0.5).abs().smoothstep(0.2, 0.26).oneMinus().mul(line(p.x.abs(), 0.70, 0.9)).mul(line(p.z, -1.56, -1.23)).mul(n.y.step(0.5)).toVar();
   const dirt = at(vec2(p.z.add(who.mul(3)), p.y.add(p.x)), 0.9).a.smoothstep(0.35, 0.8).mul(p.y.smoothstep(0.1, 0.55).oneMinus()).mul(0.55).add(p.z.smoothstep(1.2, 2.3).mul(0.12)).toVar();
   const lacquer = mix(mix(mix(mainOf.rgb, secondOf, second), color(0xf4f2ec), disc), color(0x0c0d0f), digits.max(tail.mul(0))) as any;
   const coat = new THREE.MeshPhysicalNodeMaterial({ clearcoat: 1, clearcoatRoughness: 0.04, specularIntensity: 0.35 }); // the coat mirrors, the colour under it hardly does
@@ -70,7 +70,7 @@ export async function createCars(scene: THREE.Scene, field: ReturnType<typeof cr
   // ---- carbon: threads over and under, two by two, seen through a thin coat
   const weave = Fn(() => {
     const q = select(n.y.abs().greaterThan(0.6), p.xz, select(n.x.abs().greaterThan(0.6), p.zy, p.xy)).mul(170).toVar(), c = (floor(q) as any).toVar();
-    const over = c.x.add(c.y).mod(4).step(1.5).toVar(), f = q.fract().sub(0.5) as any;
+    const over = c.x.add(c.y).mod(4).step(1.5).oneMinus().toVar(), f = q.fract().sub(0.5) as any;
     return vec4(mix(f.x, float(0), over), mix(float(0), f.y, over), over, 1);
   })().toVar();
   const near = far.smoothstep(3, 13).oneMinus(), carbon = new THREE.MeshPhysicalNodeMaterial({ clearcoat: 0.7, clearcoatRoughness: 0.12 });
@@ -79,8 +79,8 @@ export async function createCars(scene: THREE.Scene, field: ReturnType<typeof cr
   carbon.clearcoatNormalNode = normalView;
 
   // ---- rubber: worn in the middle, a coloured line and letters on the side, wet where it rolls
-  const rubber = new THREE.MeshStandardNodeMaterial(), r = p.yz.length(), angle = p.z.atan(p.y), tread = p.x.abs().step(0.108).mul(r.step(0.32).oneMinus());
-  const groove = sin(angle.mul(46).add(p.x.abs().mul(40))).smoothstep(0.72, 0.95).mul(tread).max(gap(p.x.abs().sub(0.035)).mul(tread)), ring = line(r, 0.291, 0.298).mul(tread.oneMinus()), text = sin(angle.mul(60)).step(0).mul(sin(angle.mul(2)).step(0.75).oneMinus()).mul(line(r, 0.268, 0.284)).mul(tread.oneMinus());
+  const rubber = new THREE.MeshStandardNodeMaterial(), r = p.yz.length(), angle = p.z.atan(p.y), tread = p.x.abs().step(0.108).oneMinus().mul(r.step(0.32));
+  const groove = sin(angle.mul(46).add(p.x.abs().mul(40))).smoothstep(0.72, 0.95).mul(tread).max(gap(p.x.abs().sub(0.035)).mul(tread)), ring = line(r, 0.291, 0.298).mul(tread.oneMinus()), text = sin(angle.mul(60)).step(0).oneMinus().mul(sin(angle.mul(2)).step(0.75)).mul(line(r, 0.268, 0.284)).mul(tread.oneMinus());
   rubber.colorNode = mix(mix(color(0x1b1b1c), color(0x232322), at(vec2(angle, p.x), 0.8).r), color(0x050505), groove).add(vec3(0.75, 0.68, 0.2).mul(ring.add(text).mul(0.5)));
   rubber.roughnessNode = mix(float(0.86), float(0.36), rain.mul(tread.mul(0.7).add(0.3))) as any;
   rubber.normalNode = mix(normalView, transformNormalToView(n.add(vec3(at(vec2(angle.mul(3), p.x.mul(8)), 1).gb.sub(0.5).mul(0.35), 0)).normalize()), bumps).normalize() as any;
@@ -90,7 +90,7 @@ export async function createCars(scene: THREE.Scene, field: ReturnType<typeof cr
   const glass = new THREE.MeshPhysicalNodeMaterial({ color: 0x11161a, roughness: 0.03, transparent: true, opacity: 0.42, side: THREE.DoubleSide });
   const helmet = plain(mix(vec3(0.72), mainOf.rgb, line(p.y, 0.965, 1.02).add(line(p.x.abs(), -1, 0.022)).clamp(0, 1)), 0.12), suit = plain(mix(secondOf.mul(0.55), vec3(0.03), at(p.xy, 0.5).a.mul(0.6)), 0.85);
   const kinds: Record<string, THREE.Material> = {
-    Paint: coat, Carbon: carbon, Rubber: rubber, Dark: plain(vec3(0.035), 0.5), Metal: plain(vec3(0.52, 0.53, 0.55), 0.3, 1), Rim: plain(vec3(0.34, 0.33, 0.31), 0.32, 0.9), Glass: glass, Lens: plain(vec3(0.012), 0.06), Helmet: helmet, Suit: suit,
+    Paint: coat, Carbon: carbon, Rubber: rubber, Dark: plain(vec3(0.035), 0.5), Metal: plain(vec3(0.52, 0.53, 0.55), 0.3, 1), Rim: plain(vec3(0.36, 0.35, 0.33), 0.32, 0.6), Glass: glass, Lens: plain(vec3(0.012), 0.06), Helmet: helmet, Suit: suit,
     LampWhite: glow(vec3(1, 0.95, 0.86), mix(float(5), float(34), rain)), LampRed: glow(vec3(1, 0.012, 0.006), mix(float(1.6), float(7), rain).add(brake.mul(22))),
   };
   /** The same parts before the word PBR: a colour each, and nothing else. */
@@ -157,7 +157,7 @@ export async function createCars(scene: THREE.Scene, field: ReturnType<typeof cr
         for (const [a, z] of AXLES.entries()) for (const x of [-1, 1]) {
           w.position.set(x * TRACK, CAR.radius, z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -spot.w); w.position.add(spot as unknown as THREE.Vector3); w.position.y += slope * -z;
           // The outside of the rim looks outwards on both sides.
-          w.rotation.set(0, -spot.w - (a ? 0 : car.steer) + (x > 0 ? 0 : Math.PI), 0); w.rotateX((x > 0 ? -1 : 1) * (car.roll + (car.u * lag) / CAR.radius)); w.updateMatrix();
+          w.rotation.set(0, -spot.w - (a ? 0 : car.steer) + (x > 0 ? Math.PI : 0), 0); w.rotateX((x > 0 ? 1 : -1) * (car.roll + (car.u * lag) / CAR.radius)); w.updateMatrix();
           put(wheels, i, count.wheels++, w.matrix);
         }
       });

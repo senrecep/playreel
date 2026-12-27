@@ -31,8 +31,8 @@ export interface State {
   lamps: number;
   /** cars[0] is the player. */
   cars: Car[];
-  /** 1 is first. */
-  place: number;
+  /** 1 is first, and the score is the number of cars behind you. */
+  place: number; score: number;
   /** Seconds since the lamps went out, and when the player last touched something. */
   race: number; hit: number;
 }
@@ -88,7 +88,7 @@ export class Sim {
       const row = i ? i - 1 : count - 1, s = START - 4 - row * 7, d = row % 2 ? 2.1 : -2.1, [x, z] = spot(s, d);
       return { x, z, turn: heading(s), u: 0, w: 0, spin: 0, steer: 0, go: 0, s, d, roll: this.random() * 6, slide: 0, draft: 0, done: 0, skill: i ? T.skillLow + (T.skillHigh - T.skillLow) * order[i - 1] : 0.9, side: this.random() * 2 - 1 };
     });
-    this.state = { phase: 'ready', time: 0, lamps: 0, cars, place: count, race: 0, hit: -9 };
+    this.state = { phase: 'ready', time: 0, lamps: 0, cars, place: count, score: 0, race: 0, hit: -9 };
   }
 
   step(input: Input): void {
@@ -115,6 +115,7 @@ export class Sim {
     this.bump(s.cars);
     const before = s.place;
     s.place = 1 + s.cars.filter((c) => c !== player && (c.done ? !player.done || c.done < player.done : !player.done && c.s > player.s)).length;
+    s.score = s.cars.length - s.place;
     if (s.race > 1 && s.phase === 'playing' && s.place !== before) this.events.push(s.place < before ? 'pass' : 'passed');
     for (const car of s.cars) if (!car.done && car.s >= FINISH) car.done = s.race;
     if (s.phase !== 'playing') return;
@@ -215,6 +216,6 @@ export class Sim {
       [car.x, car.z] = spot(car.s, car.d);
       car.turn = heading(car.s); car.u = 30; car.w = car.spin = car.steer = 0; car.done = 0;
     });
-    s.place = 1 + s.cars.filter((c) => c.s > s.cars[0].s).length;
+    s.place = 1 + s.cars.filter((c) => c.s > s.cars[0].s).length; s.score = s.cars.length - s.place;
   }
 }

@@ -61,8 +61,9 @@ export function createSpray(air: THREE.Scene, sky: ReturnType<typeof createSky>,
   const drop = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false, premultipliedAlpha: true }) as any, pace = uniform(new THREE.Vector3()) as any;
   drop.positionNode = positionLocal.add(pace.mul(positionGeometry.y).mul(1 / 60)) as any;
   const behind = sky.seen(positionWorld.sub(cameraPosition).normalize().add(vec3(0, 0.3, 0)).normalize(), 5).rgb;
-  drop.colorNode = vec4(behind.mul(1.15).add(sun.mul(positionWorld.sub(cameraPosition).normalize().dot(sky.sun).max(0).pow(8).mul(0.35))), room.step(0).oneMinus().mul(0.34).mul(much)) as any;
-  rain.streaks.material = rain.splashes.material = drop;
+  drop.colorNode = vec4(behind.mul(1.15).add(sun.mul(positionWorld.sub(cameraPosition).normalize().dot(sky.sun).max(0).pow(8).mul(0.35))), room.step(0).mul(0.34).mul(much)) as any;
+  const splash = drop.clone(); splash.positionNode = null; // what has landed is not drawn out
+  rain.streaks.material = drop; rain.splashes.material = splash;
 
   let next = 0, last = NaN; const due = new Float32Array(CARS), was = new Float32Array(CARS * 3).fill(NaN), eye = new THREE.Vector3(), move = new THREE.Vector3();
   const puff = (car: Car, i: number, k: number, back: number) => {

@@ -17,7 +17,7 @@ import { built, level, off } from './words.ts';
 export { off };
 export const LOOK = {
   sunElevation: 33, sunAzimuth: 222, // degrees; azimuth 180 = straight ahead along -Z
-  sunColor: 0xffe2bd, sunIntensity: 7.2, sunRain: 0.42, skyLight: 1, exposure: 0.44, exposureRain: 0.86, shadowDistance: 170, brightest: 40,
+  sunColor: 0xffe2bd, sunIntensity: 7.2, sunRain: 0.42, skyLight: 1, exposure: 0.44, exposureRain: 1, shadowDistance: 170, brightest: 40,
   blur: 0.5, bloom: 0.09, lamps: 7, grain: 0.035, vignette: 0.3,
 };
 /** world.ts writes the evening light of its lake into LOOK when it is loaded. main.ts puts this back. */
@@ -60,14 +60,18 @@ export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: T
   relight();
 
   const world = pass(scene, camera, { samples: 0 }), bounce = built('gi') && GI !== 'known';
+  // More than water really gives back, by the pow of 4 and the 1.4 below: a wet road at noon is a poor mirror, and this one has to say "wet" at a glance.
   // How much a point mirrors: metal all of it, everything else by the angle, rough things nothing, and far things less, because there one step of the ray is a car long.
-  const slant = float(1).sub(normalView.dot(positionViewDirection).saturate()).pow(5);
-  const shine = metalness.max(slant.mul(0.96).add(0.04)).mul(roughness.smoothstep(0.2, 0.62).oneMinus()).mul(positionView.z.negate().smoothstep(60, 170).oneMinus()).mul(positionWorld.y.smoothstep(0.3, 0.5));
+  const slant = float(1).sub(normalView.dot(positionViewDirection).saturate()).pow(4);
+  const shine = metalness.max(slant.mul(0.92).add(0.08)).mul(roughness.smoothstep(0.2, 0.62).oneMinus()).mul(positionView.z.negate().smoothstep(60, 170).oneMinus()).mul(positionWorld.y.smoothstep(0.3, 0.5));
   const needs: Record<string, any> = { output, velocity };
   if (built('ssr') || bounce) needs.normal = vec4(normalView, 1);
   if (built('ssr')) needs.shine = vec4(shine, roughness, 0, 1);
   if (bounce) needs.paint = vec4(diffuseColor.rgb, 1);
   world.setMRT(mrt(needs));
+  // WebGPU promises 32 bytes for all these pictures together. Two of them need only two numbers.
+  world.getTexture('velocity').format = THREE.RGFormat;
+  if (needs.shine) Object.assign(world.getTexture('shine'), { format: THREE.RGFormat, type: THREE.UnsignedByteType });
   const motion = world.getTextureNode('velocity'), depth = world.getTextureNode('depth');
   let image: any = world.getTextureNode('output'), traced: any;
 
@@ -82,7 +86,7 @@ export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: T
     traced = ssr(convertToTexture(image), depth as any, world.getTextureNode('normal') as any, { metalnessNode: wet.r, roughnessNode: wet.g, camera } as any);
     traced.resolutionScale = 0.5; traced.maxDistance.value = 60; traced.thickness.value = 0.5; traced.quality.value = 0.5;
     const seen = traced.getTextureNode(), much = level('ssr');
-    image = vec4(image.rgb.mul(float(1).sub(wet.r.mul(seen.a.min(1)).mul(much))).add(seen.rgb.mul(wet.r.step(0.002).oneMinus()).mul(much)), 1);
+    image = vec4(image.rgb.mul(float(1).sub(wet.r.mul(seen.a.min(1)).mul(much))).add(seen.rgb.mul(wet.r.step(0.002)).mul(1.4).mul(much)), 1);
   }
   if (!off.has('traa')) image = traa(image, depth, motion, camera);
   if (!off.has('blur')) image = shutter(convertToTexture(image), motion, live('blur'));

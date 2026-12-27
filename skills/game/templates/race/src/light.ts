@@ -97,8 +97,8 @@ export function createBounce(scene: THREE.Scene, map: THREE.DataTexture, sunDire
       const share = gap.div(gap.mul(gap).add(0.32).sqrt()).oneMinus().mul(0.5).mul(low);
       // The side that looks at the sun sends back most.
       const side = vec2(c, s).mul(across.sign()), faces = side.dot(vec2(uniform(sunDirection).x, uniform(sunDirection).z)).max(0);
-      sum.addAssign(paint.mul(share).mul(sun.mul(faces).mul(sunlit(p)).add(above.mul(0.5))).mul(1.5));
-      dark.mulAssign(share.mul(1.25).add(gap.smoothstep(0.02, 0.35).oneMinus().mul(0.35).mul(low)).oneMinus());
+      sum.addAssign(paint.mul(share).mul(sun.mul(faces).mul(sunlit(p)).add(above.mul(0.5))).mul(4.5));
+      dark.mulAssign(share.mul(0.9).add(gap.smoothstep(0.02, 0.35).oneMinus().mul(0.35).mul(low)).oneMinus());
     });
     return vec4(sum, dark);
   });
