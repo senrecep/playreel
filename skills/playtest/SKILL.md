@@ -115,7 +115,7 @@ You know the way, so you cannot test whether it is found. A fresh subagent can, 
 copy that stays still, then start one trial for each stranger, in the background, from the folder of the game:
 
 ```
-npx vite build --mode playtest --outDir dist-trial && npx vite preview --outDir dist-trial --port 4181 --strictPort
+npx vite build --mode playtest --outDir dist-trial && npx vite preview --bypass-lock --outDir dist-trial --port 4181 --strictPort
 node "<this skill>/scripts/trial.mjs" start http://localhost:4181 -o trial/1/player --track trial/1/track.jsonl --task "Get to the top of the tower. W A S D walks, Space jumps, turn looks around." --minutes 8
 ```
 
@@ -124,7 +124,7 @@ node "<this skill>/scripts/trial.mjs" start http://localhost:4181 -o trial/1/pla
 - **Read from the track whether he arrived, not from his report.** It holds a second and a place for every 50 ms. `--where` names the part of the state, at first `player`. All tracks on one map show where everybody goes first.
 - Ask what he saw, where he wanted to go and why. That is the use of it: the first four strangers all failed on a way that 195 of 200 imitated players had climbed.
 - A visible window locks the mouse only while it is in front. For a WebGL game that needs the lock take `--headless`. It needs the hook of the web template. The script was tried by hand on
-  Linux with the 2D and the 3D starter. The strangers of these numbers used an earlier one.
+  Linux with the 2D and the 3D starter and a small first-person walk, where one of six visible windows did not get the lock. The strangers of these numbers used an earlier one.
 - It is cheaper to ask with pictures first: "Can it be found" in `levels.md` of `playreel:game`. A person who has never seen the game still tells you more.
 
 ## 6. Report

@@ -18,7 +18,7 @@ const HOW = `hold KeyW 1000            hold a key for that many milliseconds. Se
 press Space               a short press
 turn 200 -50              move the mouse by so many points to the right and down
 drag 200 0                the same with the left button held
-click 640 360             click at a place of the picture
+click 640 360             click at a place of the picture. In a game that hides the mouse and turns the view with it, the place does not count
 wait 500                  do nothing`;
 const FORMS = { hold: /^[A-Za-z0-9]+(\+[A-Za-z0-9]+)* \d+$/, press: /^[A-Za-z0-9]+$/, turn: /^-?\d+ -?\d+$/, drag: /^-?\d+ -?\d+$/, click: /^\d+ \d+$/, wait: /^\d+$/ };
 
@@ -44,6 +44,12 @@ export function createTrial({ page, minutes, size: [width, height], note }) {
       note(played / 1000, state);
     }
   };
+  /** A locked mouse has no place: every move turns the view, also the one to the place of a click. */
+  const goTo = async (to) => {
+    if (await page.evaluate(() => !!document.pointerLockElement)) return;
+    mouse = to;
+    await page.mouse.move(...mouse);
+  };
   const move = async ([x, y]) => { mouse = [mouse[0] + Number(x), mouse[1] + Number(y)]; await page.mouse.move(...mouse, { steps: 8 }); };
   const does = {
     async hold([names, ms]) {
@@ -53,11 +59,10 @@ export function createTrial({ page, minutes, size: [width, height], note }) {
     press: ([key]) => does.hold([key, SLICE]),
     async turn(by) { await move(by); await pass(SLICE); },
     async drag(by) {
-      mouse = [width / 2, height / 2];
-      await page.mouse.move(...mouse); await page.mouse.down();
+      await goTo([width / 2, height / 2]); await page.mouse.down();
       try { await move(by); await pass(SLICE); } finally { await page.mouse.up(); }
     },
-    async click([x, y]) { mouse = [Number(x), Number(y)]; await page.mouse.move(...mouse); await page.mouse.down(); await pass(SLICE); await page.mouse.up(); },
+    async click([x, y]) { await goTo([Number(x), Number(y)]); await page.mouse.down(); await pass(SLICE); await page.mouse.up(); },
     wait: ([ms]) => pass(Number(ms)),
   };
   return {

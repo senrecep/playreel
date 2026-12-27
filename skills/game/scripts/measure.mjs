@@ -174,8 +174,8 @@ async function main() {
     out: { type: 'string', default: 'shots/measure' }, url: { type: 'string' }, against: { type: 'string' }, rounds: { type: 'string', default: '4' }, help: { type: 'boolean', short: 'h' },
   } });
   const views = (positionals.join(',') || 'start').split(',').map((v) => v.split('@')), [width, height] = o.size.split('x').map(Number), limit = o.limit === undefined ? undefined : Number(o.limit), rounds = Number(o.rounds);
-  if (o.help || !(width > 0 && height > 0) || (limit !== undefined && !(limit > 0)) || !(rounds >= 2) || (o.against && !o.url) || views.some(([name, ms = 0]) => !/^[\w-]+$/.test(name) || !(+ms >= 0))) {
-    console.error('node measure.mjs [start,scenario@2000 ...] [--keys KeyW] [--size 2560x1440] [--limit 11] [--query off=grain] [--out shots/measure] [--url http://new] [--against http://old, needs --url] [--rounds 4, 2 or more]');
+  if (o.help || !(width > 0 && height > 0) || (limit !== undefined && !(limit > 0)) || !(rounds >= 4) || (o.against && !o.url) || views.some(([name, ms = 0]) => !/^[\w-]+$/.test(name) || !(+ms >= 0))) {
+    console.error('node measure.mjs [start,scenario@2000 ...] [--keys KeyW] [--size 2560x1440] [--limit 11] [--query off=grain] [--out shots/measure] [--url http://new] [--against http://old, needs --url] [--rounds 4 or more: with fewer, equal builds differ too often by chance]');
     return o.help ? 0 : 2;
   }
   const project = createRequire(join(process.cwd(), 'package.json'));

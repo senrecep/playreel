@@ -6,3 +6,5 @@ dist-playtest
 dist-release
 dist-play
 dist-update
+dist-trial
+/trial

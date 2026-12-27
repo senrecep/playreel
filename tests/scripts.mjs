@@ -225,9 +225,9 @@ const tests = {
     for (const wrong of ['', 'hold KeyW', 'jump 3', 'wait 5; press', 'click 3', 'constructor 1']) assert.throws(() => read(wrong), /command/, wrong);
     const seen = [], places = [];
     const does = (name) => async (...args) => { seen.push([name, ...args.slice(0, 2)].join(' ')); };
-    let x = 0;
+    let x = 0, locked = false;
     const page = { keyboard: { down: does('down'), up: does('up') }, mouse: { move: does('move'), down: does('mouse down'), up: does('mouse up') },
-      evaluate: async (_, ms) => { seen.push(`${ms} ms`); return { player: { x: x += ms } }; } };
+      evaluate: async (_, ms) => { if (ms === undefined) return locked; seen.push(`${ms} ms`); return { player: { x: x += ms } }; } };
     const trial = createTrial({ page, minutes: 0.01, size: [100, 60], note: (t, state) => places.push([t, state.player.x]) });
     await assert.rejects(trial.play('press Space; fly'), /Not a command/);
     assert.deepEqual(seen, [], 'nothing is played when a part of the line is wrong');
@@ -236,6 +236,13 @@ const tests = {
     assert.deepEqual(places.splice(0), [[0.05, 50], [0.1, 100], [0.12, 120], [0.17, 170]]);
     assert.deepEqual(await trial.play('drag 10 0; wait 9000; press Space'), { played: 0.6, left: 0 }, 'the time ends in the middle of a command');
     assert.ok(seen.includes('mouse up') && !seen.includes('down Space'), seen.join());
+    const free = createTrial({ page, minutes: 1, size: [100, 60], note() {} });
+    seen.length = 0;
+    await free.play('click 10 20; turn 5 0');
+    locked = true;
+    await free.play('click 90 50; drag 7 0; turn 1 0');
+    assert.deepEqual(seen, ['move 10 20', 'mouse down', '50 ms', 'mouse up', 'move 15 20', '50 ms',
+      'mouse down', '50 ms', 'mouse up', 'mouse down', 'move 22 20', '50 ms', 'mouse up', 'move 23 20', '50 ms'], 'a locked mouse moves only by turn and drag, or a click turns the view');
     page.evaluate = async () => { throw new Error('gone'); };
     const broken = createTrial({ page, minutes: 1, size: [100, 60], note() {} });
     seen.length = 0;
@@ -455,6 +462,7 @@ const tests = {
     assert.equal(versus(turns([4, null], [4, 4]))[0].verdict, 'not measured');
     assert.equal(node('game/scripts/measure.mjs', 'start', '--against', 'http://localhost:1').status, 2, 'the new build needs an address too');
     assert.equal(node('game/scripts/measure.mjs', 'start', '--limit', 'fast').status, 2);
+    assert.match(node('game/scripts/measure.mjs', 'start', '--url', 'http://localhost:1', '--against', 'http://localhost:2', '--rounds', '3').err, /4 or more/, 'three rounds find a difference between equal builds in one line of ten');
     assert.equal(node('game/scripts/measure.mjs').status, 2, 'no game in this folder');
   },
   'model scripts find holes, floating parts, black faces and a wrong walking speed (only where Blender is installed)'() {
