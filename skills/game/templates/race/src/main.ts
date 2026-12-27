@@ -14,7 +14,7 @@ import { drive, Sim, STEP } from './sim.ts';
 import { createSky, SKY } from './sky.ts';
 import { playCars, playEvent } from './sound.ts';
 import { createSpray, SPRAY } from './spray.ts';
-import { heading, roadHeight, spot, START } from './track.ts';
+import { RAIL, START, heading, onRoad, roadHeight, spot } from './track.ts';
 import * as words from './words.ts';
 import { use } from './settings.ts';
 import { buildWorld } from './world.ts';
@@ -117,6 +117,9 @@ function follow(dt: number, lag: number, clock: number): void {
   const swing = film && !calm ? 0.36 * Math.sin(clock * 0.28 - 0.9) : 0, far = 5.7 + wide * 0.022, up = 1.62 + (film ? 0.35 : 0);
   const a = turn + swing;
   camera.position.set(x - Math.sin(a) * far, chase.y + up, z + Math.cos(a) * far);
+  // A car that hugs a rail must not push the camera behind it.
+  const [s, d] = onRoad(camera.position.x, camera.position.z);
+  if (Math.abs(d) > RAIL - 0.7) [camera.position.x, camera.position.z] = spot(s, Math.sign(d) * (RAIL - 0.7));
   camera.lookAt(nose.set(x + Math.sin(turn) * 7, chase.y + 0.78, z - Math.cos(turn) * 7));
 }
 
