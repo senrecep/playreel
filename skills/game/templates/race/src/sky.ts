@@ -1,6 +1,6 @@
 // The sky as one picture of all directions, with clouds that have a body. Rays are marched through a layer of air, a few columns of the picture in each frame, and joined
 // over time. The sky dome, the haze, the light on everything and the wet road all read that picture, so the cost does not grow with the screen.
-// `?clouds=screen` marches every pixel of the screen in every frame instead, to compare.
+// To compare: `?clouds=screen` marches every pixel of the screen in every frame instead, `?clouds=88,1024` takes 88 steps and a picture 1024 wide.
 import * as THREE from 'three/webgpu';
 import {
   atan, Break, cameraPosition, float, Fn, If, interleavedGradientNoise, Loop, mix, positionWorld, screenCoordinate, screenUV, texture, texture3D, uniform, uv, vec2, vec3, vec4,
@@ -8,7 +8,11 @@ import {
 import { level } from './words.ts';
 
 /** `cover` 0 to 1, heights in metres, `thick` is how much a metre of cloud takes away, `steps` along the ray and `lit` towards the sun. */
-export const SKY = { cover: 0.3, coverRain: 0.7, low: 1050, high: 2500, thick: 0.017, steps: 44, lit: 5, wind: 11, haze: 0.00011, hazeRain: 0.0006, width: 2048, height: 512, slices: 16 };
+export const SKY = { cover: 0.3, coverRain: 0.7, low: 1050, high: 2500, thick: 0.017, steps: 44, lit: 5, wind: 11, haze: 0.00011, hazeRain: 0.00085, width: 2048, height: 512, slices: 16 };
+
+const way = new URLSearchParams(location.search).get('clouds') ?? '', [steps, width] = way.split(',').map(Number);
+if (steps) SKY.steps = steps;
+if (width) { SKY.width = width; SKY.height = width / 4; }
 
 /** The ball under the sky is smaller than the earth, so the layer comes down to the horizon after 25 km and not after 110. */
 const BALL = 3e5;
@@ -147,7 +151,7 @@ export function createSky(renderer: THREE.WebGPURenderer, patches: THREE.Texture
   };
 
   const eye = positionWorld.sub(cameraPosition).normalize();
-  const direct = new URLSearchParams(location.search).get('clouds') === 'screen';
+  const direct = way === 'screen';
   const disc = (d: any, open: any) => vec3(1, 0.9, 0.72).mul(d.dot(sun).smoothstep(0.99994, 0.99998).mul(open.pow(3)).mul(300)).mul(body);
   const dome = new THREE.Mesh(new THREE.SphereGeometry(4500, 48, 24), new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, lights: false })); // without `lights: false` the light of light.ts would shade the sky too
   (dome.material as THREE.MeshBasicNodeMaterial).colorNode = Fn(() => {

@@ -566,6 +566,24 @@ save("walker.glb")
     const top = (rough) => Math.max(...Array.from({ length: 400 }, (_, i) => height(300 + (i % 20) * 60, -100 * Math.floor(i / 20), rough)));
     assert.ok(top(true) > 600 && top(false) < 450, `${top(true)} and ${top(false)} m`);
   },
+  async 'the race road is wide, bends, and leaves the lake land as it was for others'() {
+    const templates = join(work, 'race-land');
+    for (const from of ['landscape/road.ts', 'race/src/track.ts']) cpSync(script(`game/templates/${from}`), join(templates, basename(from)));
+    const flat = await import(pathToFileURL(script('game/templates/landscape/road.ts'))), before = flat.groundY(300, 0);
+    const { bendAt, FINISH, groundY, onRoad, RAIL, roadHeight, spot, START } = await import(pathToFileURL(join(templates, 'track.ts')));
+    let left = 0, right = 0;
+    for (let s = START; s <= FINISH; s += 5) {
+      for (const d of [-RAIL, 0, RAIL]) {
+        const [along, across] = onRoad(...spot(s, d));
+        assert.ok(Math.abs(along - s) < 0.05 && Math.abs(across - d) < 0.05, `${s} m, ${d}: found at ${along}, ${across}`);
+      }
+      assert.ok(Math.abs(groundY(s, 0) - roadHeight(s, 0)) < 0.25, `${s} m: the ground is ${groundY(s, 0)}, the road ${roadHeight(s, 0)}`);
+      if (bendAt(s) < -0.006) left++; else if (bendAt(s) > 0.006) right++;
+    }
+    assert.ok(left > 40 && right > 40, `${left} and ${right} places in bends`);
+    assert.equal(flat.groundY(300, 0), before);
+    assert.ok(statSync(script('game/templates/race/src/art/car.glb')).size <= 250000);
+  },
   'the bot of the web template counts every event and names the one that never happens'() {
     const game = join(work, 'game');
     cpSync(script('game/templates/web'), game, { recursive: true, filter: (f) => !/node_modules|dist|test-results|shots/.test(basename(f)) });

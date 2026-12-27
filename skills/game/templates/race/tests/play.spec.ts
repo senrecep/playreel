@@ -76,16 +76,17 @@ test('pauses, and plays a saved round again, step by step the same', async ({ pa
 test('has sliders that change the car while it drives', async ({ page }) => {
   const errors = await open(page);
   const go = async () => {
-    await scenario(page, 'at-300');
+    await page.evaluate(() => window.__GAME__!.seed(1));
+    await start(page);
     await page.keyboard.down('ArrowUp');
-    const s = await advance(page, 1500);
+    const s = await advance(page, 5500);
     await page.keyboard.up('ArrowUp');
     return s.cars[0].u;
   };
   const strong = await go();
   await page.keyboard.press('t');
-  const power = page.locator('#panel label[title=power] input[type=number]');
-  await power.fill('40'); await power.press('Enter');
+  const pull = page.locator('#panel label[title=pull] input[type=number]');
+  await pull.fill('4'); await pull.press('Enter');
   expect(await go()).toBeLessThan(strong - 2);
   expect(errors).toEqual([]);
 });

@@ -207,10 +207,10 @@ export class Sim {
 
   /** Named set-ups for screenshots and tests of states that are slow to reach by playing. `at-900` puts the field around 900 m, at speed. */
   scenario(name: string): void {
-    const s = this.state, at = /^at-(\d+)$/.exec(name)?.[1] ?? { 'nearly-won': FINISH - 90, 'about-to-lose': FINISH - 60 }[name];
+    const s = this.state, at = /^at-(\d+)$/.exec(name)?.[1] ?? { 'nearly-won': FINISH - 50, 'about-to-lose': FINISH - 60 }[name];
     if (at === undefined) throw new Error(`Unknown scenario: ${name}`);
     s.phase = 'playing'; s.lamps = -1; s.time = 4; s.race = 1.5; s.hit = -9;
-    const field = name === 'nearly-won' ? [0, -12, -20, -32, -41, -52] : name === 'about-to-lose' ? [-60, 5, -9, -20, -35, -46] : [0, 11, 19, 31, -13, 46];
+    const field = name === 'nearly-won' ? [0, -16, -24, -36, -45, -56] : name === 'about-to-lose' ? [-60, 5, -9, -20, -35, -46] : [0, 11, 19, 31, -13, 46];
     s.cars.forEach((car, i) => {
       car.s = +at + field[i % 6]; car.d = i ? [-1.6, 1.7, -1.9, 1.4, 0.4][(i - 1) % 5] : 0.7;
       [car.x, car.z] = spot(car.s, car.d);
