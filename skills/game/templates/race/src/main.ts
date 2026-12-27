@@ -47,7 +47,7 @@ sun.castShadow = built('shadow');
 const clear = (p: any) => mix(float(1), world.sunlit(p), level('shadow')).mul(sky.shadow(p)) as any;
 sun.colorNode = uniform(bright).onRenderUpdate(() => bright.copy(sun.color).multiplyScalar(sun.intensity) as any).mul(clear(positionWorld));
 const eye = positionWorld.sub(cameraPosition) as any, way = eye.length();
-const haze = mix(uniform(SKY.haze).onRenderUpdate(() => SKY.haze), uniform(SKY.hazeRain).onRenderUpdate(() => SKY.hazeRain), sky.rain).mul(sky.body) as any;
+const haze = mix(uniform(SKY.haze).onRenderUpdate(() => SKY.haze), uniform(SKY.hazeRain).onRenderUpdate(() => SKY.hazeRain).mul(positionWorld.y.smoothstep(140, 480).mul(4).add(1)), sky.rain).mul(sky.body) as any; // the tops stand in the rain cloud
 // In the rain the haze has the colour of the sky right behind, or mountains stand in it as pale shapes that are brighter than the clouds.
 const past = vec3(eye.x, eye.y.abs().add(way.mul((sky.rain as any).oneMinus().mul(0.03))), eye.z).normalize();
 scene.fogNode = fogOf(mix((sky.air as any)(past).mul(0.7) as any, sky.seen(past, mix(float(6), float(2.5), sky.rain)).rgb, sky.rain.mul(0.8).add(0.2) as any) as any, way.mul(haze).negate().exp().oneMinus() as any);
