@@ -37,6 +37,6 @@ At 90 seconds for the evening a new one is due every 1.7 seconds. WebGL 2 differ
 
 ## Limits
 
-Hours end at 19.37 and 21.1: before that `LOOK` is right, and after it the moon goes behind the wall. There is no morning. A real crescent gives far less light. A new round starts the evening again. While an hour is set, the sliders for light do nothing.
+Hours end at 19.37 and 21.1: before that `LOOK` is right, and after it the moon goes behind the wall. There is no morning. A real crescent gives far less light. A new round starts the evening again. While an hour is set, the sliders for light do nothing. The car of `offroad.md` is made for one light: its haze (`air.ts`), its panes and the sky it mirrors stay as by day, and at sunset the far shore turns green.
 
 For another scene take `hour.ts` with it: `evening` needs a `SkyMesh`, a `SunLight` and a noise picture, `live(key, plain)` gives a material its number for the hour, and `lens.grade` in `look.ts` takes the night colours. Then give `ROWS` your own first row.

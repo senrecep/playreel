@@ -36,25 +36,25 @@ Every technique has a switch in the address: `?off=shadow,mist` takes two away. 
 
 | Technique, switch | Without it | Usual failure | It works when | ms | % |
 |---|---|---|---|---|---|
-| **Displacement** `displace` | A flat board | A picture of stones on a flat wall. Look along the wall: its edge is a straight line | From the side the edge has steps, and light lies on top of single stones. Pillars, arches and vault are stones of their own, so the switch and its number are only the outer walls | 0.8 | 18 |
-| **Torch shadows** `shadow` | Bodies float, and light shines through pillars | A shadow for every torch. See below | A shield throws a round shadow that turns as the bearer passes the torch | 3.8 | 11 |
-| **Light from the walls** `bounce` | The shade is black | One grey number everywhere, and shade goes flat | Shade near a torch is warm, far from it cold | 0.3 | 48 |
-| **Ambient occlusion** `ao` | Joints and corners are as bright as the wall | It darkens the torch light too, and everything looks dirty | It takes away only light from the walls. So it needs `bounce` first | 2.6 | 1.3 |
-| **Procedural noise** `noise` | One grey plastic | The same pits everywhere | Two sizes, soot above, and no stone equals its neighbour | 0.2 | 19 |
-| **Moss** `moss` | Old stone looks new | A green film over everything | It needs damp, a face that looks up and a hold. Dry or upright stone has none | 0.4 | 3.7 |
-| **Cracks**, normal map `cracks` | A dance floor | Cracks that stand out instead of in, or the same crack on each slab | A lamp to one side lights one lip of the crack and not the other | 0.1 | 0.9 |
-| **Puddles** `wet` | Dust | The whole floor shines | Torches are drawn out in the low places, and end at a ragged shore | 0.1 | 15 |
-| **Glass** `crystal` | A painted stone | `transmission` alone looks like blue jelly. See below | Turn it: facets inside run against those outside | 0 | < 0.1 |
-| **The army** `army` | An empty hall | All in step, or 420 mixers. See below | No two feet in one row are at the same moment | 2.7 | 12 |
-| **Low mist** `mist` | Air is empty | A sheet with a hard edge at each wall | It lies in banks, takes the colour of the nearest lamp, and hides feet, not faces | 1.3 | 33 |
-| **Halo in the air** `air` | A lamp ends at its flame | The far end turns into a brown wall | Each lamp has a ring, and the far arches are paler than the near ones | 0.2 | 45 |
-| **Bloom, grading** `bloom`, `grade` | Raw colours | Orange laid over all | Dark places go to blue, bright ones to amber | 0.1, 0 | 1.2, 0.2 |
+| **Displacement** `displace` | A flat board | A picture of stones on a flat wall. Look along the wall: its edge is a straight line | From the side the edge has steps, and light lies on top of single stones. Pillars, arches and vault are stones of their own, so the switch and its number are only the outer walls | 0.8 | 8 |
+| **Torch shadows** `shadow` | Bodies float, and light shines through pillars | A shadow for every torch. See below | A shield throws a round shadow that turns as the bearer passes the torch | 3.7 | 10 |
+| **Light from the walls** `bounce` | The shade is black | One grey number everywhere, and shade goes flat | Shade near a torch is warm, far from it cold | 0.3 | 55 |
+| **Ambient occlusion** `ao` | Joints and corners are as bright as the wall | It darkens the torch light too, and everything looks dirty | It takes away only light from the walls. So it needs `bounce` first | 2.7 | 1.3 |
+| **Procedural noise** `noise` | One grey plastic | The same pits everywhere | Two sizes, soot above, and no stone equals its neighbour | 0.3 | 19 |
+| **Moss** `moss` | Old stone looks new | A green film over everything | It needs damp, a face that looks up and a hold. Dry or upright stone has none | 0 | 3.8 |
+| **Cracks**, normal map `cracks` | A dance floor | Cracks that stand out instead of in, or the same crack on each slab | A lamp to one side lights one lip of the crack and not the other | 0.2 | 1.0 |
+| **Puddles** `wet` | Dust | The whole floor shines | Torches are drawn out in the low places, and end at a ragged shore | 0.2 | 15 |
+| **Glass** `crystal` | A painted stone | `transmission` alone looks like blue jelly. See below | Turn it: facets inside run against those outside | 0.2 | < 0.1 |
+| **The army** `army` | An empty hall | All in step, or 420 mixers. See below | No two feet in one row are at the same moment | 3.2 | 11 |
+| **Low mist** `mist` | Air is empty | A sheet with a hard edge at each wall | It lies in banks, takes the colour of the nearest lamp, and hides feet, not faces | 1.3 | 32 |
+| **Halo in the air** `air` | A lamp ends at its flame | The far end turns into a brown wall | Each lamp has a ring, and the far arches are paler than the near ones | 0.1 | 41 |
+| **Bloom, grading** `bloom`, `grade` | Raw colours | Orange laid over all | Dark places go to blue, bright ones to amber | 0.1, 0 | 1.2, 0.3 |
 
-**The whole frame:** 11.4 to 11.8 ms at 2560x1440 on an RTX 4060 with WebGPU, and 8 ms of the processor, of which half is shadows. While a fireball flies, 12.3 to 12.5 ms: its shadow is drawn only then. In that picture it changed 78 % of the pixels.
+**The whole frame:** 11.3 to 12.1 ms at 2560x1440 on an RTX 4060 with WebGPU, and 8 to 12 ms of the processor, a good half of it for shadows. While a fireball flies, 12.7 to 13: its shadow is drawn only then, and in that picture it changed 80 % of the pixels.
 60 pictures a second leave 16.7 ms.
 
-**How far to trust it.** Each time is the fastest tenth of about 40 frames against the full picture before and after it, and the mean of two rounds. The rounds differed by 0.3 ms at most, except `crystal`, which once came out 2.9 ms slower without it, and nobody found out why. So read 0 to 0.4 as "small".
-The card was shared, the clock of the game stood still. A pixel counts when a channel moved by more than 10 of 255. Two equal runs differed in 0.4 %. Grading moves nearly all pixels, but few of them by that much.
+**How far to trust it.** Each time is the fastest tenth of about 30 frames against the full picture before and after it, and the mean of two rounds, which lay up to 0.4 ms apart. `noise`, `moss`, `cracks`, `wet` and `crystal` are from the one quiet round of three, because other work ran on the card in the others.
+So read 0 to 0.4 as "small". The clock of the game stood still. A pixel counts when a channel moved by more than 10 of 255. Two equal runs differed in 0.4 %.
 
 **WebGL 2** (`?off=webgpu`): 11.3 to 11.6 ms, no error, and 1.1 % of the pixels differ. Single techniques were not told apart there, because the card changed its clock between them.
 
@@ -68,7 +68,7 @@ them to the nearest torches, and a shadow fades out before its light leaves. A p
 | Card, ms for the whole frame | 8.4 | 9.6 | 11.1 | 12.5 | 13.9 | 15.1 |
 | Processor, ms | 4 | 8 | 8 | 10 | 12 | 14 |
 
-With three lights a map of 512 pixels a side took 12.3 ms, 1024 took 12.5 and 2048 took 13.2. At 512 shields lose their edge. At 2048 only 0.2 % of the pixels changed. These are the times of one quiet round. In a second one the processor was busy with other work: most times were longer, in the same order.
+With three lights a map of 512 pixels a side took 12.3 ms, 1024 took 12.5 and 2048 took 13.2. At 512 shields lose their edge. At 2048 only 0.2 % of the pixels changed. These times, those of the two ways to draw the army below and those of WebGL 2 are from before the vault was built, and from one quiet round. In a second one the processor was busy with other work: most times were longer, in the same order.
 
 - **In turns.** The nearest shadow is drawn in every picture, the others one after the other. Torches do not move, so only what walks is late, by a picture or two. `?off=turns` draws all of them each time.
 - **Flicker without swimming.** Only the brightness changes. A flame that moves 2 cm moves the end of a long shadow by 5 cm or more, and the whole floor swims. In 40 pictures with a still camera `flicker.mjs` called 1 of 56 moving
