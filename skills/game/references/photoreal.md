@@ -85,7 +85,8 @@ It opens a window, saves a picture of each view, and prints the time of the card
 
 - **Never compare with a number from yesterday.** The same build seemed twice as slow when the card had lowered its clock. Open the old and the new build by turns, four times each:
   `measure.mjs start,ruin --url http://localhost:4181 --against http://localhost:4180`. It compares the time of each view and the time until the game is ready, and calls something a difference only when all
-  numbers of one side lie above all of the other. By chance that happens to equal builds in about 3 of 100 lines. Serve both with `npx vite preview --bypass-lock --outDir ... --port ...`, built with `--mode playtest`.
+  numbers of one side lie above all of the other. By chance that happens to equal builds in about 3 of 100 lines. Tried with the plain 3D starter: half the pixels were found, 0.51 against 1.02 ms, and the same
+  build against itself gave no difference. Serve both with `npx vite preview --bypass-lock --outDir ... --port ...`, built with `--mode playtest`.
 - Open the picture before you believe the time. A view with a missing part is fast.
 - The time of the card is the number to trust. The test window showed 27 pictures a second even with an empty page, and nobody found out why.
 - A card that saves power needs up to three times as long for the same picture. The script keeps it busy with WebGPU. With WebGL 2 it cannot, so read the MHz column.
