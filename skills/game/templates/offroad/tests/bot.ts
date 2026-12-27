@@ -61,6 +61,22 @@ const drive = (steps: number, input: Partial<Input>, scenario = 'at-240', seed =
   for (const p of POOLS) assert(Math.min(...[-2, -1.5, -0.8, 0, 0.8, 1.5, 2].map((d) => ground(roadX(p.s) + d, -p.s))) < p.level - 0.05 && waterAt(p.s) === p.level, `the pool at ${p.s} m holds no water`);
   for (const p of POOLS) for (const d of [-3.4, 3.4]) assert(ground(roadX(p.s) + d, -p.s) > p.level - 0.02, `the pool at ${p.s} m runs out at its side`);
 }
+{
+  // The round is over, and nobody holds a key: the car brakes, stands, and never drives away by itself.
+  for (const [name, x] of [['nearly-won', 0], ['about-to-lose', 0.4]] as const) {
+    const sim = drive(0, {}, name);
+    for (let i = 0; i < 900 && sim.state.phase === 'playing'; i++) sim.step({ x, go: 1, start: false });
+    assert(sim.state.phase !== 'playing', `${name} does not end`);
+    const pace = () => Math.hypot(...sim.state.car.speed);
+    for (let i = 0; i < 600; i++) sim.step({ x: 0, go: 0, start: false });
+    const [x0, , z0] = sim.state.car.at, slow = pace();
+    for (let i = 0; i < 600; i++) sim.step({ x: 0, go: 0, start: false });
+    const [x1, , z1] = sim.state.car.at;
+    assert(slow < 0.3 && pace() < 0.3 && Math.hypot(x1 - x0, z1 - z0) < 0.5, `${name}: ten seconds after the end the car does ${slow.toFixed(1)} m/s, and then moves ${Math.hypot(x1 - x0, z1 - z0).toFixed(1)} m`);
+  }
+  for (const p of POOLS) for (const d of [-5, -4, 4, 5]) assert(waterAt(p.s, d) < -100, `the grass beside the pool at ${p.s} m counts as water`);
+  const sim = drive(300, { go: 1 }); sim.reset(2); assert.deepEqual(sim.save(), new Sim(2).save(), 'a new round must not remember the last one');
+}
 const same = () => play(7, brave(7));
 assert.deepEqual(same(), same(), 'the same seed must drive the same stage');
 {

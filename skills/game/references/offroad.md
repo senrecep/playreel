@@ -34,9 +34,9 @@ Each has a switch: `?off=rim,spray` takes two away. What the land brings, such a
 | **Standing water** `pools` | Hollows without a purpose | Water that follows the slope. It is level, always | Its edge winds around every lump, and the bed fades out after a few centimetres | 0 | 0.2, 8 |
 | **Mirror in the pool** `puddle` | The pool shows sky and ridge, but no tree and no car | The scene is drawn again for a few pixels | A tree stands on its head in the pool ahead | 2.1 | 0.2, 0.4 |
 | **Skyline** `skyline` | Mud and paint glow in the shade | See below | The side of the car that looks at the mountain is dark | 0 | 20, 12 |
-| **Thrown mud and water** `spray` | The wheels turn for nothing | Round pebbles, all of one size | Much where a wheel spins, little where it rolls, and none on dry stones at walking pace | 1.2 | 1.2, 4 |
+| **Thrown mud and water** `spray` | The wheels turn for nothing | Round pebbles, all of one size. Mud is torn, flat, and comes in clumps | Much where a wheel spins, little where it rolls, and none on dry stones at walking pace | 1.2 | 1.2, 4 |
 | **Dirt on the car** `dirt` | A toy, fresh from the box | An even brown tint | It climbs from the sills, and grows as you drive | 0 | 1.2, 1.2 |
-| **Dark under the car** `under` | The car hangs over the ground | A grey spot under it that is also there in the air | It fades when a wheel lifts | 0 | 1.8, 2.2 |
+| **Dark under the car** `under` | The car hangs over the ground | A grey spot under it that is also there in the air | It fades when the body rises | 0 | 1.8, 2.2 |
 | **Aerial perspective** `air` | Mountains stand right behind the trees | Plain fog, see below | The far forest is blue, and the far snow is not | 0.1 | 33, 28 |
 | **People who wave** `people` | An empty valley | All wave in step | Each starts when you come near, and turns to you | 0 | 0.2, 4 |
 | **Shadow of the sun** `shadow` | Things float | In `landscape.md`. Here with the car in it | The wheel meets its shadow | 2.0 | 56, 24 |
@@ -45,8 +45,8 @@ Each has a switch: `?off=rim,spray` takes two away. What the land brings, such a
 the resolution, and `?off=puddle` brings 2.1 back for less than 1 % of the picture: take it off first. Most of it is the land: in the mud the mist takes 2.5 and the grass 1.7, and with all
 twelve techniques of this page switched off 12.1 are left, because the mud material itself is still there. `skyline` works once every 150 m of the way, which the table does not show. The time of the processor was not measured.
 
-**How far to trust the table.** Each time is the fastest tenth of about 40 frames from a car at 1005 m, `puddle` from one at 60 m. The full picture was measured six times in between and lay from 13.84 to 14.00, so 0 means "less than 0.2". A second round gave the same for all that is above 0. At the pool other work on the card moved the full picture
-between 17.2 and 21.7, so only the mirror (2.1 to 3.4 in three rounds) can be read there. A pixel counts when a channel moved by more than 10 of 255. Two equal runs differed in 0.0 to 0.45 %, so shares below 0.5 say nothing: marks, rim and mirror
+**How far to trust the table.** Each time is the fastest tenth of about 40 frames from a car at 1005 m, `puddle` from one at 60 m. The full picture was measured six times in between and lay from 13.84 to 14.00, so 0 means "less than 0.2". At the pool other work on the card moved it between 17.2 and 21.7,
+so only the mirror (2.1 to 3.4 in three rounds) can be read there. The picture behind the panes and the torn mud came later and are not in these times. A pixel counts when a channel moved by more than 10 of 255. Two equal runs differed in 0.0 to 0.45 %, so shares below 0.5 say nothing: marks, rim and mirror
 are small in the picture of the player and large in one from close by.
 
 **WebGL 2** (`?off=webgpu`) shows the same: 0.8 % of the pixels differ, no error. 17.4 ms in the mud. Its first start took 18 to 20 s here until the game was ready, later ones 5 to 6 s, WebGPU 3 to 4 s.
@@ -56,10 +56,10 @@ are small in the picture of the player and large in one from close by.
 Every 0.2 m each wheel writes a line into a list: place, depth, slip, softness and time. For each picture the view draws the whole list from above into two height maps, one of 32 m with 1.6 cm per
 pixel and one of 160 m. Nothing is painted into a map and kept there, so nothing gets blurred when the maps move with the car, and nothing is lost when it comes back.
 
-- **The rule for fading:** depth × e^(−age / life). Life is 240 s in the softest mud, which flows back, and 1500 s on firm ground.
+- **The rule for fading:** depth × e^(−age / life), faster below a third of the depth, so that it reaches 0. Life is 240 s in the softest mud, which flows back, and 1500 s on firm ground.
 - **The end of the list:** 12288 lines, about 600 m of driving. Then the oldest go at once. They are usually far behind.
 - **What it does not do:** marks are gone after a reload, because the saved round holds only the rules. The rules do not feel the player's own ruts, only those of the track. A second mark covers the first and does not add to it.
-- For snow or sand change `LIFE`, the colours in `lay` and `sink` in `tuning.ts`.
+- For snow or sand change `LIFE`, the colours in `lay`, and `sink` in `tuning.ts`.
 
 ## Why aerial perspective is not plain fog
 
@@ -78,20 +78,19 @@ its body leans, that braking dips the nose, that it slips more and sinks deeper 
 - **The track lay in a trench 10 m deep.** It climbs, and the mountains began at the shore. They now begin behind the bank: `ROUTE` in `road.ts` moves both. With its defaults the lake land is the same as before.
 - **Puddles without water.** Water stands level. A hollow in a slope is empty at its upper end, so pools lie only where the track climbs less than 1.3 cm per metre, and the bot counts them.
 - **Wet mud glowed white behind the mountain.** The light of the sky knows no mountains, so every smooth surface mirrored a horizon that is really a dark rock. `createSkyline` puts the true skyline, measured in the
-  height map, in front of the sky that mud and paint mirror. Without it the car looked like pink plastic too.
-- **All mud shone the same.** That is varnish. Only low places and fresh prints are smooth. High places have drained and are only dark, and crumbs shade each other: `specularIntensity` 0.35 there.
-- **Water ended in a straight line across the ruts.** The pool was cut off at a fixed distance. The ruts now end before the water does.
+  height map, in front of the sky that mud and paint mirror.
 - **Mud flew as black crystals, and water as pebbles.** A clod is dull and brown, with few large pieces and many small ones. The largest drops have a radius of 1.3 cm, most are far smaller, and most of a splash is the fine veil. Nothing comes nearer to the lens than 1 m.
-- **The spinning wheel took all the power.** One wheel in the air turned at 31 m/s and the car stood. The engine now acts on each wheel alone.
+- **A bright line across the road, 28 m ahead, that travels with the car.** The coarse ground has a hole where the fine ground lies. The fine one dived below it at its end, but already inside the hole, and one looked between them. It now dives only where the coarse one is there again: `HOLE`.
+- **After the finish the car drove away backwards.** The rules held the brake, and the brake of a standing car is the reverse gear. It now brakes against the way it rolls, and lets go when it stands. The bot waits ten seconds and looks.
+- **Spray on dry grass.** `waterAt` knew only the way along the track, so the meadow beside a pool was water too. It now takes the distance from the middle.
+- **A car like a new toy.** Dark panes and flat red lamps. A pane now shows seats and the light of the other side, found by a formula (`glass` in `car.ts`), a lamp has a rim, ribs and one brighter place, and mud climbs up the back.
 - **`from` and `to` as names of attributes.** `from` is a reserved word in WGSL. The shader was refused and the marks were missing.
 - **A strip of light under the car.** The shadow of the sun does nothing in the shade of a mountain. `under` darkens the ground by the size of the floor above it, in every light.
-
 - **The clock stood still for 20 s after a slow start.** While shaders compiled, the time that the browser gives to a frame fell behind the clock, and one step backwards had to be made up first. `harness.ts` now takes no time below 0.
 - **Mist that was paid for in every puff.** The mist is worked out in each material, so 900 thin veils of spray over each other cost 3 ms more. `veil.fog = false`.
-- **A mirror that built every shader anew.** To save the mist, `scene.fogNode` was set to null while the mirror drew. The time on the card looked fine, but the game made one picture a second: a change of the fog makes all
-  materials compile again. Count the pictures as well as the time.
+- **A mirror that built every shader anew.** To save the mist, `scene.fogNode` was set to null while the mirror drew. The game then made one picture a second: a change of the fog makes all materials compile again. Count the pictures as well as the time.
 
-**Still weak:** the car is made of plain shapes, without an inside behind the glass. The people have bones but simple faces and hands. From a camera
+**Still weak:** nobody sits in the car, and its body has plain faces: a camera nearer than 3 m wants a real model. The people have bones but simple faces and hands. From a camera
 at 30 cm you see that a blade of grass ends in a straight edge.
 
 ## Where the code is

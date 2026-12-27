@@ -108,6 +108,8 @@ function printer(at: (p: any, size: number) => any) {
 const ROW = 0.1, ROWS = 460, BEHIND = 170, COLS: number[] = [];
 for (let d = 0, gap = 0.07; d < 11; d += gap) { if (d > 3.3) gap *= 1.08; COLS.push(...(d ? [d, -d] : [0])); }
 COLS.sort((a, b) => a - b);
+/** Half the width of the fine ground, and how far inside its ends the coarse ground stops: metres along the road and across it. */
+const EDGE = COLS[COLS.length - 1], HOLE = { along: 3, across: 1 };
 
 export function createMud(scene: THREE.Scene, world: ReturnType<typeof buildWorld>, eye: THREE.Camera) {
   const { at, pebbles, terrain } = world, map = trackMap(), marks = printer(at), earth = terrain.material as THREE.MeshStandardNodeMaterial;
@@ -207,14 +209,17 @@ export function createMud(scene: THREE.Scene, world: ReturnType<typeof buildWorl
     const alongRoad = vec3(f.y.sub(b.y), f.x.sub(b.x), -2 * ROW), acrossRoad = vec3(o.y.sub(l.y), o.x.sub(l.x), 0);
     normalLocal.assign(acrossRoad.cross(alongRoad).normalize());
     const q = vec2(here.y, s.negate()), t = track(s, d).level(0).toVar(), tall = t.r.add(printed(q, true).r).max(on('pools') ? t.b : float(-1));
-    const rim = float(r).min(float(ROWS - 1).sub(r)).mul(ROW).smoothstep(0.6, 4).mul(d.abs().smoothstep(COLS[COLS.length - 1] - 1.4, COLS[COLS.length - 1] - 0.1).oneMinus());
-    const place = vec3(here.y, here.x.add(tall.mul(rim)).sub(rim.oneMinus().pow(6).mul(0.4)), s.negate()).toVar();
+    // Metres to the end of the sheet. Marks and lumps are gone where the hole in the coarse ground ends (HOLE), and only outside of it the sheet dives below the coarse one.
+    // Between the two both lie at the same height. Dive earlier, and a flat look passes between them: a bright line across the road that travels with the car.
+    const end = float(r).min(float(ROWS - 1).sub(r)).mul(ROW).toVar(), rand = float(EDGE).sub(d.abs()).toVar();
+    const rim = end.smoothstep(HOLE.along, HOLE.along + 3).mul(rand.smoothstep(HOLE.across, HOLE.across + 1.2)), dive = end.smoothstep(0, HOLE.along * 0.3).mul(rand.smoothstep(0, HOLE.across * 0.4)).oneMinus();
+    const place = vec3(here.y, here.x.add(tall.mul(rim)).sub(dive.mul(0.4)), s.negate()).toVar();
     positionPrevious.assign(place);
     return place;
   })() as any;
   const patch = new THREE.Mesh(sheet, near); patch.frustumCulled = false; patch.receiveShadow = true; scene.add(patch);
   const row = positionWorld.z.negate().div(ROW).sub(float(start)); // the coarse ground leaves a hole for the fine one
-  (earth as any).maskNode = row.greaterThan(10).and(row.lessThan(ROWS - 11)).and(uv().x.abs().lessThan(COLS[COLS.length - 1] - 0.9)).not();
+  (earth as any).maskNode = row.greaterThan(HOLE.along / ROW).and(row.lessThan(ROWS - 1 - HOLE.along / ROW)).and(uv().x.abs().lessThan(EDGE - HOLE.across)).not();
 
   let from = NaN;
   return {

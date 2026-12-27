@@ -6,6 +6,7 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { off } from './look.ts';
 import { makeRng } from './rng.ts';
 import { use } from './settings.ts';
+import { roadX } from './road.ts';
 import { axes, type State } from './sim.ts';
 import { ground, waterAt } from './track.ts';
 import { TUNING as T } from './tuning.ts';
@@ -29,9 +30,9 @@ export function createSpray(scene: THREE.Scene, at: (p: any, size: number) => an
   const flight = (t: any, slow: number, fall: number) => { const k = t.mul(-slow).exp().oneMinus().div(slow); return born.xyz.add(way.xyz.mul(k)).add(vec3(0, float(-fall).mul(t.sub(k).div(slow)) as any, 0)); };
 
   const lump = mergeVertices(new THREE.IcosahedronGeometry(1, 1).deleteAttribute('uv').deleteAttribute('normal')), v = lump.attributes.position;
-  for (let i = 0; i < v.count; i++) { const k = 0.85 + 0.14 * Math.sin(v.getX(i) * 5 + v.getY(i) * 3) * Math.cos(v.getZ(i) * 4); v.setXYZ(i, v.getX(i) * k, v.getY(i) * k, v.getZ(i) * k); }
+  for (let i = 0; i < v.count; i++) { const k = 0.62 + 0.55 * random(); v.setXYZ(i, v.getX(i) * k, v.getY(i) * k, v.getZ(i) * k); } // torn off, so no two sides are alike
   lump.computeVertexNormals();
-  const clay = new THREE.MeshStandardNodeMaterial({ roughness: 0.42, color: 0x3a2b1c });
+  const clay = new THREE.MeshStandardNodeMaterial({ roughness: 0.42, color: 0x3a2b1c, flatShading: true });
   // Below 0 the size means water.
   const wetBit = varying(way.w.step(0)) as any, tone = varying(born.x.mul(91.7).add(born.z.mul(57.3)).fract()) as any;
   clay.colorNode = mix(color(0x707872), mix(color(0x2c1d11), color(0x5c4128), tone), wetBit) as any; // water is dark, and bright only where it mirrors
@@ -40,7 +41,9 @@ export function createSpray(scene: THREE.Scene, at: (p: any, size: number) => an
     const here = flight(age, 0.9, 9.81).toVar(), before = flight(age.sub(1 / 60).max(0), 0.9, 9.81).toVar(), move = here.sub(before), pace = move.length().max(1e-4), ahead = move.div(pace);
     // A wet clod is pulled long in its flight.
     // Nothing flies into the lens: what comes nearer than 2.5 m shrinks away.
-    const shape = positionLocal.mul(size.abs()).mul(here.distance(cameraPosition).smoothstep(1, 2.5)), long = shape.add(ahead.mul(shape.dot(ahead)).mul(pace.mul(10).min(1.7))).mul(age.lessThan(2.2).select(float(1), float(0)));
+    // Each piece is flattened in its own way and tumbles. Drops are round.
+    const own = born.x.mul(91.7).add(born.z.mul(57.3)).fract(), angle = age.mul(own.mul(22).add(6)).add(own.mul(40)), c = angle.cos(), s_ = angle.sin(), flat = mix(vec3(1), vec3(1.25, own.mul(0.5).add(0.35), own.mul(7).fract().mul(0.6).add(0.55)), way.w.step(0));
+    const q = (positionLocal as any).mul(flat), tumbled = vec3(q.x.mul(c).sub(q.y.mul(s_)), q.x.mul(s_).add(q.y.mul(c)), q.z) as any, shape = vec3(tumbled.x, tumbled.y.mul(c).sub(tumbled.z.mul(s_)), tumbled.y.mul(s_).add(tumbled.z.mul(c))).mul(size.abs()).mul(here.distance(cameraPosition).smoothstep(1, 2.5)), long = shape.add(ahead.mul(shape.dot(ahead)).mul(pace.mul(10).min(1.7))).mul(age.lessThan(2.2).select(float(1), float(0)));
     positionPrevious.assign(before.add(long));
     return here.add(long);
   })() as any;
@@ -70,10 +73,11 @@ export function createSpray(scene: THREE.Scene, at: (p: any, size: number) => an
       const [right, up, back] = axes(car.turn), pace = Math.hypot(...car.speed);
       car.wheels.forEach((w, i) => {
         if (!w.load) return;
-        const deep = waterAt(-w.z) - w.y, water = deep > 0.02 && deep < 1, press = Math.min(1.5, w.load / (T.mass * 2.45)), slip = Math.max(0, w.slide - 0.35), roll = Math.abs(w.spin) * T.wheelRadius;
+        const deep = waterAt(-w.z, w.x - roadX(-w.z)) - w.y, water = deep > 0.02 && deep < 1, press = Math.min(1.5, w.load / (T.mass * 2.45)), slip = Math.max(0, w.slide - 0.35), roll = Math.abs(w.spin) * T.wheelRadius;
         // Slip throws most. A wheel that only rolls still lifts a little, the more the faster it turns.
         const much = (water ? 0.25 : w.soft ** 1.3 * (0.8 + wet * 0.4)) * press * (Math.min(6, slip) * 330 + Math.max(0, roll - 2.5) * 60) + (water ? Math.max(0, pace - 1.5) * 260 * Math.min(1, deep * 9) : 0);
         owed[i] += much * dt * (calm ? 0.5 : 1);
+        let held: { from: number[]; v: number[] } | null = null;
         const dir = Math.sign(w.spin) || 1, tyre = Math.min(17, roll * 0.62 + slip * 0.35);
         for (; owed[i] >= 1; owed[i]--) {
           const past = random() * dt, t = clock - past, across = (random() - 0.5) * 0.26, a = random() ** 1.4 * 1.25, side = (random() - 0.5) * 2.2;
@@ -81,6 +85,9 @@ export function createSpray(scene: THREE.Scene, at: (p: any, size: number) => an
           const from = [0, 1, 2].map((k) => [w.x, w.y, w.z][k] - car.speed[k] * past + right[k] * across + back[k] * dir * Math.sin(a) * T.wheelRadius + up[k] * (1 - Math.cos(a)) * T.wheelRadius + (k === 1 ? 0.02 : 0));
           const v = [0, 1, 2].map((k) => car.speed[k] * 0.72 + back[k] * dir * Math.cos(a) * tyre * (0.55 + random() * 0.5) + up[k] * (Math.sin(a) * tyre * (0.35 + random() * 0.5) + random() * 1.3) + right[k] * side);
           if (water) { const out = Math.sign(i % 2 ? 1 : -1) * (1 + random() * 3) * Math.min(1.4, pace / 8); for (let k = 0; k < 3; k++) v[k] = car.speed[k] * (0.35 + random() * 0.35) + right[k] * out * (random() < 0.75 ? 1 : -0.7) + (k === 1 ? 0.8 + random() * 3.2 * Math.min(1.3, pace / 9) : 0); }
+          // Mud comes off in clumps: most pieces fly close to the one before.
+          if (!water && held && random() < 0.6) for (let k = 0; k < 3; k++) { from[k] = held.from[k] + (random() - 0.5) * 0.07; v[k] = held.v[k] * (0.93 + random() * 0.14); }
+          else held = water ? null : { from: [...from], v: [...v] };
           if (from[1] < ground(from[0], from[2]) - 0.05) from[1] = ground(from[0], from[2]);
           if (random() < 0.9) clods.throw(from, t, v, water ? -0.003 - random() ** 4 * 0.0095 : 0.005 + random() ** 6 * 0.028);
           else veils.throw(from, t, v.map((s) => s * 0.7), (0.35 + random() * 0.5) * (water ? 1 : -1));

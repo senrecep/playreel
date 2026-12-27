@@ -35,8 +35,8 @@ export interface State {
 }
 /** What a tyre leaves behind, every 0.2 m. The view takes them out of `sim.marks`. `joined`: it goes on from the last mark of this wheel. */
 export interface Mark { wheel: number; x: number; z: number; ahead: [number, number]; depth: number; slip: number; soft: number; rolled: number; time: number; joined: boolean }
-export interface Saved { state: State; seed: number; random: number; last: ([number, number] | null)[] }
-export const isSaved = (d: any): d is Saved => Number.isFinite(d?.random) && Array.isArray(d.last) && Number.isFinite(d.state?.left) && Array.isArray(d.state.car?.at) && d.state.car.wheels?.length === 4;
+export interface Saved { state: State; seed: number; random: number; last: ([number, number] | null)[]; bumped: number }
+export const isSaved = (d: any): d is Saved => Number.isFinite(d?.random) && Number.isFinite(d.bumped) && Array.isArray(d.last) && Number.isFinite(d.state?.left) && Array.isArray(d.state.car?.at) && d.state.car.wheels?.length === 4;
 /** A list and not only a type, so that the bot can name what never happens. */
 export const EVENTS = ['start', 'gate', 'splash', 'bump', 'back', 'late', 'win'] as const;
 export type GameEvent = (typeof EVENTS)[number];
@@ -73,7 +73,7 @@ export class Sim {
   reset(seed: number): void {
     this.seed = seed;
     this.random = makeRng(seed);
-    this.events = []; this.marks = []; this.last = [null, null, null, null];
+    this.events = []; this.marks = []; this.last = [null, null, null, null]; this.bumped = -9;
     this.state = {
       phase: 'ready', time: 0, left: T.firstTime, score: 0, wet: this.random(), stuck: 0, backs: 0,
       car: { at: [0, 0, 0], turn: [0, 0, 0, 1], speed: [0, 0, 0], spin: [0, 0, 0], steer: 0, gas: 0, dirt: 0,
@@ -96,7 +96,7 @@ export class Sim {
   step(input: Input): void {
     const s = this.state;
     if (s.phase !== 'playing') {
-      if (s.phase !== 'ready') this.drive(0, -1); // it rolls out and stops
+      if (s.phase !== 'ready') { const ahead = -dot(s.car.speed, axes(s.car.turn)[2]); this.drive(0, Math.abs(ahead) > 0.6 ? -Math.sign(ahead) : 0); } // it brakes, whichever way it rolls, and then stands. The brake alone would become reverse
       if (!input.start) return;
       if (s.phase !== 'ready') this.reset(Math.floor(this.random() * 2 ** 31));
       this.state.phase = 'playing';
@@ -105,9 +105,9 @@ export class Sim {
     }
     s.time += STEP;
     s.left -= STEP;
-    const { car } = s, under = car.wheels.some((w) => w.load > 0 && w.y < waterAt(-w.z) - 0.03), fast = Math.hypot(car.speed[0], car.speed[2]);
+    const { car } = s, wades = () => car.wheels.some((w) => w.load > 0 && w.y < waterAt(-w.z, w.x - roadX(-w.z)) - 0.03), under = wades(), fast = Math.hypot(car.speed[0], car.speed[2]);
     this.drive(clamp(input.x, -1, 1), clamp(input.go, -1, 1));
-    if (!under && fast > 3 && car.wheels.some((w) => w.load > 0 && w.y < waterAt(-w.z) - 0.03)) this.events.push('splash');
+    if (!under && fast > 3 && wades()) this.events.push('splash');
 
     const along = -car.at[2], off = Math.abs(car.at[0] - roadX(along)), upright = axes(car.turn)[1][1];
     s.stuck = upright < 0.35 ? s.stuck + STEP : 0;
@@ -197,7 +197,8 @@ export class Sim {
     const thrown = car.wheels.reduce((sum, w) => sum + w.soft * Math.min(8, w.slide + Math.abs(w.spin) * 0.06) * (w.load ? 1 : 0), 0);
     car.dirt = Math.min(1, car.dirt + thrown * T.dirtSpeed * STEP * 0.1);
   }
-  private bumped = -9;
+  /** Second of the last bump. A round that begins or is loaded must bring its own, or its first bump makes no sound. */
+  private bumped!: number;
 
   /** A mark every 0.2 m for each wheel. A wheel in the air ends its line. */
   private print(time: number): void {
@@ -214,8 +215,8 @@ export class Sim {
   }
 
   save(): Saved {
-    const { state, seed, last } = this;
-    return structuredClone({ state, seed, last, random: this.random.state() });
+    const { state, seed, last, bumped } = this;
+    return structuredClone({ state, seed, last, bumped, random: this.random.state() });
   }
 
   load(saved: Saved): void {

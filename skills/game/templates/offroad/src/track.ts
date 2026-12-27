@@ -27,8 +27,8 @@ for (let s = START + 14; s < FINISH + 30; s += 3) {
 }
 /** The pool at this place, or the next one ahead. */
 export const poolNear = (s: number): Pool => POOLS.find((p) => p.s + p.long * 2 > s) ?? POOLS[POOLS.length - 1];
-/** Height of the water, far below where there is none. */
-export const waterAt = (s: number): number => { const p = poolNear(s); const far = Math.abs(s - p.s) / p.long; return far < 1.9 ? p.level - 0.3 * ease(1.55, 1.9, far) : -1e3; };
+/** Height of the water, far below where there is none. `d`: metres from the middle. Beside the track the bank falls below the level of a pool, and it is dry. */
+export const waterAt = (s: number, d = 0): number => { if (Math.abs(d) > HALF + 0.75) return -1e3; const p = poolNear(s); const far = Math.abs(s - p.s) / p.long; return far < 1.9 ? p.level - 0.3 * ease(1.55, 1.9, far) : -1e3; };
 
 /** Metres on top of the smooth road: ruts, their rims, lumps, bumps and hollows. It ends at the edge of the track. */
 ROUTE.relief = (s, d) => {
