@@ -29,6 +29,9 @@ export default async ({ page, film, until, mark }) => {
 };
 ```
 
+**Looking for a rare moment,** such as a fall that catches an edge? Do not hunt for it with keys. Let the rules play thousands of random rounds without a browser, stop at the first that has it, and keep that round with
+`createRecorder` from `replay.ts`. Then `__GAME__.replay(round, seconds)` shows exactly that moment.
+
 ## Rules, each with its reason
 
 - **Wait for a state, not for a picture number.** After the next change to the rules picture 212 shows something else. `until` finds the moment again, and

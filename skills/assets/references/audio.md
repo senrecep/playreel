@@ -27,6 +27,18 @@ ffmpeg -nostdin -i coin.wav -lavfi showspectrumpic=s=800x400 coin.png
 
 A picture shows silence, clipping and length. It does not show whether a sound is pleasant.
 
+## A step on stone sounds like metal
+
+Look at the echo before you change the sound. A long echo that is thin and the same in both ears makes every hit ring. Record one hit through the whole chain into a WAV, with an `OfflineAudioContext`, and measure it:
+
+```
+ffmpeg -nostdin -i hit.wav -af volumedetect -f null -                          # max_volume, for example -3 dB
+ffmpeg -nostdin -i hit.wav -af silencedetect=noise=-63dB:d=0.2 -f null -       # 60 dB below it: silence_start is the length of the echo
+ffmpeg -nostdin -i hit.wav -af "pan=mono|c0=c0-c1,volumedetect" -f null -      # -91 dB: both ears hear the same
+```
+
+In one game a stone room had 3 seconds, and about 1 second replaced it. The three lines ran on made sounds of known length. Whether the step now sounds like stone only a person can say.
+
 ## Sound that follows a number
 
 Engines, wind, wheels and rain change all the time, so they are not files that you start. Make one loop of noise in the browser and let the

@@ -98,6 +98,9 @@ clip('Idle_A').play();
 // each frame: mixer.update(dt);
 ```
 
+The same clip twice in a row, such as two rolls: `clipAction(clip)` gives the same action again, and `reset()` throws the body from its end to its start in one picture. Take a second one,
+`mixer.clipAction(clip.clone())`, and fade from one to the other by turns. Tried with a clip of one second that moves 1 m: 0.93 m in one picture with one action, 0.15 with two and a fade of 0.1 s.
+
 `GLTFLoader` turns the spaces in bone names into underscores: `Bip01 R Hand` becomes `Bip01_R_Hand`. glTF bodies look along +Z.
 
 ## In Godot

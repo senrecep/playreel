@@ -5,7 +5,7 @@ import { createHarness, hidden } from './harness.ts';
 import { auditHud, showHud } from './hud.ts';
 import { createInput } from './input.ts';
 import { settings, use } from './settings.ts';
-import { Sim, type GameEvent } from './sim.ts';
+import { between, Sim, type GameEvent } from './sim.ts';
 import { playEvent, playMusic } from './sound.ts';
 import { TUNING as T } from './tuning.ts';
 
@@ -13,7 +13,7 @@ const sim = new Sim(Date.now());
 const harness = createHarness(sim, createInput(), () => {
   const { x, y } = here.clone().project(camera);
   return [...auditHud(), ...hidden(((x + 1) / 2) * innerWidth, ((1 - y) / 2) * innerHeight)];
-});
+}, between);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true;
@@ -91,7 +91,7 @@ renderer.setAnimationLoop((now) => {
   timer.update(now);
   harness.tick(timer.getDelta() * 1000);
   playMusic(harness.clock);
-  const s = sim.state;
+  const s = harness.shown;
   here.set((s.player.x - T.width / 2) / SCALE, T.playerRadius / SCALE, (s.player.y - T.height / 2) / SCALE);
   for (const event of sim.events.splice(0)) feedback(event);
   showHud(s);

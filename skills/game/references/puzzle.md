@@ -36,6 +36,8 @@ else if (input.move) {
 - `solve()` has three answers: solved, unsolvable, unknown. Unknown means that it stopped at 200,000 states, and it proves nothing.
   Make the level smaller, or skip more states that cannot win. Sort the boxes in the key of a state, or equal boards count twice.
 - Skip squares from which a box can never reach a goal. Measured on level 2: 102 states instead of 194.
+- Also try the lazy ways on every level: always the same move, each switch once from left to right, random moves. None may open it. How hard it is to **understand** no script says: before the release
+  somebody who does not know the answer plays it. One puzzle passed every test and its first player did not solve it. It kept its answer and got better signs.
 - Order levels by moves and states, then play them. The three examples need 3, 8 and 16 moves, and 5, 102 and 3,002 states.
 - To make levels, play backwards from the solved board, or generate many and keep what the solver accepts. Store the seed.
 

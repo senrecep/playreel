@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // What one picture of the game costs the graphics card, view by view. Run it in the folder of the game. It opens a visible window.
-// node measure.mjs [view,view@2000 ...] [--keys KeyW,ShiftLeft] [--size 2560x1440] [--limit 11] [--query off=grain] [--out shots/measure] [--url http://...]
+// node measure.mjs [view,view@2000 ...] [--keys KeyW,ShiftLeft] [--size 2560x1440] [--limit 11] [--query off=grain] [--out shots/measure] [--url http://...] [--against http://...] [--rounds 4]
+// --against is the old build and --url the new one: both are opened by turns, old, new, old, new, so heat and other programs hit both alike.
 // A view is `start` or a scenario() of the game; `@2000` plays on for 2000 ms with the --keys held. Then the world stands still.
 // Works without a change to the game: it times every pass from outside, with WebGPU and with WebGL 2.
 import { execFile } from 'node:child_process';
@@ -141,6 +142,18 @@ export function judge(views, { blank, limit = Infinity }) {
   return { rows, problems, notes };
 }
 
+/** Old against new, from builds that were opened by turns. A difference counts only when every number of one side is above every number of the other. */
+export function versus(turns) {
+  const middle = (list) => { const s = [...list].sort((a, b) => a - b), i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };
+  const row = (what, of) => {
+    const [old, fresh] = ['old', 'new'].map((side) => turns.filter((t) => t.side === side).map(of));
+    if ([...old, ...fresh].some((v) => !Number.isFinite(v))) return { what, old: null, new: null, change: null, verdict: 'not measured' };
+    const [a, b] = [middle(old), middle(fresh)], slower = Math.min(...fresh) > Math.max(...old), faster = Math.max(...fresh) < Math.min(...old);
+    return { what, old: +a.toFixed(2), new: +b.toFixed(2), change: +(b - a).toFixed(2), verdict: slower ? 'new is slower' : faster ? 'new is faster' : 'no difference shown' };
+  };
+  return [...Object.keys(turns[0].views).map((view) => row(`${view}, gpuMs`, (t) => t.views[view])), row('until it is ready, ms', (t) => t.ready)];
+}
+
 /** Clock now, highest clock and load of the card. null without nvidia-smi. */
 const card = () => new Promise((done) => execFile('nvidia-smi', ['--query-gpu=clocks.gr,clocks.max.gr,utilization.gpu,name', '--format=csv,noheader,nounits'], (error, text) => {
   if (error) return done(null);
@@ -158,18 +171,18 @@ async function watch(ms) {
 async function main() {
   const { values: o, positionals } = parseArgs({ allowPositionals: true, options: {
     keys: { type: 'string', default: '' }, size: { type: 'string', default: '2560x1440' }, limit: { type: 'string' }, query: { type: 'string', default: '' },
-    out: { type: 'string', default: 'shots/measure' }, url: { type: 'string' }, help: { type: 'boolean', short: 'h' },
+    out: { type: 'string', default: 'shots/measure' }, url: { type: 'string' }, against: { type: 'string' }, rounds: { type: 'string', default: '4' }, help: { type: 'boolean', short: 'h' },
   } });
-  const views = (positionals.join(',') || 'start').split(',').map((v) => v.split('@')), [width, height] = o.size.split('x').map(Number), limit = o.limit === undefined ? undefined : Number(o.limit);
-  if (o.help || !(width > 0 && height > 0) || (limit !== undefined && !(limit > 0)) || views.some(([name, ms = 0]) => !/^[\w-]+$/.test(name) || !(+ms >= 0))) {
-    console.error('node measure.mjs [start,scenario@2000 ...] [--keys KeyW] [--size 2560x1440] [--limit 11] [--query off=grain] [--out shots/measure] [--url http://...]');
+  const views = (positionals.join(',') || 'start').split(',').map((v) => v.split('@')), [width, height] = o.size.split('x').map(Number), limit = o.limit === undefined ? undefined : Number(o.limit), rounds = Number(o.rounds);
+  if (o.help || !(width > 0 && height > 0) || (limit !== undefined && !(limit > 0)) || !(rounds >= 4) || (o.against && !o.url) || views.some(([name, ms = 0]) => !/^[\w-]+$/.test(name) || !(+ms >= 0))) {
+    console.error('node measure.mjs [start,scenario@2000 ...] [--keys KeyW] [--size 2560x1440] [--limit 11] [--query off=grain] [--out shots/measure] [--url http://new] [--against http://old, needs --url] [--rounds 4 or more: with fewer, equal builds differ too often by chance]');
     return o.help ? 0 : 2;
   }
   const project = createRequire(join(process.cwd(), 'package.json'));
   let chromium, server, browser, home = o.url;
   try { ({ chromium } = project('@playwright/test')); } catch { console.error('No Playwright here. Run this in the folder of the game, after npm install.'); return 2; }
   mkdirSync(o.out, { recursive: true });
-  const measured = [];
+  const measured = [], turns = [];
   let blank, idle;
   try {
     if (!home) {
@@ -191,40 +204,61 @@ async function main() {
     idle = await watch(1800);
     blank = at(await empty, 0.5);
 
-    await page.addInitScript(probe);
-    const address = new URL(home);
-    address.search = new URLSearchParams([['test', '1'], ...new URLSearchParams(o.query)]).toString();
-    await page.goto(address.href);
-    const hook = await page.waitForFunction(() => window.__GAME__?.ready, null, { timeout: 90_000 }).then(() => true, () => false);
-    if (!hook) throw new Error(`The game never got ready: ${errors.join('; ') || 'window.__GAME__ is missing. It needs the dev server or a playtest build.'}`);
-    for (const [name, ms = 0] of views) {
-      await page.evaluate(async (v) => { __GAME__.seed(1); if (v !== 'start') await __GAME__.scenario(v); }, name);
-      const keys = o.keys.split(',').filter(Boolean);
-      for (const key of keys) await page.keyboard.down(key);
-      await page.evaluate(async (n) => { for (; n > 0; n -= 50) await __GAME__.advance(Math.min(n, 50)); }, +ms);
-      for (const key of keys) await page.keyboard.up(key);
-      await page.evaluate(async () => { for (let i = 0; i < 12; i++) await __GAME__.advance(0); }); // the picture settles
-      await page.screenshot({ path: join(o.out, `${name}.png`) });
-      let best;
-      for (let go = 0; go < TRIES; go++) {
-        await page.evaluate(() => { __measure.on = true; });
-        await wait(2000); // the card wakes up
-        await page.evaluate(() => { __measure.gpu = []; __measure.cpu = []; __measure.frame = []; __measure.missed = 0; });
-        const c = await watch(3000);
-        const got = await page.evaluate(() => { __measure.on = false; return structuredClone(__measure); });
-        if (!best || c.mhz > best.mhz) best = { view: ms ? `${name}@${ms}` : name, ...got, ...c };
-        if (!c.mhz || c.mhz >= c.most * AWAKE) break;
+    await page.close();
+
+    /** Opens the game in a fresh browser profile and measures every view. */
+    const visit = async (home) => {
+      const page = await browser.newPage({ viewport: { width, height } }), measured = [];
+      page.on('pageerror', (e) => errors.push(String(e)));
+      page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
+      await page.addInitScript(probe);
+      const address = new URL(home);
+      address.search = new URLSearchParams([['test', '1'], ...new URLSearchParams(o.query)]).toString();
+      const from = performance.now();
+      await page.goto(address.href);
+      const hook = await page.waitForFunction(() => window.__GAME__?.ready, null, { timeout: 90_000 }).then(() => true, () => false);
+      if (!hook) throw new Error(`The game never got ready: ${errors.join('; ') || 'window.__GAME__ is missing. It needs the dev server or a playtest build.'}`);
+      const ready = Math.round(performance.now() - from);
+      for (const [name, ms = 0] of views) {
+        await page.evaluate(async (v) => { __GAME__.seed(1); if (v !== 'start') await __GAME__.scenario(v); }, name);
+        const keys = o.keys.split(',').filter(Boolean);
+        for (const key of keys) await page.keyboard.down(key);
+        await page.evaluate(async (n) => { for (; n > 0; n -= 50) await __GAME__.advance(Math.min(n, 50)); }, +ms);
+        for (const key of keys) await page.keyboard.up(key);
+        await page.evaluate(async () => { for (let i = 0; i < 12; i++) await __GAME__.advance(0); }); // the picture settles
+        await page.screenshot({ path: join(o.out, `${home === o.against ? 'old-' : ''}${name}.png`) });
+        let best;
+        for (let go = 0; go < TRIES; go++) {
+          await page.evaluate(() => { __measure.on = true; });
+          await wait(2000); // the card wakes up
+          await page.evaluate(() => { __measure.gpu = []; __measure.cpu = []; __measure.frame = []; __measure.missed = 0; });
+          const c = await watch(3000);
+          const got = await page.evaluate(() => { __measure.on = false; return structuredClone(__measure); });
+          if (!best || c.mhz > best.mhz) best = { view: ms ? `${name}@${ms}` : name, ...got, ...c };
+          if (!c.mhz || c.mhz >= c.most * AWAKE) break;
+        }
+        measured.push(best);
       }
-      measured.push(best);
-    }
+      await page.close();
+      return { ready, measured };
+    };
+    if (o.against) {
+      for (let round = 1; round <= rounds; round++) for (const [side, home] of [['old', o.against], ['new', o.url]]) {
+        const { ready, measured: list } = await visit(home);
+        for (const v of list) measured.push({ ...v, view: `${side} ${round} ${v.view}` });
+        turns.push({ side, ready, views: Object.fromEntries(list.map((v) => [v.view, at(v.gpu, 0.5)])) });
+      }
+    } else measured.push(...(await visit(home)).measured);
     if (errors.length) console.log(`Errors in the page:\n${[...new Set(errors)].join('\n')}`);
   } finally { await browser?.close(); await server?.close(); }
 
   const { rows, problems, notes } = judge(measured, { blank, limit });
   console.log(`${idle.name ?? measured[0]?.card}, ${o.size}. Empty page: ${blank} ms between two pictures. Load from other programs: ${idle.load ?? 'not known'}${idle.load === undefined ? '' : ' %'}.`);
   console.table(rows);
+  const change = turns.length ? versus(turns) : null;
+  if (change) console.table(change);
   for (const line of [...notes, ...problems.map((p) => `PROBLEM ${p}`)]) console.log(line);
-  writeFileSync(join(o.out, 'measure.json'), JSON.stringify({ card: idle.name ?? measured[0]?.card, size: o.size, blankMs: blank, loadBefore: idle.load ?? null, rows, problems, notes }, null, 1));
+  writeFileSync(join(o.out, 'measure.json'), JSON.stringify({ card: idle.name ?? measured[0]?.card, size: o.size, blankMs: blank, loadBefore: idle.load ?? null, rows, problems, notes, change }, null, 1));
   return problems.length ? 1 : 0;
 }
 
