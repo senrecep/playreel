@@ -8,6 +8,7 @@ import {
 } from 'three/tsl';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { testMode } from './harness.ts';
+import { evening, hour, lightAt, live } from './hour.ts';
 import { LOOK, off } from './look.ts';
 import { makeRng } from './rng.ts';
 import { groundY, HALF, height, HUT, inland, LENGTH, noise, roadX, ROUTE } from './road.ts';
@@ -117,7 +118,7 @@ const ROWS = lines(-700, LENGTH + 1700, 4, 0.02, 16, LENGTH + 150), COLS = lines
 /** Square map of the land for the shaders: metres per side, and its corner. */
 const MAP = { cells: 512, size: LENGTH + 2400, x: -2100, z: 600 };
 
-/** Call what it returns with the metres travelled. The rest is for a game that paints on this ground. */
+/** Call what it returns with the metres travelled and the clock of the game. The rest is for a game that paints on this ground. */
 export function buildWorld(scene: THREE.Scene, sunDirection: THREE.Vector3) {
   const tile = noiseTile(), pebbles = pebbleTile(), at = (p: any, size: number) => texture(tile, p.div(size)) as any, slope = (t: any) => t.gb.sub(0.5) as any;
 
@@ -133,8 +134,11 @@ export function buildWorld(scene: THREE.Scene, sunDirection: THREE.Vector3) {
 
   // The trees stand first, because the forest throws a shadow too.
   const trees = plant();
-  const { map, sweep } = shadowOfTheLand(pos, trees);
-  const field = (p: any) => texture(map, vec2(p.x.sub(MAP.x), float(MAP.z).sub(p.z)).div(MAP.size)) as any;
+  const { maps, blend, cast, follow } = shadowOfTheLand(pos, trees);
+  const field = (p: any) => {
+    const [a, b] = maps.map((map) => texture(map, vec2(p.x.sub(MAP.x), float(MAP.z).sub(p.z)).div(MAP.size)) as any);
+    return b ? mix(a, b, blend) as any : a;
+  };
   /** 1 in the sun, 0 behind a mountain, for any place, in the air too. The edge gets softer with the distance to the ridge, as the sun is a disc. */
   const sunlit = (p: any, f: any) => (on('shadow') ? p.y.sub(f.r).div(f.g.mul(0.0095).add(1.2)).add(0.5).smoothstep(0, 1) : float(1));
   const sun = scene.children.find((o: any) => o.isSunLight) as any, bright = new THREE.Color();
@@ -152,9 +156,11 @@ export function buildWorld(scene: THREE.Scene, sunDirection: THREE.Vector3) {
     const side = n.x.abs().pow(3).div(n.x.abs().pow(3).add(n.z.abs().pow(3)).add(1e-4));
     const bent = at(flat, 1300).a.sub(0.5).mul(160); // or the same crack shows again every so many metres of a far wall
     const face = (size: number) => [at(p.zy.add(bent), size), at(p.xy.add(bent), size)], big = face(150), small = face(17);
-    const both = (f: any[]) => mix(f[1], f[0], side) as any, crag = both(big), grain = both(small);
+    // On a far wall one sees many repeats of a picture side by side, as rows. So each size gives way to a larger one with the distance.
+    const huge = face(640), close = cameraPosition.distance(p).smoothstep(1100, 250);
+    const both = (f: any[]) => mix(f[1], f[0], side) as any, crag = mix(both(huge), both(big), close.mul(0.65).add(0.35)) as any, grain = { r: mix(float(0.5), both(small).r, close) as any };
     const steep = n.y.add(wide.a.sub(0.5).mul(0.22)).add(mid.r.sub(0.5).mul(0.1)).smoothstep(0.82, 0.68);
-    const layers = sin(p.y.mul(0.16).add(crag.a.mul(9))).mul(0.5).add(0.5);
+    const layers = sin(p.y.mul(0.16).add(crag.a.mul(9))).mul(close.mul(0.35).add(0.15)).add(0.5);
     const stone = mix(color(0x4d4a48), color(0xa39a8f), crag.r.mul(0.55).add(grain.r.mul(0.45))).mul(mix(float(0.78), float(1.12), layers));
     const moss = mix(mix(color(0x2f3a1a), color(0x5f6428), wide.a), color(0x86703a), mid.a.mul(0.75)).mul(fine.r.mul(0.7).add(0.55));
     const scree = mix(color(0x57524c), color(0x9a9186), texture(pebbles, flat.div(6)).a).mul(mid.r.mul(0.5).add(0.7));
@@ -173,7 +179,7 @@ export function buildWorld(scene: THREE.Scene, sunDirection: THREE.Vector3) {
     earth.roughnessNode = mix(mix(float(0.96), float(0.8), wet), float(0.55), snow);
     const level = mix(slope(fine).mul(0.5).add(slope(mid).mul(0.6)), slope(pebble).mul(0.6), path.max(beach)).mul(snow.mul(-0.75).add(1)) as any;
     const wall = (f: any[], much: number) => mix(vec3(slope(f[1]).x, slope(f[1]).y, 0), vec3(0, slope(f[0]).y, slope(f[0]).x), side).mul(much);
-    const tilt = mix(vec3(level.x, 0, level.y), wall(big, 1.5).add(wall(small, 0.9)).mul(snow.mul(-0.6).add(1)), steep);
+    const tilt = mix(vec3(level.x, 0, level.y), wall(big, 1.5).mul(close.mul(0.6).add(0.4)).add(wall(huge, 1.8).mul(close.oneMinus())).add(wall(small, 0.9).mul(close)).mul(snow.mul(-0.6).add(1)), steep);
     earth.normalNode = transformNormalToView(n.sub(tilt).normalize());
   } else earth.colorNode = color(0x6b6a55);
   const terrain = new THREE.Mesh(ground, earth);
@@ -187,16 +193,18 @@ export function buildWorld(scene: THREE.Scene, sunDirection: THREE.Vector3) {
   const water = lake(scene, sun, sunDirection, at, field, sunlit, meadow.meshes);
   if (on('mist')) mist(scene, at, field, sunlit, sunDirection);
 
-  const last = new THREE.Vector3();
-  return Object.assign((s: number) => {
-    if (!last.equals(sunDirection)) sweep(last.copy(sunDirection));
+  const last = new THREE.Vector3(), step = hour && evening(scene, sunDirection, at);
+  return Object.assign((s: number, seconds: number) => {
+    if (step) follow(step(seconds));
+    else if (!last.equals(sunDirection)) cast(last.copy(sunDirection));
     meadow.follow(s); trees.follow(s);
-  }, { terrain, water, at, pebbles, meadow: meadow.meshes, woods, map, tile, sunlit: (p: any) => sunlit(p, field(p)) });
+  }, { terrain, water, at, pebbles, meadow: meadow.meshes, woods, map: maps[0], tile, sunlit: (p: any) => sunlit(p, field(p)) });
 }
 
-/** How high the shade reaches above every place, found in one walk away from the sun: the ridge seen so far sinks with the angle of the sun. */
+/** How high the shade reaches above every place, found in one walk away from the sun: the ridge seen so far sinks with the angle of the sun.
+ *  When the sun moves there are two such maps, for now and for a little later, and the shade is mixed from both. So it creeps up a mountain and does not jump. */
 function shadowOfTheLand(pos: Float32Array, trees: Trees) {
-  const N = MAP.cells, cell = MAP.size / N, h = new Float32Array(N * N), data = new Uint16Array(N * N * 4), half = THREE.DataUtils.toHalfFloat;
+  const N = MAP.cells, cell = MAP.size / N, h = new Float32Array(N * N), half = THREE.DataUtils.toHalfFloat;
   const find = (list: number[], v: number) => { let a = 0, b = list.length - 2; while (a < b) { const m = (a + b + 1) >> 1; if (list[m] <= v) a = m; else b = m - 1; } return a; };
   for (let j = 0; j < N; j++) {
     const s = clamp(j * cell - MAP.z, ROWS[0], ROWS[ROWS.length - 1]), r = find(ROWS, s), v = (s - ROWS[r]) / (ROWS[r + 1] - ROWS[r]), bend = roadX(s);
@@ -211,14 +219,17 @@ function shadowOfTheLand(pos: Float32Array, trees: Trees) {
     const k = Math.round((MAP.z - t.z) / cell) * N + Math.round((t.x - MAP.x) / cell);
     if (k >= 0 && k < top.length) top[k] = Math.max(top[k], h[k] + t.size * 9);
   }
-  const map = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.HalfFloatType);
-  map.magFilter = map.minFilter = THREE.LinearFilter;
+  const maps = Array.from({ length: hour ? 2 : 1 }, () => new THREE.DataTexture(new Uint16Array(N * N * 4), N, N, THREE.RGBAFormat, THREE.HalfFloatType));
+  for (const map of maps) map.magFilter = map.minFilter = THREE.LinearFilter;
   const shade = new Float32Array(N * N), far = new Float32Array(N * N);
-  const sweep = (sun: THREE.Vector3) => {
+  /** Fills the numbers of a map, sixteen lines at a time. The card gets them with `needsUpdate`. */
+  function* sweep(sun: THREE.Vector3, map: THREE.DataTexture): Generator<void, void> {
+    const data = map.image.data as Uint16Array;
     // In cells of the map: columns run along +x, rows along -z. The longer side of the sun's direction is walked one line at a time.
     const x = sun.x, y = -sun.z, wide = Math.abs(x) > Math.abs(y), main = wide ? x : y, slant = (wide ? y : x) / Math.abs(main);
     const step = cell * Math.hypot(1, slant), sink = (step * sun.y) / Math.hypot(sun.x, sun.z), stride = wide ? 1 : N, other = wide ? N : 1;
     for (let n = 0; n < N; n++) for (let m = 0; m < N; m++) {
+      if (!m && n % 16 === 15) yield;
       const a = main > 0 ? N - 1 - n : n, k = a * stride + m * other, from = clamp(m + slant, 0, N - 1.001), q = Math.floor(from), u = from - q;
       if (!n) { shade[k] = -1e3; far[k] = 0; } else {
         const p = (a + Math.sign(main)) * stride + q * other, was = lerp(shade[p], shade[p + other], u), land = lerp(top[p], top[p + other], u);
@@ -226,9 +237,24 @@ function shadowOfTheLand(pos: Float32Array, trees: Trees) {
       }
       data[k * 4] = half(shade[k]); data[k * 4 + 1] = half(far[k]); data[k * 4 + 2] = half(h[k]); data[k * 4 + 3] = half(1);
     }
-    map.needsUpdate = true;
+  }
+  const cast = (sun: THREE.Vector3) => { for (const _ of sweep(sun, maps[0])); maps[0].needsUpdate = true; };
+
+  // The two maps take turns. While the shade goes from A to B, the one after B is worked out, a part in each picture, and it replaces A when A is no longer seen.
+  const STEP = 1 / 30, blend = uniform(0), shown = [NaN, NaN]; // two minutes of the evening, half a degree of the sun
+  let job: Iterator<void> | undefined, making = NaN;
+  const begin = (step: number) => { if (making !== step) { making = step; job = sweep(lightAt(step * STEP), maps[step % 2]); } };
+  const follow = (h: number) => {
+    const t = h / STEP, now = Math.floor(t + 1e-6);
+    for (const step of [now, now + 1]) if (shown[step % 2] !== step) {
+      begin(step);
+      while (!job!.next().done); // nothing is left to do, unless the hour jumped or runs very fast
+      shown[step % 2] = step; maps[step % 2].needsUpdate = true;
+    }
+    if (hour!.from !== hour!.to) { begin(now + 2); job!.next(); }
+    blend.value = now % 2 ? 1 - (t - now) : t - now;
   };
-  return { map, sweep };
+  return { maps, blend, cast, follow };
 }
 
 // ---------------------------------------------------------------- plants
@@ -327,6 +353,7 @@ function forest(scene: THREE.Scene, trees: Trees): THREE.Object3D[] {
 
   const closeUp = cutOff(new THREE.MeshSSSNodeMaterial({ side: THREE.DoubleSide, roughness: 0.85 }), cards, tint(attribute('tint', 'float')), out.smoothstep(0.1, 2.2).mul(0.75).add(0.35));
   closeUp.normalNode = normalViewGeometry; // turned with the tree, but not turned over on the back of a card, or half of the needles go black
+  closeUp.positionNode = still(positionLocal); // follow() gives a tree another place in the list, and three.js takes the matrix that stood there for its past
   closeUp.receivedShadowNode = Fn(([shadow]: any) => shadow.mul(0.75).add(0.25)) as any; // needles let some sun past
   const sets = ([[near.g, LEVELS.near, 160], [mid.g, LEVELS.mid, 2600]] as const).map(([g, reach, most]) => {
     const mesh = new THREE.InstancedMesh(g, closeUp, most), tints = new THREE.InstancedBufferAttribute(new Float32Array(most), 1);
@@ -482,7 +509,7 @@ function hut(scene: THREE.Scene, at: (p: any, size: number) => any): void {
   for (const x of [-W / 2, W / 2]) add(new THREE.CylinderGeometry(0.08, 0.08, 2.5, 8), planks, [x * 0.98, 1.5, D / 2 + 1.6]);
   // Windows: brighter than any white wall, so that only they pass into the bloom, and a real lamp for what they light.
   const glass = new THREE.MeshStandardNodeMaterial({ color: 0x0b0d10, roughness: 0.2 }), frame = planks;
-  if (on('windows')) glass.emissiveNode = mix(vec3(1, 0.36, 0.09), vec3(1, 0.62, 0.26), positionGeometry.y.sub(1.25)).mul(at(positionGeometry.xy, 2.4).a.mul(0.7).add(0.6)).mul(14) as any;
+  if (on('windows')) glass.emissiveNode = mix(vec3(1, 0.36, 0.09), vec3(1, 0.62, 0.26), positionGeometry.y.sub(1.25)).mul(at(positionGeometry.xy, 2.4).a.mul(0.7).add(0.6)).mul(14).mul(live('window', 1)) as any;
   const window = (px: number, pz: number, turn: number) => {
     const w = new THREE.Object3D(); w.position.set(px, 1.75, pz); w.rotation.y = turn;
     add(new THREE.BoxGeometry(1.1, 1, 0.04), glass, [0, 0, 0.02], [0, 0], w);
@@ -538,7 +565,7 @@ function lake(scene: THREE.Scene, sun: any, sunDirection: THREE.Vector3, at: any
   const wave = (on('waves') ? small.mul(0.17).add(swell.mul(0.1)).mul(gust) : vec2(0)) as any;
   const normal = vec3(wave.x.negate(), 1, wave.y.negate()).normalize();
   const eye = view.div(far), share = float(0.02).add(float(0.98).mul(float(1).sub(eye.negate().dot(normal).saturate()).pow(5)));
-  let seen: any = vec3(0.32, 0.36, 0.42);
+  let seen: any = vec3(0.32, 0.36, 0.42).mul(live('water', 1));
   if (on('mirror')) {
     const mirror = reflector({ resolutionScale: 0.5, generateMipmaps: true }) as any;
     mirror.target.rotation.x = -Math.PI / 2; scene.add(mirror.target);
@@ -560,9 +587,12 @@ function lake(scene: THREE.Scene, sun: any, sunDirection: THREE.Vector3, at: any
       return done;
     };
   }
-  const deep = vec3(0.012, 0.05, 0.055), thick = share.add(field(p).b.smoothstep(-0.2, -3).mul(0.65).add(0.25)).min(1);
-  const glint = (eye as any).reflect(normal).dot(uniform(sunDirection)).max(0).pow(900).mul(60).mul(sunlit(p, field(p)));
-  material.colorNode = mix(deep, seen, share.div(thick)).add(color(0xffb070).mul(glint)) as any;
+  const deep = vec3(0.012, 0.05, 0.055).mul(live('water', 1)), thick = share.add(field(p).b.smoothstep(-0.2, -3).mul(0.65).add(0.25)).min(1);
+  const to = uniform(sunDirection) as any, back = (eye as any).reflect(normal);
+  // The moon is weak, so its light on the waves is no pool but a narrow road of sparks.
+  const road = hour && back.x.mul(to.z).sub(back.z.mul(to.x)).div(0.02).pow(2).add(back.y.sub(to.y).div(0.11).pow(2)).negate().exp().mul(small.x.add(small.y).mul(2.2).smoothstep(0, 0.6));
+  const round = back.dot(to).max(0).pow(900), glint = (road ? mix(round, road, live('dim', 0)) : round).mul(60).mul(sunlit(p, field(p)));
+  material.colorNode = mix(deep, seen, share.div(thick)).add(live('glint', color(0xffb070)).mul(glint)) as any;
   material.opacityNode = thick;
   const water = new THREE.Mesh(new THREE.PlaneGeometry(700, LENGTH + 700, 1, 1).rotateX(-Math.PI / 2).translate(-300, 0, -LENGTH / 2 - 100), material);
   scene.add(water);
@@ -587,7 +617,7 @@ function mist(scene: THREE.Scene, at: any, field: any, sunlit: any, sunDirection
       const banks = at(p.xz.add(time.mul(vec2(0.9, 0.4))), 260).a.smoothstep(0.3, 0.72);
       const thick = p.y.negate().div(banks.mul(4).add(1)).exp().mul(banks.mul(0.9).add(0.1)).mul(f.b.smoothstep(7, 0)).mul(0.0042);
       const kept = thick.mul(metres).negate().exp();
-      sum.addAssign(mix(vec3(0.2, 0.25, 0.34), vec3(1.3, 0.92, 0.62).mul(glow), sunlit(p, f)).mul(left).mul(kept.oneMinus()));
+      sum.addAssign(mix(live('shade', vec3(0.2, 0.25, 0.34)), live('lit', vec3(1.3, 0.92, 0.62)).mul(glow), sunlit(p, f).mul(live('beam', 1))).mul(left).mul(kept.oneMinus()));
       left.mulAssign(kept);
     });
     return vec4(clear.rgb.mul(left).add(sum), clear.a);

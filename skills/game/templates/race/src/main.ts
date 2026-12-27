@@ -22,7 +22,7 @@ import { buildWorld } from './world.ts';
 const ask = new URLSearchParams(location.search), film = ask.get('film') !== null, { level, shows, built } = words;
 const sim = new Sim(Date.now()), scene = new THREE.Scene(), air = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.1, 6000), here = new THREE.Vector3(), keys = createInput();
 /** In the film a driver drives, by the same rules as the rivals. */
-const read = film ? () => { const { cars } = sim.state; return { ...drive(cars[0], cars, 0.74), start: false }; } : keys;
+const read = film ? () => { const { cars } = sim.state; return { ...drive(cars[0], cars, 0.74), start: false, wheel: true }; } : keys;
 const harness = createHarness(sim, read, () => {
   const { x, y } = here.set(sim.state.cars[0].x, roadHeight(sim.state.cars[0].s, 0) + 0.5, sim.state.cars[0].z).project(camera);
   return [...auditHud(), ...hidden(((x + 1) / 2) * innerWidth, ((1 - y) / 2) * innerHeight)];
@@ -32,7 +32,7 @@ Object.assign(LOOK, DAY);
 for (const name of ['mist', 'mirror']) off.add(name);
 const look = await createLook(scene, air, camera);
 const world = buildWorld(scene, look.sunDirection);
-world(START); // the first call finds the shadows of the mountains, and light.ts reads them
+world(START, 0); // the first call finds the shadows of the mountains, and light.ts reads them
 look.renderer.setClearColor(0, 0);
 // WebGL tells the page about a lost graphics card by itself, WebGPU does not. index.html shows the message.
 const lost = look.renderer.onDeviceLost;
@@ -133,7 +133,7 @@ const tick = (now?: number) => {
   showHud(state, film);
   playCars(state, (level('ssr') as any).value, running && !testMode);
   const lag = testMode || !running ? 0 : Math.min(STEP, clock % STEP), s = state.cars[0].s;
-  world(s);
+  world(s, clock);
   for (const o of [...world.woods, ...world.meadow]) o.visible = shows('instancing');
   world.terrain.visible = world.water.visible = shows('blender');
   field.set(state.cars, (car, to) => cars.place(car, lag, to));

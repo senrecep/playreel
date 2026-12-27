@@ -584,6 +584,92 @@ save("walker.glb")
     assert.equal(flat.groundY(300, 0), before);
     assert.ok(statSync(script('game/templates/race/src/art/car.glb')).size <= 250000);
   },
+  'the evening of the mountain lake begins with the light of the lake, and is dark where the moon takes over'() {
+    const read = (f) => readFileSync(script(`game/templates/landscape/${f}`), 'utf8'), hour = read('hour.ts'), world = read('world.ts');
+    const rows = runInContext(hour.match(/const ROWS = (\[\n[^]*?\n\]);/)[1], createContext({}));
+    const [first] = rows, look = (key) => Number(world.match(new RegExp(`${key}: ([\\d.]+)`))[1]);
+    assert.deepEqual([first.sun, first.light, first.sky, first.exposure, first.haze, first.hazeMost], ['sunElevation', 'sunIntensity', 'skyLight', 'exposure', 'hazeDensity', 'hazeBrightest'].map(look));
+    for (const key of ['shade', 'lit']) assert.ok(world.includes(`live('${key}', vec3(${first[key].join(', ')}))`), `${key} in the first row is not the colour of the lake`);
+    rows.forEach((r, i) => assert.ok(!i || (r.sun < rows[i - 1].sun && Object.keys(r).join() === Object.keys(first).join()), `row ${i}`));
+    const change = Number(hour.match(/heightOf\(sunAt\(h, out\)\) > (-[\d.]+)/)[1]), i = rows.findIndex((r) => r.sun < change);
+    for (const r of [rows[i - 1], rows[i]]) assert.ok(r.light === 0 && r.beam === 0 && r.glint.every((v) => v === 0), `light at ${r.sun} degrees, where the sun gives way to the moon at ${change}`);
+  },
+  async 'the muddy track is wide, holds water and leaves the lake land as it was for others'() {
+    const templates = join(work, 'offroad-land');
+    for (const from of ['landscape/road.ts', 'offroad/src/track.ts']) cpSync(script(`game/templates/${from}`), join(templates, basename(from)));
+    const flat = await import(pathToFileURL(script('game/templates/landscape/road.ts'))), before = flat.groundY(300, 0);
+    const { FINISH, ground, POOLS, softness, waterAt } = await import(pathToFileURL(join(templates, 'track.ts'))), { roadX, roadY } = await import(pathToFileURL(join(templates, 'road.ts')));
+    let soft = 0, wet = 0;
+    for (let s = 0; s <= FINISH; s += 5) {
+      const middle = ground(roadX(s), -s);
+      assert.ok(Math.abs(middle - roadY(s)) < 0.6, `${s} m: the ground is ${middle}, the track ${roadY(s)}`);
+      if (softness(roadX(s), -s) > 0.6) soft++;
+      if (Math.min(...[-0.8, 0, 0.8].map((d) => ground(roadX(s) + d, -s))) < waterAt(s)) wet++;
+    }
+    assert.ok(POOLS.length > 5 && soft > 20 && wet > 10, `${POOLS.length} pools, ${soft} soft and ${wet} wet places`);
+    assert.equal(flat.groundY(300, 0), before);
+  },
+  async 'the plan of the night street leaves no gap, and each light stands where the shader looks for it'() {
+    const game = join(work, 'street');   // the page copies road.ts beside the rng.ts of the web template
+    mkdirSync(game, { recursive: true });
+    for (const f of ['web/src/rng.ts', 'street/road.ts']) cpSync(script(`game/templates/${f}`), join(game, basename(f)));
+    const { beside, fit, HALF, KERB, LAMP, LENGTH, plan, roadX, SLOT, WALK } = await import(pathToFileURL(join(game, 'road.ts')));
+    assert.ok(KERB > 0);
+    const { houses, lamps, shops } = plan();
+    for (const side of [-1, 1]) {
+      const row = houses.filter((h) => Math.sign(h.x - roadX(-h.z)) === side), ends = row.map((h) => [1, -1].map((k) => [h.x - side * k * Math.cos(h.turn) * h.width / 2, h.z + side * k * Math.sin(h.turn) * h.width / 2]).sort((p, q) => q[1] - p[1]));
+      assert.ok(row.length > 100, `${row.length} houses`);
+      for (let i = 1; i < row.length; i++) { const gap = Math.hypot(ends[i][0][0] - ends[i - 1][1][0], ends[i][0][1] - ends[i - 1][1][1]); assert.ok(gap < 3, `house ${i}: ${gap.toFixed(2)} m to the one before it`); }
+      for (const h of row) assert.ok(Math.abs(h.x - roadX(-h.z)) > HALF + WALK - 1, `the house at ${-h.z} m stands on the road`);
+    }
+    // The street is a ring, and one drives over the seam without seeing it: line, houses, lamps, grids and signs go on.
+    assert.ok(Math.abs(roadX(0) - roadX(LENGTH)) < 1e-6 && Math.abs((roadX(1) - roadX(0)) - (roadX(LENGTH + 1) - roadX(LENGTH))) < 1e-6, 'the street has a kink at its seam');
+    assert.ok(LENGTH % (2 * LAMP) === 0 && LENGTH % 16 === 0 && LENGTH % SLOT === 0, `${LENGTH} m: lamps or rain do not close`);
+    for (const size of [1.24, 0.95, 13]) assert.ok(Math.abs(LENGTH / fit(size) - Math.round(LENGTH / fit(size))) < 1e-9 && Math.abs(fit(size) / size - 1) < 0.01, `slabs of ${size} m`);
+    for (const side of [-1, 1]) {
+      const row = houses.filter((h) => Math.sign(h.x - roadX(-h.z)) === side), closing = LENGTH - row[0].z - row[0].width / 2 - (-row.at(-1).z + row.at(-1).width / 2);
+      assert.ok(closing > -1 && closing < 4, `${closing.toFixed(2)} m between the last house and the first`);
+      const lit = shops.filter((x) => x.side === side);
+      lit.forEach((x, i) => { const next = lit[(i + 1) % lit.length]; assert.ok(x.sign !== next.sign && (x.blade == null || x.blade !== next.blade), `the shop at ${-x.z} m has the sign of its neighbour`); });
+    }
+    // A pixel asks for its lamps and shops by floor(metres / LAMP) and floor(metres / SLOT). One in the wrong cell lights nothing.
+    lamps.forEach((l, i) => assert.equal(Math.floor(-l.z / LAMP), i, `lamp ${i}`));
+    for (const s of shops) assert.equal(Math.floor(-s.z / SLOT), s.slot, `the shop at ${-s.z} m`);
+    assert.equal(new Set(shops.map((s) => `${s.slot} ${s.side}`)).size, shops.length, 'two lit shops in one slot');
+    assert.deepEqual(plan(), plan(), 'the same street twice');
+    assert.equal(new Set(plan(false).houses.map((h) => `${h.floors} ${h.style} ${h.width}`)).size, 1, 'without variation all houses are equal');
+    assert.ok(new Set(houses.map((h) => `${h.floors} ${h.style} ${h.width}`)).size > 20);
+    assert.ok(beside(LENGTH, 0).z === -LENGTH);
+  },
+  'a slow card gets fewer pixels, and a browser held at 30 pictures a second loses none'() {
+    for (const view of ['cinematic', 'street', 'dungeon', 'race/src']) {
+      const look = readFileSync(script(`game/templates/${view}/look.ts`), 'utf8'), from = look.indexOf('  let ratio =');
+      const body = look.slice(from, look.indexOf('  return {', from)).replace(/: Settings\['quality'\]|: number/g, '').replace(/const resize = [^]*?;\n/, 'const resize = () => {};\n');
+      const ends = (seconds) => {
+        const { keepUp, now } = runInContext(`(() => { const devicePixelRatio = 1; ${body}; return { keepUp, now: () => ratio }; })()`, createContext({}));
+        for (let t = 0; t < 120;) { const s = seconds(now()); t += s; keepUp(s); }
+        return now();
+      };
+      assert.equal(ends(() => 1 / 30), 1, `${view}: a limit of 30`);
+      assert.ok(ends((r) => 0.004 + 0.03 * r * r) < 0.8, `${view}: a slow card`);
+    }
+  },
+  async 'the walls of the dungeon have no holes, and a torch keeps its light until the shadow has faded'() {
+    const { BAY, courses, takeSeats, torchAt } = await import(pathToFileURL(script('game/templates/dungeon/plan.ts')));
+    for (let seed = 0; seed < 40; seed++) {
+      const stones = courses(6, 6.7, seed), area = stones.reduce((sum, s) => sum + s.w * s.h, 0);
+      assert.ok(Math.abs(area - 6 * 6.7) < 1e-6 && stones.every((s) => s.w >= 0.2 && s.h > 0.1 && s.x + s.w / 2 < 6 + 1e-6), `wall ${seed}: ${area} m2`);
+    }
+    const seats = [{ id: null, share: 0 }, { id: null, share: 0 }, { id: null, share: 0 }];
+    let moved = 0;
+    for (let s = 0; s < 120; s += 0.1) {
+      const before = seats.map((seat) => ({ ...seat })), near = Array.from({ length: 30 }, (_, k) => ({ id: k, far: Math.abs(-torchAt(k).z - s - 5) }));
+      takeSeats(seats, near, BAY * 0.75);
+      assert.equal(new Set(seats.map((seat) => seat.id)).size, 3, `${s} m: two lights at one torch`);
+      if (s) seats.forEach((seat, i) => { if (seat.id === before[i].id) return; moved++; assert.ok(before[i].share < 0.05 && seat.share < 0.05, `${s.toFixed(1)} m: a shadow of ${before[i].share} jumps to ${seat.share}`); });
+    }
+    assert.ok(moved > 15 && moved < 25, `${moved} times in 120 m`);
+  },
   'the bot of the web template counts every event and names the one that never happens'() {
     const game = join(work, 'game');
     cpSync(script('game/templates/web'), game, { recursive: true, filter: (f) => !/node_modules|dist|test-results|shots/.test(basename(f)) });

@@ -99,6 +99,10 @@ For a game through the eyes of the player read `references/first-person.md`. It 
 | "Make it realistic", or it looks like plastic: techniques by name, from normal mapping and ambient occlusion to screen space reflection, motion blur and volumetric fog, with code, cost and usual failure | `references/techniques.md` |
 | Mountains, forest, meadow, a lake: ten techniques by name, and a place that runs | `references/landscape.md` |
 | A car race with rivals, clouds with a body, light that bounces, a wet road, spray: ten words, one after the other, on one picture | `references/race.md` |
+| The sun goes down while one looks: golden hour, sunset, blue hour, stars and moon | `references/evening.md` |
+| A car, mud with tyre marks, puddles, spray, hazy distance | `references/offroad.md` |
+| A city, a night, wet ground, many lamps, rooms behind windows, water on the lens: a street in the rain that runs | `references/night-street.md` |
+| A hall by torchlight, many lamps with shadows, a walking crowd or army, fire that gives light | `references/dungeon.md` |
 | Rain (`templates/parts/rain.ts`), snow, fog, night, another hour of the day | `references/weather.md` |
 | Hands and a gun in view, aiming, a shooting range | `references/first-person.md` |
 | Enemies that see and shoot, weapon numbers | `references/enemies.md` |

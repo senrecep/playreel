@@ -10,28 +10,39 @@ All of it ran with three 0.187.0 in one small scene made by code: a ruin, a pool
 an RTX 4060 on Linux at 2560x1440 with WebGPU. The flat scene took 1.1 ms, and 4.6 ms with all twelve. Every name on this page was read in that version
 of three: a name from memory is often one from another year.
 
-## Twelve words people often ask for
+## Words people often ask for
 
-They are not quite the twelve below, so here is where each one stands. All of them ran.
+They are not quite the twelve below, so here is where each one stands. All of them ran. A page in another file has the code, the usual failure and what it costs there.
 
 | The word | Where |
 |---|---|
 | Procedural noise | First table |
 | Normal mapping | First table, "Normal map" |
+| PBR, physically based materials | No step of its own: roughness, metalness and `scene.environment`, first table and `photoreal.md` |
+| Displacement | Hills: `landscape.md`. Walls whose edge shows the stones: `dungeon.md`. Ground that keeps marks: `offroad.md` |
+| Shadow map | First table, "Soft sun shadow". For lamps: "Torch shadows" in `dungeon.md` |
+| Contact shadows | `night-street.md`, "Four that were new here" |
 | Roughness map | First table |
 | Ambient occlusion | First table |
 | Soft shadows | First table, "Soft sun shadow" |
+| Atmospheric scattering, aerial perspective | Far hills: `offroad.md`. The sky after sunset: `evening.md` |
+| Colour grading | "A second list: the lens and the film". For a night: `night-street.md` and `evening.md` |
+| Planar reflection | First table. Wet road: `night-street.md`. Lake: `landscape.md` |
+| Interior mapping, rooms behind glass | `night-street.md` |
+| Rain ripples, drops on the lens | `night-street.md` |
+| Many lamps | By number in a shader: `night-street.md`. A few with shadows: `dungeon.md` |
+| Instancing | Grass and trees: `landscape.md`. Houses that differ: `night-street.md` |
+| Skeletal animation | One figure: `characters.md` in `playreel:assets`. An army: `dungeon.md` |
+| Particle system | `effects.ts`: `feel.md`. Mud and spray: `offroad.md`. Fire: `dungeon.md` |
 | Rain particles | "Two that come with rain", `templates/parts/rain.ts` and `weather.md` |
 | Screen space reflection | "Two that come with rain". For flat water: first table, "Planar reflection" |
 | Motion blur | "A second list: the lens and the film" |
 | Fresnel rim light | First table, "Fresnel rim" |
-| Volumetric fog | First table, "Volumetric light". Plain fog that only grows with distance: `weather.md` |
+| Volumetric light, volumetric fog | First table, "Volumetric light". Plain fog that only grows with distance: `weather.md` |
 | Emissive bloom | First table |
 | ACES filmic tone mapping | First table, "ACES tone curve" |
 
-A second list is for landscapes: displacement, procedural textures, alpha-cut foliage, instancing, soft shadows, subsurface scattering, planar
-reflection, animated normals, volumetric fog, emissive with bloom. All ten run together in one place: `landscape.md`.
-Volumetric clouds, global illumination, rain with a wet road, and spray come one after the other in a car race: `race.md`.
+Five whole places run with these together: `landscape.md` with `evening.md`, `offroad.md`, `night-street.md`, `dungeon.md`, and `race.md`, which adds volumetric clouds, light that bounces, a wet road and spray one after the other.
 
 ## How to ask
 

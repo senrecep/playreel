@@ -19,6 +19,7 @@ export const LOOK = {
   sunElevation: 33, sunAzimuth: 222, // degrees; azimuth 180 = straight ahead along -Z
   sunColor: 0xffe2bd, sunIntensity: 7.2, sunRain: 0.42, skyLight: 1, exposure: 0.44, exposureRain: 1, shadowDistance: 170, brightest: 40,
   blur: 0.5, bloom: 0.09, lamps: 260, grain: 0.035, vignette: 0.3,
+  skyBrightness: 1, hazeDensity: 0, hazeBrightest: 0, // hour.ts of the land writes these. sky.ts makes the sky and the haze here
 };
 /** world.ts writes the evening light of its lake into LOOK when it is loaded. main.ts puts this back. */
 export const DAY = { ...LOOK };
@@ -26,6 +27,9 @@ const live = (key: keyof typeof LOOK) => uniform(LOOK[key]).onRenderUpdate(() =>
 
 /** `?gi=screen` finds the bounced light in the picture, `?gi=both` adds it to the light that is known beforehand. See light.ts. */
 export const GI = new URLSearchParams(location.search).get('gi') ?? 'known';
+
+/** Colour grading, as in the cinematic look. */
+export const lens: { grade?: (image: any) => any } = {};
 
 /** As in the cinematic look: the shutter is open for `open` of each frame. Velocity counts up the screen and from -1 to 1, hence (0.5, -0.5). */
 const shutter = (sharp: any, motion: any, open: any) => Fn(() => {
@@ -103,6 +107,7 @@ export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: T
     const seen = vec4(image.rgb.add(image.rgb.div(most.max(1)).mul(lamp).mul(live('lamps'))), 1);
     image = vec4(mix(image.rgb, (bloom(seen as any, 1, 0.68, 0) as any).rgb.div(3), live('bloom').mul(level('bloom'))) as any, 1);
   }
+  if (lens.grade) image = lens.grade(image);
   image = renderOutput(image);
   if (!off.has('grain')) image = vec4(image.rgb.add((rand(uv().add(uniform(0).onRenderUpdate(({ frameId }: any) => (frameId % 61) / 61)) as any) as any).sub(0.5).mul(live('grain')).mul(luminance(image.rgb).sqrt().mul(0.8).add(0.2))), 1);
   if (!off.has('vignette')) image = vec4(image.rgb.mul(screenUV.sub(0.5).length().smoothstep(0.38, 0.85).mul(live('vignette')).oneMinus()), 1);
@@ -110,15 +115,17 @@ export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: T
   pipeline.outputColorTransform = false;
 
   // Slow machines get fewer pixels instead of fewer frames. It starts below zero, because shaders compile in the first seconds.
-  let ratio = Math.min(devicePixelRatio, 1.5), slow = -3;
+  let ratio = Math.min(devicePixelRatio, 1.5), slow = -3, usual = 0, tried = 0, given = ratio;
   const resize = () => { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); };
-  const setQuality = (quality: Settings['quality']) => { ratio = Math.min(devicePixelRatio, { low: 0.75, medium: 1.5, high: 2 }[quality]); slow = -3; resize(); };
+  const setQuality = (quality: Settings['quality']) => { ratio = Math.min(devicePixelRatio, { low: 0.75, medium: 1.5, high: 2 }[quality]); slow = -3; tried = 0; resize(); };
   const keepUp = (dt: number) => {
+    usual += (dt - usual) * 0.1;
     slow = dt > 1 / 45 ? slow + dt : slow > 0 ? Math.max(0, slow - dt) : slow;
-    if (slow < 1.5 || ratio <= 0.6) return;
-    slow = 0;
-    ratio = Math.max(0.6, ratio * 0.8);
-    resize();
+    if (!slow) tried = 0; // fast enough again
+    if (slow < 1.5) return;
+    if (tried && usual > tried * 0.92) { ratio = given; slow = -Infinity; resize(); return; } // fewer pixels did not help: a browser that saves battery draws 30 pictures a second whatever they cost
+    if (ratio <= 0.6) return;
+    given = ratio; tried = usual; slow = 0.5; ratio = Math.max(0.6, ratio * 0.8); resize();
   };
   return { renderer, sun, sunDirection, depth, eye: cameraPosition, traced, relight, resize, setQuality, keepUp, render: () => pipeline.render() };
 }

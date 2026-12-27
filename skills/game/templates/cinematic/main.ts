@@ -25,7 +25,7 @@ const look = await createLook(scene, camera);
 const lost = look.renderer.onDeviceLost;
 look.renderer.onDeviceLost = (info) => { lost.call(look.renderer, info); dispatchEvent(new Event('webglcontextlost')); };
 document.querySelector('#game')!.append(look.renderer.domElement);
-const world = buildWorld(scene, look.sunDirection);
+const world: (s: number, seconds: number) => void = buildWorld(scene, look.sunDirection);
 
 // The rules use pixels. Across the road 960 of them are the lanes, along the road 10 of them are one metre.
 const ALONG = 10;
@@ -120,7 +120,7 @@ look.renderer.setAnimationLoop((now) => {
 
   rider.position.set(roadX(s) + x, roadY(s), -s);
   rider.rotation.set(0, -Math.atan2(roadX(s + 1) - roadX(s - 1), 2), lean);
-  world(s);
+  world(s, harness.clock);
   place(rocks, state.rocks, s, 0.32, 0.08, 0);
   place(coins, state.coins, s, 1, 0.55, 3);
 

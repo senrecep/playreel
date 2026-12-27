@@ -35,6 +35,9 @@ const shutter = (sharp: any, motion: any, open: any) => Fn(() => {
 /** `?off=blur,bloom` turns effects off, so one screenshot can be compared with another. */
 export const off = new Set((new URLSearchParams(location.search).get('off') ?? '').split(','));
 
+/** Colour grading, for a scene that needs it: a function from picture to picture, set before createLook runs. It works on light, before the tone curve. */
+export const lens: { grade?: (image: any) => any } = {};
+
 export async function createLook(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
   const renderer = new THREE.WebGPURenderer({ antialias: false, forceWebGL: off.has('webgpu') });
   await renderer.init();
@@ -100,6 +103,7 @@ export async function createLook(scene: THREE.Scene, camera: THREE.PerspectiveCa
   image = vec4(image.rgb.min(live('brightest')), 1);
   // Mixed in and not added: a lens scatters a share of all light. Added, the glow of a low sun turns a third of the sky white.
   if (!off.has('bloom')) image = vec4(mix(image.rgb, (bloom(image, 1, 0.6, 0) as any).rgb.div(3), live('bloom')) as any, 1);
+  if (lens.grade) image = lens.grade(image);
   if (!off.has('grain')) image = film(image, live('grain'));
   if (!off.has('vignette')) {
     const edge = screenUV.sub(0.5).length().smoothstep(0.35, 0.85).mul(live('vignette')).oneMinus();
@@ -108,15 +112,17 @@ export async function createLook(scene: THREE.Scene, camera: THREE.PerspectiveCa
   const pipeline = new THREE.RenderPipeline(renderer, image);
 
   // Slow machines get fewer pixels instead of fewer frames. It starts below zero, because shaders compile in the first seconds.
-  let ratio = Math.min(devicePixelRatio, 1.5), slow = -3;
+  let ratio = Math.min(devicePixelRatio, 1.5), slow = -3, usual = 0, tried = 0, given = ratio;
   const resize = () => { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); };
-  const setQuality = (quality: Settings['quality']) => { ratio = Math.min(devicePixelRatio, { low: 0.75, medium: 1.5, high: 2 }[quality]); slow = -3; resize(); };
+  const setQuality = (quality: Settings['quality']) => { ratio = Math.min(devicePixelRatio, { low: 0.75, medium: 1.5, high: 2 }[quality]); slow = -3; tried = 0; resize(); };
   const keepUp = (dt: number) => {
+    usual += (dt - usual) * 0.1;
     slow = dt > 1 / 45 ? slow + dt : slow > 0 ? Math.max(0, slow - dt) : slow;
-    if (slow < 1.5 || ratio <= 0.6) return;
-    slow = 0;
-    ratio = Math.max(0.6, ratio * 0.8);
-    resize();
+    if (!slow) tried = 0; // fast enough again
+    if (slow < 1.5) return;
+    if (tried && usual > tried * 0.92) { ratio = given; slow = -Infinity; resize(); return; } // fewer pixels did not help: a browser that saves battery draws 30 pictures a second whatever they cost
+    if (ratio <= 0.6) return;
+    given = ratio; tried = usual; slow = 0.5; ratio = Math.max(0.6, ratio * 0.8); resize();
   };
   return { renderer, sunDirection, resize, setQuality, keepUp, render: () => { relight(); pipeline.render(); } };
 }
