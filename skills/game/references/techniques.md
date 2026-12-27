@@ -32,7 +32,7 @@ They are not quite the twelve below, so here is where each one stands. All of th
 | Rain ripples, drops on the lens | `night-street.md` |
 | Many lamps | By number in a shader: `night-street.md`. A few with shadows: `dungeon.md` |
 | Instancing | Grass and trees: `landscape.md`. Houses that differ: `night-street.md` |
-| Skeletal animation | One figure: "Models" in `three.md`. An army: `dungeon.md` |
+| Skeletal animation | One figure: `characters.md` in `playreel:assets`. An army: `dungeon.md` |
 | Particle system | `effects.ts`: `feel.md`. Mud and spray: `offroad.md`. Fire: `dungeon.md` |
 | Rain particles | "Two that come with rain", `templates/parts/rain.ts` and `weather.md` |
 | Screen space reflection | "Two that come with rain". For flat water: first table, "Planar reflection" |

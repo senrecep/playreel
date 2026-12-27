@@ -623,6 +623,19 @@ save("walker.glb")
     assert.ok(new Set(houses.map((h) => `${h.floors} ${h.style} ${h.width}`)).size > 20);
     assert.ok(beside(LENGTH, 0).z === -LENGTH);
   },
+  'a slow card gets fewer pixels, and a browser held at 30 pictures a second loses none'() {
+    for (const view of ['cinematic', 'street', 'dungeon']) {
+      const look = readFileSync(script(`game/templates/${view}/look.ts`), 'utf8'), from = look.indexOf('  let ratio =');
+      const body = look.slice(from, look.indexOf('  return {', from)).replace(/: Settings\['quality'\]|: number/g, '').replace(/const resize = [^]*?;\n/, 'const resize = () => {};\n');
+      const ends = (seconds) => {
+        const { keepUp, now } = runInContext(`(() => { const devicePixelRatio = 1; ${body}; return { keepUp, now: () => ratio }; })()`, createContext({}));
+        for (let t = 0; t < 120;) { const s = seconds(now()); t += s; keepUp(s); }
+        return now();
+      };
+      assert.equal(ends(() => 1 / 30), 1, `${view}: a limit of 30`);
+      assert.ok(ends((r) => 0.004 + 0.03 * r * r) < 0.8, `${view}: a slow card`);
+    }
+  },
   async 'the walls of the dungeon have no holes, and a torch keeps its light until the shadow has faded'() {
     const { BAY, courses, takeSeats, torchAt } = await import(pathToFileURL(script('game/templates/dungeon/plan.ts')));
     for (let seed = 0; seed < 40; seed++) {
