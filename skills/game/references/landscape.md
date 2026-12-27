@@ -73,6 +73,8 @@ Each of these was seen in a picture of this scene. The names were read in three 
 **Still there:** in a slow ride of 40 pictures, `flicker.mjs` called 12 of 103 moving places restless. The eight worst were all grass in the lower third, not the trees. Wind and waves are part of that, and nobody separated them.
 A tree changes its shape at 55 and at 240 m in one picture, without a fade. Its light stays.
 
+Another line for the road, a slope beside it or ruts in it: set `ROUTE` in `road.ts` before the world is built. `offroad.md` does that.
+
 ## Where the code is
 
 | In `world.ts` | What |

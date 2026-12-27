@@ -96,7 +96,7 @@ const timer = new THREE.Timer();
 let clock = 0, seed = sim.seed, round = 0;
 look.renderer.setAnimationLoop((now) => {
   timer.update(now);
-  const dt = timer.getDelta();
+  const dt = Math.max(0, timer.getDelta());
   harness.tick(dt * 1000);
   const { state } = sim;
   if (state.time < round || sim.seed !== seed) { mud.clear(); spray.clear(); heading = NaN; }

@@ -121,7 +121,7 @@ export function createMud(scene: THREE.Scene, world: ReturnType<typeof buildWorl
   const box = uniform(new THREE.Matrix4()), mirrorY = uniform(-1e3);
   let mirror: any = null;
   if (on('puddle')) {
-    mirror = reflector({ resolutionScale: 0.5, bounces: false });
+    mirror = reflector({ resolutionScale: 0.35, bounces: false });
     mirror.target.rotation.x = -Math.PI / 2; scene.add(mirror.target);
     const base = mirror.reflector, draw = base.updateBefore.bind(base), sun = scene.children.find((o: any) => o.isSunLight) as any;
     // One more drawing of the scene, so only when a pool is near and only for the eye of the player. Grass, spray and the lake stay out of it.
@@ -232,7 +232,7 @@ export function createMud(scene: THREE.Scene, world: ReturnType<typeof buildWorl
       marks.print(renderer, list, car.at[0], car.at[2], time);
       body.updateMatrixWorld(); box.value.copy(body.matrixWorld).invert();
       const pool = poolNear(-car.at[2] - 9);
-      if (mirror) { mirrorY.value = Math.abs(pool.s + car.at[2]) < 34 ? pool.level : -1e3; mirror.target.position.set(car.at[0], pool.level, car.at[2]); }
+      if (mirror) { const ahead = pool.s + car.at[2]; mirrorY.value = ahead > -pool.long - 6 && ahead < 34 ? pool.level : -1e3; mirror.target.position.set(car.at[0], pool.level, car.at[2]); }
     },
   };
 }

@@ -55,6 +55,7 @@ export function createSpray(scene: THREE.Scene, at: (p: any, size: number) => an
   })() as any;
   const c = uv().sub(0.5) as any, torn = at(c.mul(0.5).add(turn), 0.9).r.mul(0.65).add(at(c.mul(0.5).add(turn.mul(1.7)).add(old.mul(0.1)), 0.35).r.mul(0.6));
   veil.colorNode = vec4(mix(color(0x6d5236), color(0xaeb4b4), kind.step(0)) as any, c.length().smoothstep(0.05, 0.5).oneMinus().mul(torn.smoothstep(0.35, 0.85)).mul(old.mul(-4.2).exp()).mul(old.smoothstep(0, 0.03)).mul(0.62)) as any;
+  veil.fog = false; // it hangs beside the car, and the mist is worked out anew for every layer of it: that was 3 ms
   Object.assign(veil, { mrtNode: mrt({ velocity: vec4(0) }) });
   const veils = pool(new THREE.PlaneGeometry(1, 1), veil, 900);
 
