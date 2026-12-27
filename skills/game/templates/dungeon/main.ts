@@ -1,6 +1,7 @@
 // The dungeon: the same rules as the 2D starter, seen as a walk through a hall lit by torches, between two files of an army of bones.
 import * as THREE from 'three/webgpu';
 import { attribute, color, float, mix, mrt, normalWorldGeometry, positionGeometry, positionWorld, select, texture, vec2, vec3, vec4 } from 'three/tsl';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bake, crowdBefore, crowdSpeed, crowdTime, march, squad, type Soul } from './army.ts';
 import { createEffects } from './effects.ts';
 import { createFireball } from './fireball.ts';
@@ -46,7 +47,7 @@ const army = (() => {
   const part = attribute<'float'>('part', 'float') as any, grain = texture(hall.rough, positionGeometry.xy.add(positionGeometry.z.mul(0.7)).mul(1.9)) as any, fine = texture(hall.rough, positionGeometry.zy.mul(vec2(7, 3))) as any;
   const is = (n: number) => part.sub(n).abs().lessThan(0.5), own = (attribute<'vec4'>('soul', 'vec4') as any).x;
   const dirt = grain.r.mul(0.9).add(fine.r.mul(0.5)).sub(own.mul(0.35)).smoothstep(0.35, 0.85).toVar();
-  const bone = mix(color(0x5a4630), color(0xd8caa8), dirt), rust = mix(color(0x4a2412), color(0x55524e), fine.r.smoothstep(0.42, 0.62)), wood = mix(color(0x2e1f14), color(0x6b4a2c), fine.r), rag = mix(color(0x2a1412), color(0x5a2a22), grain.r.add(own.mul(0.5)).sub(0.2));
+  const bone = mix(color(0x5a4630), color(0xd8caa8), dirt), rust = mix(color(0x43301f), color(0x6c6a68), fine.r.smoothstep(0.42, 0.62)), wood = mix(color(0x2c241a), color(0x6e5a40), fine.r), rag = mix(color(0x2a2220), color(0x5e4038), grain.r.add(own.mul(0.5)).sub(0.2));
   const metal = is(WEAR.helmet).or(is(WEAR.sword)).or(is(WEAR.shoulder)) as any, boss = positionGeometry.sub(vec3(0.25, 0.98, 0)).yz.length().lessThan(0.06).or(positionGeometry.sub(vec3(0.25, 0.98, 0)).yz.length().greaterThan(0.25)) as any;
   const planks = positionGeometry.z.mul(14).fract().sub(0.5).abs().smoothstep(0.5, 0.42) as any;
   bones.colorNode = select(metal, rust, select(is(WEAR.shield), select(boss, rust, wood.mul(planks.mul(0.7).add(0.3))), select(is(WEAR.spear), wood, select(is(WEAR.cloth), rag, bone))));
@@ -65,6 +66,8 @@ const army = (() => {
   });
   return { near, far, bones, model, clips, souls };
 })();
+/** When each body of squad i is on its feet: the further from the first one, the later. */
+const upOf = (i: number, group: Soul[]) => group.map((soul) => FIRST + 0.8 + Math.hypot(soul.x - 2.5, soul.z - Math.floor(i / 2) * LONG + 7) * 0.16 + dice(i, soul.phase * 1e6) * 0.7);
 const baked = !off.has('baked'), crowd = new THREE.Group();
 /** Metres of the whole file. Behind the player a squad goes back to the far end, where it is dark. */
 const FILE = SQUADS * LONG, squads: { at: number; near: THREE.Object3D; far: THREE.Object3D }[] = [], mixers: THREE.AnimationMixer[] = [];
@@ -85,10 +88,9 @@ if (!off.has('army')) {
     }
     return all;
   };
-  const first = { x: 0, z: -7.5 };
   for (let i = 0; i < SQUADS * 2; i++) {
     const side = i % 2 ? 1 : -1, at = Math.floor(i / 2) * LONG, group = army.souls(i, side);
-    for (const soul of group) soul.up = FIRST + 0.6 + Math.hypot(soul.x - first.x, soul.z - at - first.z) * 0.16 + dice(i, soul.phase * 1e6) * 0.7;
+    upOf(i, group).forEach((up, k) => { group[k].up = up; });
     const near = baked ? squad(army.near, army.bones, group) : plain(group, army.near), far = baked ? squad(army.far, army.bones, group) : near;
     crowd.add(near); if (far !== near) crowd.add(far);
     squads.push({ at, near, far });
@@ -97,6 +99,37 @@ if (!off.has('army')) {
 /** The first one. It climbs out of the nave in front of the player, before all others, and then walks between the pillars like one of them. */
 const herald = squad(army.near, army.bones, [{ x: 2.55, z: 0, turn: 0, phase: 0.2, up: FIRST, size: 1.03, wears: (1 << WEAR.eyes) | (1 << WEAR.sword) | (1 << WEAR.cloth) }]);
 if (baked && !off.has('army')) scene.add(herald);
+/** Where they break through: slabs that heave up, and earth. It stays when the army has gone. */
+const graves = (() => {
+  const EACH = 5, spots = [[2.55, -6.4, FIRST]], shards: number[] = [], earth: number[] = [];
+  for (let i = 0; i < SQUADS * 2; i++) {
+    const group = army.souls(i, i % 2 ? 1 : -1), up = upOf(i, group);
+    group.forEach((soul, k) => spots.push([soul.x, soul.z - Math.floor(i / 2) * LONG + WALK * up[k], up[k]]));
+  }
+  spots.forEach(([x, z, up], n) => { earth.push(x, z, up, dice(n, 1)); for (let e = 0; e < EACH; e++) shards.push(x, z, up, e + dice(n, e, 8)); });
+  const spot = attribute<'vec4'>('spot', 'vec4') as any, since = crowdTime.sub(spot.z).add(4.2).toVar() as any;
+  const make = (g: THREE.BufferGeometry, list: number[], material: THREE.NodeMaterial) => {
+    g.setAttribute('spot', new THREE.InstancedBufferAttribute(new Float32Array(list), 4));
+    return Object.assign(new THREE.Mesh(g, material), { count: list.length / 4, frustumCulled: false, receiveShadow: true });
+  };
+  const slab = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, flatShading: true }), soil = new THREE.MeshStandardNodeMaterial({ roughness: 1, transparent: true, depthWrite: false });
+  {
+    const n = spot.w.floor(), own = spot.w.fract(), a = n.mul(6.283 / EACH).add(own), size = own.mul(31).fract().mul(0.13).add(0.035), t = since.sub(own.mul(0.5).add(0.5)).toVar(), lie = t.smoothstep(0, 0.55);
+    const c = a.cos(), s = a.sin(), tip = lie.mul(own.mul(17).fract().pow(2).mul(0.75).add(0.06)), q = positionGeometry.mul(vec3(size, 0.028, size.mul(0.75))) as any, y = q.y.mul(tip.cos()).add(q.x.mul(tip.sin()).negate()), x = q.x.mul(tip.cos()).add(q.y.mul(tip.sin()));
+    // Each one jumps once and comes to lie at a slant around the hole.
+    const jump = t.clamp(0, 0.55).mul(float(0.55).sub(t.clamp(0, 0.55))).mul(own.mul(3).add(1.2)), out = lie.mul(0.16).add(own.mul(7).fract().mul(0.14)).add(0.2);
+    slab.positionNode = vec3(spot.x.add(c.mul(x.add(out))).sub(s.mul(q.z)), y.add(jump).add(lie.mul(size).mul(tip).mul(0.45)).sub(lie.oneMinus().mul(0.09)), spot.y.add(s.mul(x.add(out))).add(c.mul(q.z)));
+    slab.colorNode = mix(color(0x2c2b2a), color(0x807c75), (texture(hall.rough, positionGeometry.xz.mul(0.09).add(own)) as any).r.mul(0.8).add(own.mul(13).fract().mul(0.4))) as any;
+    const d = positionGeometry.xz.length(), rag = (texture(hall.rough, positionGeometry.xz.mul(0.35).add(spot.w)) as any).r;
+    soil.positionNode = positionGeometry.mul(0.62).add(vec3(spot.x, 0.007, spot.y));
+    soil.colorNode = (vec4 as any)(mix(color(0x0b0907), color(0x2b231a), rag.mul(d)), d.add(rag.sub(0.5).mul(0.9)).smoothstep(0.85, 0.55).mul(since.smoothstep(0.4, 1.2)));
+  }
+  // One broken piece of paving: five corners, none like the next, wider at the top than below.
+  const piece = new THREE.CylinderGeometry(1, 0.86, 2, 5), corner = piece.attributes.position;
+  for (let i = 0; i < corner.count; i++) { const k = Math.round((Math.atan2(corner.getZ(i), corner.getX(i)) * 5) / 6.283 + 5) % 5, r = 0.62 + 0.55 * dice(k, 77); corner.setX(i, corner.getX(i) * r); corner.setZ(i, corner.getZ(i) * r); }
+  return [make(piece, shards, slab), make(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), earth, soil)];
+})();
+if (!off.has('army')) scene.add(...graves);
 /** How far away a squad gets the light shape. Its shadow is then thrown by that one too. */
 const NEAR = 11;
 let before = 0;
@@ -123,21 +156,29 @@ function pool(geometry: THREE.BufferGeometry, material: THREE.Material): THREE.I
   scene.add(mesh);
   return mesh;
 }
-const boulder = new THREE.IcosahedronGeometry(1, 5);
+// Corners are joined, or every small triangle would be a face of its own.
+const boulder = mergeVertices(new THREE.IcosahedronGeometry(1, 26).deleteAttribute('normal').deleteAttribute('uv'), 1e-4);
 {
   const p = boulder.attributes.position, v = new THREE.Vector3();
+  /** Smooth random heights between the points of a grid. */
+  const lumps = (x: number, y: number, z: number) => {
+    const at = [x, y, z].map(Math.floor), f = [x, y, z].map((a, i) => { const t = a - at[i]; return t * t * (3 - 2 * t); });
+    let sum = 0;
+    for (let c = 0; c < 8; c++) sum += dice((at[0] + (c & 1)) * 131 + at[1] + ((c >> 1) & 1), at[2] + (c >> 2), 5) * [0, 1, 2].reduce((w, i) => w * ((c >> i) & 1 ? f[i] : 1 - f[i]), 1);
+    return sum - 0.5;
+  };
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
     // Flat faces where pieces broke off: the ball is cut by a few planes.
     let r = 1;
-    for (let k = 0; k < 11; k++) { const n = new THREE.Vector3(dice(k, 1) - 0.5, dice(k, 2) - 0.5, dice(k, 3) - 0.5).normalize(), d = v.dot(n); if (d > 0) r = Math.min(r, (0.8 + dice(k, 4) * 0.12) / d); }
-    v.multiplyScalar(r); p.setXYZ(i, v.x, v.y, v.z);
+    for (let k = 0; k < 15; k++) { const n = new THREE.Vector3(dice(k, 1) - 0.5, dice(k, 2) - 0.5, dice(k, 3) - 0.5).normalize(), d = v.dot(n); if (d > 0) r = Math.min(r, (0.74 + dice(k, 4) * 0.16) / d); }
+    v.multiplyScalar(r); v.multiplyScalar(1 + 0.09 * lumps(v.x * 3 + 9, v.y * 3 + 9, v.z * 3 + 9) + 0.07 * lumps(v.x * 8 + 30, v.y * 8 + 30, v.z * 8 + 30) - 0.09 * Math.max(0, lumps(v.x * 14 + 60, v.y * 14 + 60, v.z * 14 + 60) - 0.12)); p.setXYZ(i, v.x, v.y, v.z);
   }
   boulder.computeVertexNormals();
 }
-const rockface = new THREE.MeshStandardNodeMaterial({ roughness: 0.9 }), gold = new THREE.MeshStandardNodeMaterial({ color: 0xffbf4a, metalness: 1, roughness: 0.28, emissive: 0x5a3200 });
-{ const t = texture(hall.rough, positionGeometry.xy.add(positionGeometry.z.mul(0.6)).mul(0.35)) as any; rockface.colorNode = mix(color(0x2f2b27), color(0x9a8f80), t.r.mul(1.2).sub(0.1)); }
-const rocks = pool(boulder, rockface), coins = pool(new THREE.CylinderGeometry(0.2, 0.2, 0.035, 32).rotateX(Math.PI / 2), gold);
+const rockface = new THREE.MeshStandardNodeMaterial({ roughness: 0.9 }), gold = new THREE.MeshStandardNodeMaterial({ color: 0xffbf4a, metalness: 0.75, roughness: 0.3, emissive: 0x4a2c04 });
+{ const t = texture(hall.rough, positionGeometry.xy.add(positionGeometry.z.mul(0.6)).mul(0.35)) as any; rockface.colorNode = mix(color(0x23221f), color(0x7d7970), t.r.mul(0.7).add(t.a.mul(0.5)).sub(0.1)); }
+const rocks = pool(boulder, rockface), coins = pool(new THREE.LatheGeometry([[0, 0.022], [0.05, 0.02], [0.07, 0.011], [0.15, 0.011], [0.162, 0.024], [0.19, 0.024], [0.2, 0.014], [0.2, -0.014], [0.19, -0.024], [0.162, -0.024], [0.15, -0.011], [0.07, -0.011], [0.05, -0.02], [0, -0.022]].reverse().map(([r, y]) => new THREE.Vector2(r, y)), 40).rotateX(Math.PI / 2), gold);
 const at = new THREE.Object3D();
 function place(mesh: THREE.InstancedMesh, bodies: { id: number; x: number; y: number }[], s: number, rolls: boolean): void {
   mesh.count = Math.min(bodies.length, 64);

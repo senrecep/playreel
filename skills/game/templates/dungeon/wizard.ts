@@ -1,7 +1,7 @@
 // The stand-in hero: a wizard seen from behind, with a staff that ends in a crystal. Replace him with a GLB model of your own, see `characters.md` in playreel:assets.
 // He looks along -Z, as the camera does. `?off=crystal` puts a dull stone on the staff.
 import * as THREE from 'three/webgpu';
-import { color, float, mix, normalView, positionGeometry, positionViewDirection, sin, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { cameraPosition, color, float, mix, modelWorldMatrixInverse, normalGeometry, normalView, positionGeometry, positionViewDirection, sin, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { off } from './look.ts';
 import { dice } from './plan.ts';
@@ -32,7 +32,7 @@ export function createWizard(rough: THREE.Texture) {
     }
     return m;
   };
-  const robe = wool(0x1a2238, 0x46587f, 0x8a7048), cape = wool(0x231d30, 0x51466a, 0x7a6340), leather = new THREE.MeshStandardNodeMaterial({ color: 0x3a2618, roughness: 0.6 }), skin = new THREE.MeshStandardNodeMaterial({ color: 0xb07a58, roughness: 0.6 });
+  const robe = wool(0x1a2238, 0x5a6d98, 0x57492f), cape = wool(0x231d30, 0x685a86, 0x4d4029), leather = new THREE.MeshStandardNodeMaterial({ color: 0x3a2618, roughness: 0.6 }), skin = new THREE.MeshStandardNodeMaterial({ color: 0xb07a58, roughness: 0.6 });
   put(cloth([[0.36, 0.03], [0.335, 0.2], [0.29, 0.5], [0.235, 0.85], [0.195, 1.02], [0.2, 1.15], [0.215, 1.3], [0.17, 1.44], [0.07, 1.52]], 11, 0.16), robe);
   put(cloth([[0.335, 0.62], [0.31, 0.85], [0.285, 1.08], [0.262, 1.28], [0.2, 1.43], [0.11, 1.5], [0.085, 1.54]], 8, 0.13).translate(0, 0.0, 0.012), cape);
   put(new THREE.TorusGeometry(0.2, 0.018, 8, 40).rotateX(Math.PI / 2).scale(1.02, 1.6, 0.88).translate(0, 1.02, 0), leather);
@@ -79,16 +79,21 @@ export function createWizard(rough: THREE.Texture) {
   const shape = new THREE.LatheGeometry([[0, -0.115], [0.038, -0.05], [0.045, 0.035], [0, 0.125]].map(([r, y]) => new THREE.Vector2(r, y)), 6).toNonIndexed();
   shape.computeVertexNormals();
   const glass = off.has('crystal') ? new THREE.MeshStandardNodeMaterial({ color: 0x4f7f8c, roughness: 0.8 }) : new THREE.MeshPhysicalNodeMaterial({
-    color: 0xffffff, roughness: 0.03, metalness: 0, transmission: 1, thickness: 0.09, ior: 1.75, dispersion: 4, attenuationColor: new THREE.Color(0x59d8ff), attenuationDistance: 0.13, specularIntensity: 1,
+    color: 0xffffff, roughness: 0.03, metalness: 0, transmission: 1, thickness: 0.09, ior: 1.75, dispersion: 4, attenuationColor: new THREE.Color(0x2fa8e0), attenuationDistance: 0.06, specularIntensity: 1,
   });
   if (!off.has('crystal')) {
-    const facing = normalView.dot(positionViewDirection).saturate() as any, vein = (texture(rough, positionGeometry.xy.add(positionGeometry.z).mul(2.2)) as any).r.smoothstep(0.5, 0.8);
-    glass.emissiveNode = vec3(0.12, 0.62, 0.9).mul(facing.pow(2.5).mul(0.9).add(vein.mul(0.9)).add(facing.oneMinus().pow(4).mul(1.4)).add(0.05)) as any;
+    // `transmission` bends the picture behind, but it knows nothing of the far side of the crystal. So the ray is followed in here to the facet where it leaves, and
+    // each of those shines with its own strength. These inner facets run against the outer ones when it turns, and that is what the eye takes for glass.
+    const eye = (modelWorldMatrixInverse as any).mul(vec4(cameraPosition, 1)).xyz, at = positionGeometry as any, inside = at.sub(eye).normalize().refract(normalGeometry, float(1 / 1.75)).toVar();
+    const out = at.add(inside.mul(float(0.075).sub(at.y.abs().mul(0.3)))).toVar(), side = out.z.atan(out.x).div(6.2832).mul(6).add(6).add(out.y.greaterThan(0.035).select(0.5, 0)).toVar(), cell = side.floor().mod(6).add(out.y.greaterThan(0.035).select(7, 0)).add(out.y.lessThan(-0.05).select(13, 0));
+    const own = cell.mul(12.9898).sin().mul(43758.55).fract(), seam = side.fract().sub(0.5).abs().smoothstep(0.44, 0.5), rim = normalView.dot(positionViewDirection).saturate().oneMinus().pow(3);
+    const heart = at.cross(inside).length().smoothstep(0.03, 0).pow(2), vein = (texture(rough, out.xy.add(out.z).mul(3)) as any).r.smoothstep(0.55, 0.8);
+    glass.emissiveNode = (mix(vec3(0.02, 0.22, 0.5) as any, vec3(0.5, 0.95, 1), heart) as any).mul(own.mul(own).mul(0.9).add(heart.mul(0.8)).add(seam.mul(0.7)).add(vein.mul(0.35)).add(rim.mul(0.8)).add(0.02));
   }
   const crystal = put(shape, glass, staff);
   crystal.position.y = 1.87; crystal.castShadow = false;
   const light = new THREE.PointLight(0x86d4ff, 0, 11, 2), lamp: Extra = { at: new THREE.Vector3(), color: new THREE.Color(0x66ccff), strength: 0 };
-  crystal.add(light);
+  light.position.set(0, 0.12, -0.3); crystal.add(light); // in front of the staff: inside the crystal it would burn the claws white
 
   return {
     group, crystal, lamp,
@@ -101,7 +106,7 @@ export function createWizard(rough: THREE.Texture) {
       staff.rotation.x = -0.05 * Math.sin(phase + 0.5) * much; staff.position.y = 0.05 + Math.max(0, Math.sin(phase)) * 0.05 * much;
       boots.forEach((boot, i) => { const a = phase + i * Math.PI; boot.position.set(0, Math.max(0, Math.cos(a)) * 0.07 * much, -Math.sin(a) * 0.24 * much); });
       crystal.rotation.y = t * 0.5;
-      light.intensity = 9 + 1.1 * Math.sin(t * 2.1);
+      light.intensity = 7 + 0.9 * Math.sin(t * 2.1);
       group.updateMatrixWorld(true); lamp.at.setFromMatrixPosition(crystal.matrixWorld); lamp.strength = light.intensity;
     },
   };

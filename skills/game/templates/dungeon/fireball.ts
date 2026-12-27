@@ -40,14 +40,14 @@ export function createFireball(scene: THREE.Scene, rough: THREE.Texture) {
     const place = select(ball, mix(a, b, age.div(flight)).add(out.mul(0.1)), select(burst,
       b.add(out.mul(more.y.mul(1.5).add(0.3)).mul(own.mul(-7).exp().oneMinus())).add(vec3(0, own.mul(own).mul(1.1), 0)),
       mix(a, b, born.div(flight)).add(out.mul(own.mul(0.7).add(0.05))).add(vec3(0, own.mul(own).mul(1.4), 0))));
-    const size = select(ball, more.x.mul(0.16).add(0.24), select(burst, used.mul(0.5).add(0.22), used.oneMinus().mul(0.22).add(0.08))).mul(select(alive, float(1), float(0)));
+    const size = select(ball, more.x.mul(0.22).add(0.34), select(burst, used.mul(0.65).add(0.3), used.oneMinus().mul(0.3).add(0.1))).mul(select(alive, float(1), float(0)));
     const face = cameraPosition.sub(place).normalize().toVar(), right = vec3(face.z, 0, face.x.negate()).normalize().toVar(), up = face.cross(right), turn = more.z.mul(6.28).add(own.mul(more.w.sub(0.5)).mul(5)), c = turn.cos(), s = turn.sin(), q = positionGeometry;
     fire.positionNode = place.add(right.mul(q.x.mul(c).sub(q.y.mul(s)).mul(size))).add(up.mul(q.x.mul(s).add(q.y.mul(c)).mul(size)));
     const eaten = texture(rough, uv().mul(0.17).add(more.xy).add(vec2(0, own.mul(0.12)))).r as any, d = uv().sub(0.5).length().mul(2), age1 = (used as any).toVarying();
     const shape = d.oneMinus().add(eaten.sub(0.5).mul(1.6)).sub(age1.mul(0.35)).smoothstep(0.05, 0.75).mul(d.smoothstep(1, 0.7)), heat = age1.oneMinus().mul(shape).toVar();
     const flames = (mix as any)(mix(vec3(0.5, 0.03, 0.004) as any, vec3(1, 0.24, 0.03), heat.smoothstep(0, 0.4)), vec3(1, 0.72, 0.34), heat.smoothstep(0.35, 0.95)).mul(heat.mul(heat).mul(5).add(heat.mul(0.6)));
     const smoke = shape.mul(age1.smoothstep(0.25, 0.7)).mul(age1.smoothstep(1, 0.75)).mul(0.22);
-    fire.colorNode = vec4(flames.mul(shape).mul(0.55).add(vec3(0.03, 0.022, 0.018).mul(smoke)), smoke);
+    fire.colorNode = vec4(flames.mul(shape).mul(select(ball, float(0.022), select(burst, float(0.12), float(0.14))).toVarying()).add(vec3(0.03, 0.022, 0.018).mul(smoke)), smoke);
   }
   const hot = make(), sparks = Object.assign(new THREE.Mesh(quads(SPARKS, makeRng(9)), hot), { count: SPARKS, frustumCulled: false });
   {

@@ -51,7 +51,7 @@ export function createTorches(scene: THREE.Scene, rough: THREE.Texture) {
     const sum = vec3(0).toVar();
     Loop(LAMPS, ({ i }: any) => {
       const l = placeNode.element(i), d = l.xyz.sub(positionWorld), far = d.dot(d);
-      sum.addAssign(tintNode.element(i).rgb.mul(vec3(1, 0.86, 0.72)).mul(l.w.div(far.add(5))).mul(normalWorld.dot(d.div(far.sqrt())).mul(0.35).add(0.65)));
+      sum.addAssign(tintNode.element(i).rgb.mul(vec3(0.92, 0.88, 0.84)).mul(l.w.div(far.add(5))).mul(normalWorld.dot(d.div(far.sqrt())).mul(0.35).add(0.65)));
     });
     return sum.mul(live('bounce')).mul(0.16).add(vec3(0.55, 0.75, 1).mul(live('dark')));
   })()) as any;

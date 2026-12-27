@@ -127,10 +127,17 @@ function bay(k: number, flat: boolean): THREE.BufferGeometry {
       // The front of the stone looks into the hall: its z axis is turned to -side X.
       m.block(frame(side * (WALL + 0.12 - s.out), s.y, -s.x, (-side * Math.PI) / 2), s.w - 0.014, s.h - 0.014, 0.24, s.tone, false);
     }
+    // A pier on the wall between two bays. The courses of two bays do not know of each other, and it stands over the seam.
+    if (!flat) for (let y = 0, i = 0; y < ROOF - 0.05; i++) {
+      const h = Math.min(0.4 + dice(k, side, i + 120) * 0.16, ROOF - y);
+      m.block(frame(side * (WALL + 0.02), y + h / 2, 0), 0.5 + dice(k, side, i + 140) * 0.05, h - 0.012, 0.66 + (i % 2) * 0.2 + dice(k, side, i + 160) * 0.05, dice(k, side, i + 180));
+      y += h;
+    }
     // A pillar: a foot, rough blocks laid crosswise, a head.
     const x = side * PILLAR;
     m.block(frame(x, 0.11, 0), 1.24, 0.3, 1.24, dice(k, side, 1), true, 0.05);
     m.block(frame(x, 0.33, 0, 0.01), 1.08, 0.18, 1.08, dice(k, side, 2), true, 0.05);
+    m.block(frame(x, SPRING / 2, 0), 0.72, SPRING - 0.5, 0.72, 0); // the core, or a torch behind the pillar shines through its joints
     for (let y = 0.42, i = 0; y < SPRING - 0.31; i++) {
       const h = Math.min(0.34 + dice(k, side, i + 20) * 0.14, SPRING - 0.3 - y), wide = 0.86, cut = 0.32 + dice(k, side, i + 40) * 0.22, turn = (i % 2 ? Math.PI / 2 : 0) + (dice(k, side, i + 60) - 0.5) * 0.035;
       for (const half of [0, 1]) {
@@ -181,7 +188,7 @@ export function buildHall(scene: THREE.Scene): Hall {
   const tint = (dark: number, light: number, t: any) => mix(color(dark), color(light), t) as any;
   /** Moss grows where three things meet: damp, a face that looks up, and a hold for its roots. On a dry or upright stone there is none. */
   const moss = (facing: any, hold: any) => (on('moss') ? damp.mul(facing.y.smoothstep(0.12, 0.7).mul(0.9).add(p.y.smoothstep(1.1, 0).mul(0.34))).add(hold.mul(damp).mul(0.35)).add(read(0.9, 0.3).r.sub(0.5).mul(0.9)).smoothstep(0.42, 0.62) : float(0)) as any;
-  const green = (t: any) => tint(0x1a2410, 0x55622a, t);
+  const green = (t: any) => tint(0x1c2a0e, 0x66803a, t);
   const view = (v: any) => (cameraViewMatrix as any).transformDirection(v);
 
   const stone = new THREE.MeshStandardNodeMaterial();
@@ -189,7 +196,7 @@ export function buildHall(scene: THREE.Scene): Hall {
     const big = read(2.3).toVar(), small = read(0.55, 0.37).toVar(), tone = attribute<'float'>('tone', 'float') as any;
     const s = slope(big).mul(1.5).add(slope(small).mul(1.1)), bumped = on('noise') ? n.sub(U.mul(s.x)).sub(V.mul(s.y)).normalize() as any : n, m = moss(bumped, small.r.oneMinus()).toVar();
     const fuzz = slope(read(0.16)).mul(2.4), soft = bumped.sub(U.mul(fuzz.x)).sub(V.mul(fuzz.y)).normalize();
-    const bare = on('noise') ? tint(0x3a3631, 0x9a9081, tone.mul(0.5).add(big.r.mul(0.55)).add(small.r.mul(0.35)).sub(0.2)).mul(big.a.mul(0.5).add(0.72)) : color(0x6b655b);
+    const bare = on('noise') ? tint(0x35363a, 0x97958f, tone.mul(0.5).add(big.r.mul(0.55)).add(small.r.mul(0.35)).sub(0.2)).mul(big.a.mul(0.5).add(0.72)) : color(0x6a6864);
     // Soot above, dark where it is damp.
     const dark = on('wet') ? damp.mul(0.5).oneMinus() : float(1);
     stone.colorNode = mix((bare as any).mul(dark).mul(p.y.smoothstep(6.5, 3.5).mul(0.5).add(0.5)), green(small.r.mul(1.3).sub(0.2)), m);
@@ -205,13 +212,13 @@ export function buildHall(scene: THREE.Scene): Hall {
     const s = (on('cracks') ? slope(t).mul(2.6) : vec2(0)).add(slope(small).mul(0.7)) as any, up = vec3(0, 1, 0);
     const bumped = (mix(up.sub(vec3(s.x, 0, s.y)), up, pool.mul(0.96)) as any).normalize(), m = moss(up, open.oneMinus().mul(2.6)).mul(pool.oneMinus()).mul(p.x.abs().smoothstep(0.6, 3.4).mul(0.75).add(0.25)).toVar();
     const fuzz = slope(read(0.16)).mul(2.2);
-    const bare = on('noise') ? tint(0x35312c, 0x8d8373, t.a.mul(0.5).add(big.r.mul(0.5)).add(small.r.mul(0.3)).sub(0.15)) : color(0x5c564d);
+    const bare = on('noise') ? tint(0x313133, 0x8b8880, t.a.mul(0.5).add(big.r.mul(0.5)).add(small.r.mul(0.3)).sub(0.15)) : color(0x5b5955);
     paving.colorNode = mix((bare as any).mul(open.mul(0.75).add(0.25)).mul(mix(float(1), float(0.42), damp.mul(0.6).max(pool))), green(small.r.mul(1.3).sub(0.2)), m);
     paving.normalNode = view((mix(bumped, up.sub(vec3(fuzz.x, 0, fuzz.y)).normalize(), m) as any).normalize());
     paving.roughnessNode = mix(mix(float(0.82).sub(damp.mul(0.3)).sub(small.r.mul(0.15)), float(0.06), pool), float(0.97), m) as any;
   }
   // Behind the joints of the walls, and the roof: dark mortar.
-  const mortar = new THREE.MeshStandardNodeMaterial({ roughness: 1 });
+  const mortar = new THREE.MeshStandardNodeMaterial({ roughness: 1, shadowSide: THREE.DoubleSide });
   mortar.colorNode = tint(0x14120f, 0x2c2823, read(0.8).r);
 
   const flat = !on('displace'), backing: THREE.BufferGeometry[] = [], plane = (w: number, h: number, x: number, y: number, z: number, rx: number, ry: number) =>
@@ -230,7 +237,7 @@ export function buildHall(scene: THREE.Scene): Hall {
   behind.setAttribute('tone', new THREE.BufferAttribute(new Float32Array(behind.attributes.position.count).fill(0.4), 1));
   const group = Array.from({ length: RING }, (_, k) => {
     const walls = new THREE.Mesh(bay(k, flat), stone), back = new THREE.Mesh(behind, flat ? stone : mortar), one = new THREE.Group();
-    walls.castShadow = walls.receiveShadow = back.receiveShadow = true;
+    walls.castShadow = walls.receiveShadow = back.castShadow = back.receiveShadow = true;
     one.add(walls, back); scene.add(one);
     return one;
   });
