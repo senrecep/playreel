@@ -18,6 +18,8 @@ sky light of noon looks like noon with an orange lamp.
 | Blue hour | -4° | No sun | Sky only |
 | Night | Below -12° | A weak, cool moon | Lamps do the work |
 
+All of it in one running evening, from golden hour to stars: "The sun goes down" in `landscape.md`.
+
 Choose the light before the colours of dust, sand and smoke. What was tuned in another light has to be tuned again.
 
 In `look.ts` these are `sunElevation`, `sunColor`, `sunIntensity` and `skyLight`.

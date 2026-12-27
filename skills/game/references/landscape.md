@@ -1,18 +1,18 @@
 # Ten techniques for a landscape
 
 A mountain lake at golden hour, with a forest, a meadow and a hut whose windows are lit. It runs, and everything in it is made by code when the page starts: no
-model and no picture is downloaded. Read this for mountains, forests, meadows and water outside. For a wall, a cloth or a lamp close by read `techniques.md`. Rain and snow that fall: `weather.md`.
+model and no picture is downloaded. A real tree or hut takes the place of `treeShape` or `hut`: find it with playreel:assets, and record its licence. Read this for mountains, forests, meadows and water outside. For a wall, a cloth or a lamp close by read `techniques.md`. Rain and snow that fall: `weather.md`.
 
 ## Start
 
-Make the cinematic game as in `cinematic.md`, then copy two files over it:
+Make the cinematic game as in `cinematic.md`, then copy three files over it:
 
 ```bash
-cp "<skill>/templates/landscape/"*.ts src/     # world.ts and road.ts. main.ts, look.ts and the rules stay
+cp "<skill>/templates/landscape/"*.ts src/     # world.ts, road.ts and hour.ts. main.ts, look.ts and the rules stay
 ```
 
 `road.ts` is the shape of the land, without a browser: the height at any place, the road, the shore, the place of the hut. `world.ts` is everything you see. It also sets the
-light, in `LOOK` at the top. Change the shape first, then the light, then the colours. Look from three places on the road after each step: the sun comes through gaps in the western
+light, in `LOOK` at the top. `hour.ts` lets the sun go down (see below). Change the shape first, then the light, then the colours. Look from three places on the road after each step: the sun comes through gaps in the western
 wall, so one place says little about the next.
 
 Every technique has a switch in the address. `?off=mirror,mist` takes two away.
@@ -72,6 +72,36 @@ Each of these was seen in a picture of this scene. The names were read in three 
 
 **Still there:** in a slow ride of 40 pictures, `flicker.mjs` called 12 of 103 moving places restless. The eight worst were all grass in the lower third, not the trees. Wind and waves are part of that, and nobody separated them.
 A tree changes its shape at 55 and at 240 m in one picture, without a fade. Its light stays.
+
+## The sun goes down
+
+`?hour=20.3` shows one hour. `?hour=19.4-21&seconds=90` runs from golden hour to night in one shot. The sun touches the horizon at 20.0. Without `?hour=` the picture is the one from before. Ten starts of each, three places, wind stopped: 27 of 30 old pictures and 28 of 30 new ones were the same to the last byte. The others show that the scene itself sometimes starts a little differently.
+
+`ROWS` in `hour.ts` has one row for each of seven heights of the sun, from 9° to -13°. A row holds everything: light, sky, exposure, haze, mist, water, stars, window. What lies between is mixed. **Change a row, never one value in the code**: a sunset with
+the exposure of noon is black. The first row is the light in `LOOK`, so change both together. Switches: `dusk`, `clouds`, `stars`, `moon`, `grade`.
+
+| Part | Usual failure | It works when | % road, water |
+|---|---|---|---|
+| **Sky after the sun** `dusk` | A grey sky, or a pink one: glow added to blue. Take the blue away first | Red, gold and pale blue lie above each other where the sun went, and a rose band opposite | 100, 95 at 20.05 |
+| **Clouds** `clouds` | They stay white | They glow from below when the ground is already dark | 54, 17 at 20.05 |
+| **Stars, moon** `stars`, `moon` | Dots that flicker, and stars in front of a bright sky | They come one by one, and the crescent is lit from where the sun is | 0.1, 0.2 and 0.1, 0.1 at 20.9 |
+| **Night colours** `grade` | A grey night | Dark things are blue, and the lamp keeps its orange | 9, 12 at 20.9 |
+| **Windows** `windows,bloom` | White holes | The brightest thing in the picture, and grass and water have their light | 1.2, 6 at 20.9 |
+
+**Cost.** Measured as the table above, with a camera that moves: 8.3 ms without an hour, 8.7 with one that stands still, 8.7 with one that runs. So the evening costs 0.4 ms, and that the sun moves costs nothing on the card: both shadow maps near you are
+drawn for every picture anyway, because the camera moves. All shadows together are 1.3 ms. The processor pays for the map of the mountains: 64 ms for a whole one, in parts of 1.2 ms (one in twenty took more than 5.5, on a busy machine).
+At 90 seconds for the evening a new one is due every 1.7 seconds. WebGL 2 differed in 0.1 % of the pixels at 20.05 and at 20.9. Its time with an hour was not measured, and no phone was.
+
+What went wrong:
+
+- **A flash when the moon takes over.** There is one light with one shadow, first the sun and then the moon. It changes at -2.5°, where it gives no light. But `SkyMesh` follows the same direction, and painted a day around the moon. Its sky must be gone before.
+  The columns in the mist and the glint on the water need a 0 there too: `beam`, `glint`.
+- **The shadow of the mountains moves in steps.** It is a map made by the processor. Now there are two, and the picture goes slowly from one to the next while the next but one is made, 16 lines per picture.
+- **Black trees at night.** A stronger moon made the grass white and left the trees black. More light from the sky and a weaker moon cured both.
+- **Mountains brighter than the sky.** At night the sky just above them must be the brighter one: `rim`.
+- **Film grain hid the stars.** It only adds light, so its strength falls with the hour.
+
+**Limits.** Hours end at 19.37 and 21.1: before that `LOOK` is right, and after it the moon goes behind the wall. There is no morning. A real crescent gives far less light. A new round starts the evening again. While an hour is set, the sliders for light do nothing.
 
 ## Where the code is
 
