@@ -68,6 +68,7 @@ export class StreetLight extends THREE.Light {}
 class StreetLightNode extends THREE.AnalyticLightNode<StreetLight> {
   static get type() { return 'StreetLightNode'; }
   setup(builder: any): any {
+    if (builder.context.bare) return undefined;
     const { reflectedLight, depthBefore } = builder.context, isHero = !builder.object.receiveShadow;
     reflectedLight.directDiffuse.toStack(); reflectedLight.directSpecular.toStack();
     Fn(() => {
@@ -102,7 +103,8 @@ StreetLight.registerNode(StreetLightNode as any);
 /** Wet air. It takes light away with the distance and glows where a lamp shines into it. Four looks along the ray for each lamp, spread evenly by the angle at the lamp and not
  *  by the distance: so most of them land close to the lamp, where the light is, and a few are enough. No shadow map is needed for that. */
 export function wetAir(noise: THREE.Texture): any {
-  return Fn(() => {
+  return Fn((builder: any) => {
+    if (builder.context.bare) return output;
     const from = cameraPosition, ray = positionWorld.sub(from).toVar(), long = ray.length().toVar(), way = ray.div(long).toVar(), thick = live('fog').toVar();
     // Nothing is below the road: the camera of the mirror stands there.
     const slant = select(way.y.lessThan(0), way.y.min(-1e-4), way.y.max(1e-4)), floor = from.y.negate().div(slant);

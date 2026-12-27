@@ -344,7 +344,8 @@ export function buildWorld(scene: THREE.Scene, renderer: THREE.WebGPURenderer) {
 /** Interior mapping. The pane is flat. For each pixel the line of sight goes on into a box that is only a formula, and meets a wall, the floor, the ceiling or a piece of furniture there.
  *  So the side walls show when you look from the side. The number of the window picks size, colours, lamp, curtain and furniture. */
 function rooms(furniture: THREE.Texture, at: any): any {
-  return Fn(() => {
+  return Fn((builder: any) => {
+    if (builder.context.bare) return vec3(0);
     const id = cell.y.mul(8191).add(11).toVar(), pick = (k: number) => hash(id.add(k)) as any, shop = root.y.lessThan(1), high = select(shop, float(GROUND - 0.5), float(FLOOR - 0.35)) as any;
     const eye = unturned(positionWorld.sub(cameraPosition)).toVar(), way = eye.div(eye.length()).toVar(), from = positionGeometry.toVar(), deep = select(shop, float(6), pick(1).mul(1.8).add(2.8)) as any;
     const wide = select(shop, float(BAY * 0.55), pick(2).mul(0.5).add(1.25)) as any, z = way.z.min(-0.02);

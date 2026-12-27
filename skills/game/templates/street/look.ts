@@ -52,8 +52,9 @@ export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: T
   // Depth and normals first. Two shadows are read from them: the soft one in corners, and the thin one where a thing touches another.
   const before = pass(scene, camera, { samples: 0 });
   before.setMRT(mrt({ output: normalView })); before.transparent = false;
+  // `bare` tells our own light, fog and rooms to stay out: nobody sees their colour here, and each would be compiled once more.
   // It is drawn in the middle of the picture that asks for it, and would inherit its shadows: a pass that reads the depth it is just writing. WebGPU refuses that.
-  before.contextNode = context({ getAO: undefined, depthBefore: undefined }) as any;
+  before.contextNode = context({ getAO: undefined, depthBefore: undefined, bare: true }) as any;
   const near = before.getTextureNode('depth'), told: Record<string, unknown> = {};
   if (!off.has('ao')) {
     const shade = ao(near, before.getTextureNode(), camera);
@@ -107,5 +108,8 @@ export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: T
     if (slow < 1.5 || ratio <= 0.6) return;
     slow = 0; ratio = Math.max(0.6, ratio * 0.8); resize();
   };
-  return { renderer, depth: world.getTextureNode('depth'), resize, setQuality, keepUp, render: () => { renderer.toneMappingExposure = LOOK.exposure; pipeline.render(); } };
+  return { renderer, depth: world.getTextureNode('depth'), resize, setQuality, keepUp, 
+    /** Resolves when the card has really drawn what was asked for so far. The first pictures compile all shaders, which takes seconds. */
+    settled: async () => { await new Promise(requestAnimationFrame); const { device, gl } = renderer.backend as any; if (device) await device.queue.onSubmittedWorkDone(); else gl.finish(); },
+    render: () => { renderer.toneMappingExposure = LOOK.exposure; pipeline.render(); } };
 }

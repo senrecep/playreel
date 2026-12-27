@@ -57,9 +57,11 @@ const ringLight = new THREE.MeshBasicNodeMaterial(); ringLight.colorNode = vec3(
 const rings = pool(new THREE.TorusGeometry(0.33, 0.035, 12, 48), ringLight);
 
 const at = new THREE.Object3D();
+const under = new THREE.Matrix4().makeTranslation(0, -50, 0);
 function place(mesh: THREE.InstancedMesh, bodies: { id: number; x: number; y: number }[], s: number, lift: number, spin: number): void {
-  mesh.count = Math.min(bodies.length, 64);
-  for (let i = 0; i < mesh.count; i++) {
+  const many = Math.min(bodies.length, 64);
+  mesh.count = Math.max(many, 1); mesh.setMatrixAt(0, under); // one below the road, so its shader is ready before the first one comes
+  for (let i = 0; i < many; i++) {
     const b = bodies[i], ahead = s + (sim.state.player.y - b.y) / ALONG;
     at.position.set(roadX(ahead) + lane(b.x), lift, -ahead);
     at.rotation.y = b.id + sim.state.time * spin;
@@ -90,7 +92,7 @@ const timer = new THREE.Timer();
 let lean = 0, follow = lane(sim.state.player.x), before = follow;
 look.renderer.setAnimationLoop((now) => {
   timer.update(now);
-  const dt = timer.getDelta();
+  const dt = Math.max(0, timer.getDelta()); // the first picture can carry a time from before the shaders compiled, and the rules would wait for that long
   harness.tick(dt * 1000);
   playMusic(harness.clock);
   clock.value = harness.clock;
@@ -130,4 +132,5 @@ look.renderer.setAnimationLoop((now) => {
   if (!testMode) look.keepUp(dt);
   look.render();
 });
+for (let i = 0; i < 4; i++) await look.settled(); // behind the loading screen, or the game starts and then stands still
 harness.ready({ Look: LOOK });
