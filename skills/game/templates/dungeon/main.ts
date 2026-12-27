@@ -1,6 +1,6 @@
 // The dungeon: the same rules as the 2D starter, seen as a walk through a hall lit by torches, between two files of an army of bones.
 import * as THREE from 'three/webgpu';
-import { attribute, color, float, mix, mrt, normalWorldGeometry, positionGeometry, positionWorld, select, texture, vec2, vec3, vec4 } from 'three/tsl';
+import { attribute, color, float, Fn, mix, mrt, positionGeometry, positionPrevious, select, texture, vec2, vec3, vec4 } from 'three/tsl';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bake, crowdBefore, crowdSpeed, crowdTime, march, squad, type Soul } from './army.ts';
 import { createEffects } from './effects.ts';
@@ -112,16 +112,18 @@ const graves = (() => {
     g.setAttribute('spot', new THREE.InstancedBufferAttribute(new Float32Array(list), 4));
     return Object.assign(new THREE.Mesh(g, material), { count: list.length / 4, frustumCulled: false, receiveShadow: true });
   };
+  // `traa` asks where a point was one picture ago. Without this answer it finds nothing there, and every edge stays jagged.
+  const stays = (place: any) => Fn(() => { const p = place.toVar(); positionPrevious.assign(p); return p; })();
   const slab = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, flatShading: true }), soil = new THREE.MeshStandardNodeMaterial({ roughness: 1, transparent: true, depthWrite: false });
   {
     const n = spot.w.floor(), own = spot.w.fract(), a = n.mul(6.283 / EACH).add(own), size = own.mul(31).fract().mul(0.13).add(0.035), t = since.sub(own.mul(0.5).add(0.5)).toVar(), lie = t.smoothstep(0, 0.55);
     const c = a.cos(), s = a.sin(), tip = lie.mul(own.mul(17).fract().pow(2).mul(0.75).add(0.06)), q = positionGeometry.mul(vec3(size, 0.028, size.mul(0.75))) as any, y = q.y.mul(tip.cos()).add(q.x.mul(tip.sin()).negate()), x = q.x.mul(tip.cos()).add(q.y.mul(tip.sin()));
     // Each one jumps once and comes to lie at a slant around the hole.
     const jump = t.clamp(0, 0.55).mul(float(0.55).sub(t.clamp(0, 0.55))).mul(own.mul(3).add(1.2)), out = lie.mul(0.16).add(own.mul(7).fract().mul(0.14)).add(0.2);
-    slab.positionNode = vec3(spot.x.add(c.mul(x.add(out))).sub(s.mul(q.z)), y.add(jump).add(lie.mul(size).mul(tip).mul(0.45)).sub(lie.oneMinus().mul(0.09)), spot.y.add(s.mul(x.add(out))).add(c.mul(q.z)));
+    slab.positionNode = stays(vec3(spot.x.add(c.mul(x.add(out))).sub(s.mul(q.z)), y.add(jump).add(lie.mul(size).mul(tip).mul(0.45)).sub(lie.oneMinus().mul(0.09)), spot.y.add(s.mul(x.add(out))).add(c.mul(q.z))));
     slab.colorNode = mix(color(0x2c2b2a), color(0x807c75), (texture(hall.rough, positionGeometry.xz.mul(0.09).add(own)) as any).r.mul(0.8).add(own.mul(13).fract().mul(0.4))) as any;
     const d = positionGeometry.xz.length(), rag = (texture(hall.rough, positionGeometry.xz.mul(0.35).add(spot.w)) as any).r;
-    soil.positionNode = positionGeometry.mul(0.62).add(vec3(spot.x, 0.007, spot.y));
+    soil.positionNode = stays(positionGeometry.mul(0.62).add(vec3(spot.x, 0.007, spot.y)));
     soil.colorNode = (vec4 as any)(mix(color(0x0b0907), color(0x2b231a), rag.mul(d)), d.add(rag.sub(0.5).mul(0.9)).smoothstep(0.55, 0.85).oneMinus().mul(since.smoothstep(0.4, 1.2)));
   }
   // One broken piece of paving: five corners, none like the next, wider at the top than below.

@@ -32,6 +32,8 @@ They are not quite the twelve below, so here is where each one stands. All of th
 A second list is for landscapes: displacement, procedural textures, alpha-cut foliage, instancing, soft shadows, subsurface scattering, planar
 reflection, animated normals, volumetric fog, emissive with bloom. All ten run together in one place: `landscape.md`.
 
+Inside, by torchlight: shadows of several lamps, moss, cracks, glass, a crowd animated on the graphics card, a fireball that gives light. All in one place: `dungeon.md`.
+
 ## How to ask
 
 Name the technique, the place, the amount and what would be wrong. Copy this and change the bold words:
