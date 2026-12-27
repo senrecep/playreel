@@ -36,16 +36,14 @@ export function trim(parts: Parts): Parts {
   const place = new Float32Array(total * 3), normal = new Float32Array(total * 3), at = new Float32Array(total * 2);
   let from = 0;
   for (const [name, g] of sheet) {
-    const { position: p, normal: n, uv: t } = g.attributes, row = SHEET.indexOf(name);
-    for (let i = 0; i < p.count; i += 4) {
-      const was = Math.floor(Math.min(t.getY(i), t.getY(i + 1), t.getY(i + 2), t.getY(i + 3)) * ROWS);
-      for (let k = i; k < i + 4; k++) {
-        place.set([p.getX(k), p.getY(k), p.getZ(k)], (from + k) * 3); normal.set([n.getX(k), n.getY(k), n.getZ(k)], (from + k) * 3);
-        at.set([t.getX(k), t.getY(k) + (row - was) / ROWS], (from + k) * 2);
-      }
+    const uv = g.attributes.uv.array, row = SHEET.indexOf(name);
+    place.set(g.attributes.position.array, from * 3); normal.set(g.attributes.normal.array, from * 3); at.set(uv, from * 2);
+    for (let i = 1; i < uv.length; i += 8) {
+      const was = Math.floor(Math.min(uv[i], uv[i + 2], uv[i + 4], uv[i + 6]) * ROWS);
+      for (let k = i; k < i + 8; k += 2) at[from * 2 + k] += (row - was) / ROWS;
     }
     for (const k of g.index!.array) order.push(from + k);
-    from += p.count;
+    from += g.attributes.position.count;
   }
   one.setAttribute('position', new THREE.BufferAttribute(place, 3)); one.setAttribute('normal', new THREE.BufferAttribute(normal, 3)); one.setAttribute('uv', new THREE.BufferAttribute(at, 2));
   out.sheet = one.setIndex(order);

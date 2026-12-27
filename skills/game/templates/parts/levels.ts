@@ -18,7 +18,7 @@ export function createLevels(material: THREE.Material, kinds: Kind[], places: { 
     const id = mesh.addInstance(shapes[kind][0]), size = kinds[kind].levels[0].boundingSphere ?? (kinds[kind].levels[0].computeBoundingSphere(), kinds[kind].levels[0].boundingSphere!);
     mesh.setMatrixAt(id, matrix); mesh.setColorAt(id, tint.set(c.r, c.g, c.b, 1) as any);
     centre.setFromMatrixPosition(matrix);
-    return { kind, id, ghost: -1, x: centre.x, y: centre.y, z: centre.z, size: size.radius * matrix.getMaxScaleOnAxis(), level: 0, share: 1, c };
+    return { kind, id, ghost: -1, x: centre.x, y: centre.y, z: centre.z, size: size.radius * matrix.getMaxScaleOnAxis(), level: 0, share: 1, shown: true, both: false, c };
   });
   // The second thing of each place is drawn only while it changes its level.
   if (many) spots.forEach((spot, i) => { spot.ghost = mesh.addInstance(shapes[spot.kind][1] ?? shapes[spot.kind][0]); mesh.setMatrixAt(spot.ghost, places[i].matrix); mesh.setColorAt(spot.ghost, tint.set(spot.c.r, spot.c.g, spot.c.b, 1) as any); mesh.setVisibleAt(spot.ghost, false); });
@@ -29,8 +29,8 @@ export function createLevels(material: THREE.Material, kinds: Kind[], places: { 
     update(eye: THREE.Vector3, sharp = 1, hidden?: (index: number) => boolean): void {
       for (let i = 0; i < spots.length; i++) {
         const p = spots[i], shown = !hidden?.(i), own = shapes[p.kind];
-        if (mesh.getVisibleAt(p.id) !== shown) mesh.setVisibleAt(p.id, shown);
-        if (own.length === 1) continue;
+        if (p.shown !== shown) mesh.setVisibleAt(p.id, p.shown = shown);
+        if (own.length === 1 || !(shown || p.both)) continue;
         const far = Math.sqrt((p.x - eye.x) ** 2 + (p.y - eye.y) ** 2 + (p.z - eye.z) ** 2) / (p.size * sharp);
         let level = 0, share = 1;
         for (let l = 0; l < own.length - 1; l++) {
@@ -39,7 +39,7 @@ export function createLevels(material: THREE.Material, kinds: Kind[], places: { 
           else if (far > from && band > 0) { level = l; share = 1 - (far - from) / (to - from); }
         }
         const both = shown && share < 1;
-        if (mesh.getVisibleAt(p.ghost) !== both) mesh.setVisibleAt(p.ghost, both);
+        if (p.both !== both) mesh.setVisibleAt(p.ghost, p.both = both);
         if (level !== p.level) { mesh.setGeometryIdAt(p.id, own[level]); if (level + 1 < own.length) mesh.setGeometryIdAt(p.ghost, own[level + 1]); p.level = level; }
         if (share !== p.share) {
           // The share goes into the alpha of the colour. The other level gets it below zero and draws exactly the pixels that this one leaves out.

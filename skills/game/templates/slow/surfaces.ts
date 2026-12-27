@@ -180,8 +180,14 @@ function slopes(pen: CanvasRenderingContext2D, strong: number): void {
   }
   pen.putImageData(bits, 0, 0);
 }
-export function toTextures([map, normal, orm]: (HTMLCanvasElement | ImageBitmap | HTMLImageElement)[]): Pictures {
-  const make = (image: any, space = '') => Object.assign(new THREE.Texture(image), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8, colorSpace: space, needsUpdate: true });
+export function toTextures([map, normal, orm]: (HTMLCanvasElement | HTMLImageElement)[]): Pictures {
+  // The points of a canvas as plain numbers, the last row first. Handing the canvas itself to the card took 2.7 s for nine pictures.
+  const points = (c: HTMLCanvasElement) => {
+    const { width: w, height: h } = c, from = c.getContext('2d')!.getImageData(0, 0, w, h).data, to = new Uint8Array(from.length);
+    for (let y = 0; y < h; y++) to.set(from.subarray(y * w * 4, (y + 1) * w * 4), (h - 1 - y) * w * 4);
+    return new THREE.DataTexture(to, w, h);
+  };
+  const make = (image: HTMLCanvasElement | HTMLImageElement, space = '') => Object.assign(image instanceof HTMLCanvasElement ? points(image) : new THREE.Texture(image), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, colorSpace: space, needsUpdate: true });
   return { map: make(map, THREE.SRGBColorSpace), normal: make(normal), orm: make(orm) };
 }
 

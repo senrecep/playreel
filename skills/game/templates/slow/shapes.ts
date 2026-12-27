@@ -16,9 +16,10 @@ class Builder {
   /** Four corners, against the clock from the lower left. The picture goes from (u0, v0) to (u1, v1), v within one row. */
   quad(surface: string, a: V, b: V, c: V, d: V, [u0, v0, u1, v1]: number[] = [0, 0, 1, 1], row = 0): void {
     const g = this.bit(surface), at = g.p.length / 3;
-    const n = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).cross(new THREE.Vector3(d[0] - a[0], d[1] - a[1], d[2] - a[2])).normalize();
+    const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], X = d[0] - a[0], Y = d[1] - a[1], Z = d[2] - a[2];
+    const nx = y * Z - z * Y, ny = z * X - x * Z, nz = x * Y - y * X, long = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
     g.p.push(...a, ...b, ...c, ...d);
-    for (let k = 0; k < 4; k++) g.n.push(n.x, n.y, n.z);
+    for (let k = 0; k < 4; k++) g.n.push(nx / long, ny / long, nz / long);
     // A little inside the row, or smaller levels of the picture mix in the neighbour.
     const v = (t: number) => (row + 0.012 + t * 0.976) / ROWS;
     g.t.push(u0, v(v0), u1, v(v0), u1, v(v1), u0, v(v1));

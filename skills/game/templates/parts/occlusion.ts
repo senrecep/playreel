@@ -18,10 +18,10 @@ export function createOcclusion(walls: Wall[], boxes: Box[], reach = 320) {
   function raise(wall: Wall, x: number, y: number, z: number): void {
     const n = wall.corners.length;
     for (let i = 0; i < n; i++) {
-      const [ax, az] = wall.corners[i], [bx, bz] = wall.corners[(i + 1) % n], px = ax - x, pz = az - z, ex = bx - ax, ez = bz - az, cross = px * ez - pz * ex;
+      const a = wall.corners[i], b = wall.corners[(i + 1) % n], ax = a[0], az = a[1], bx = b[0], bz = b[1], px = ax - x, pz = az - z, ex = bx - ax, ez = bz - az, cross = px * ez - pz * ex;
       let from = column(px, pz), to = column(bx - x, bz - z);
-      if (to < from) [from, to] = [to, from];
-      if (to - from > COLUMNS / 2) [from, to] = [to, from + COLUMNS];
+      if (to < from) { const swap = from; from = to; to = swap; }
+      if (to - from > COLUMNS / 2) { const swap = from; from = to; to = swap + COLUMNS; }
       for (let c = Math.ceil(from - 0.5); c <= to - 0.5; c++) {
         const k = (c + COLUMNS) % COLUMNS, far = cross / (dx[k] * ez - dz[k] * ex); // where this direction meets this side of the wall
         if (far > 0.01) steep[k] = Math.max(steep[k], (wall.top - y) / far);
@@ -46,12 +46,21 @@ export function createOcclusion(walls: Wall[], boxes: Box[], reach = 320) {
     /** 1 for each box that cannot be seen from here. Boxes nearer than `keep` always stay, because they may throw a shadow into the picture. */
     look(x: number, y: number, z: number, keep = 0): Uint8Array {
       steep.fill(-Infinity);
-      walls.forEach((wall, i) => { let far = 0; for (const [cx, cz] of wall.corners) far = Math.max(far, Math.hypot(cx - x, cz - z)); wallFar[i] = far; });
-      boxes.forEach((box, i) => { boxNear[i] = Math.hypot(Math.max(box.min[0] - x, 0, x - box.max[0]), Math.max(box.min[1] - z, 0, z - box.max[1])); });
+      for (let i = 0; i < walls.length; i++) {
+        const { corners } = walls[i];
+        let far = 0;
+        for (let k = 0; k < corners.length; k++) { const a = corners[k][0] - x, b = corners[k][1] - z; far = Math.max(far, a * a + b * b); }
+        wallFar[i] = Math.sqrt(far);
+      }
+      for (let i = 0; i < boxes.length; i++) {
+        const { min, max } = boxes[i], a = Math.max(min[0] - x, 0, x - max[0]), b = Math.max(min[1] - z, 0, z - max[1]);
+        boxNear[i] = Math.sqrt(a * a + b * b);
+      }
       wallOrder.sort(byWall); boxOrder.sort(byBox);
       let next = 0;
       // From near to far: a box is asked only about walls that end before it begins.
-      for (const i of boxOrder) {
+      for (let k = 0; k < boxOrder.length; k++) {
+        const i = boxOrder[k];
         while (next < wallOrder.length && wallFar[wallOrder[next]] <= boxNear[i] && wallFar[wallOrder[next]] < reach) raise(walls[wallOrder[next++]], x, y, z);
         hidden[i] = boxNear[i] > keep && covered(boxes[i], x, y, z, boxNear[i]) ? 1 : 0;
       }

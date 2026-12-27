@@ -6,7 +6,7 @@ import { atan, cameraPosition, floor, fract, instancedBufferAttribute, interleav
 export interface Impostor { picture: THREE.Texture; views: number; wide: number; low: number; tall: number }
 
 /** Photographs `thing` from `views` sides, `lines` pixels high. `room` holds the lights and the surroundings of the game.
- *  The light is in the picture for good, so lights must stand to `thing` as they do in the game, and cards of one picture all need the same `turn` if it comes from one side.
+ *  That light is in the picture for good, so lights must stand to `thing` as they do in the game, and cards of one picture all need the same `turn` if it comes from one side. */
 export function bakeImpostor(renderer: THREE.WebGPURenderer, thing: THREE.Object3D, room: THREE.Scene, views = 16, lines = 256): Impostor {
   thing.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(thing), low = box.min.y, tall = box.max.y - low;
