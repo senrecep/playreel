@@ -130,14 +130,14 @@ const tests = {
     assert.deepEqual(pair('one.png', 'dim.png', '--threshold', '10').notes, []);
   },
   'an unknown option prints the usage and ends with 2'() {
-    for (const path of ['playtest/scripts/compare.mjs', 'playtest/scripts/flicker.mjs', 'playtest/scripts/motion.mjs', 'playtest/scripts/sheet.mjs', 'playtest/scripts/blind.mjs', 'video/scripts/check-video.mjs', 'video/scripts/film-game.mjs']) {
+    for (const path of ['playtest/scripts/compare.mjs', 'playtest/scripts/flicker.mjs', 'playtest/scripts/motion.mjs', 'playtest/scripts/sheet.mjs', 'playtest/scripts/blind.mjs', 'playtest/scripts/trial.mjs', 'video/scripts/check-video.mjs', 'video/scripts/film-game.mjs']) {
       const r = node(path, '--bogus');
       assert.ok(r.status === 2 && /bogus/.test(r.err) && /\nUsage: /.test(r.err) && !/\n\s+at /.test(r.err), `${path}: ${r.err}`);
     }
   },
   'a script that is started through a link still does its work'() {
     symlinkSync(join(root, 'skills'), join(work, 'linked'), 'junction');   // skills are often installed as links
-    for (const path of ['playtest/scripts/compare.mjs', 'playtest/scripts/flicker.mjs', 'playtest/scripts/motion.mjs', 'playtest/scripts/sheet.mjs', 'video/scripts/film-game.mjs', 'game/scripts/measure.mjs']) {
+    for (const path of ['playtest/scripts/compare.mjs', 'playtest/scripts/flicker.mjs', 'playtest/scripts/motion.mjs', 'playtest/scripts/sheet.mjs', 'playtest/scripts/trial.mjs', 'video/scripts/film-game.mjs', 'game/scripts/measure.mjs']) {
       const r = run(process.execPath, [join(work, 'linked', path), '--bogus']);
       assert.ok(r.status && /bogus/.test(r.err), `${path}: ${r.status} ${r.out}${r.err}`);
     }
@@ -219,6 +219,31 @@ const tests = {
     }
     assert.equal(key.filter((k) => k.X === 'same' && text(k.pair, 'X') === text(k.pair, 'Y')).length, 1);
     assert.equal(new Set(key.map((k) => k.view)).size, 12);
+  },
+  async 'trial plays with real keys, counts seconds of play and not commands, and tells the player nothing about the state'() {
+    const { createTrial, read } = await import(pathToFileURL(script('playtest/scripts/trial.mjs')));
+    for (const wrong of ['', 'hold KeyW', 'jump 3', 'wait 5; press', 'click 3', 'constructor 1']) assert.throws(() => read(wrong), /command/, wrong);
+    const seen = [], places = [];
+    const does = (name) => async (...args) => { seen.push([name, ...args.slice(0, 2)].join(' ')); };
+    let x = 0;
+    const page = { keyboard: { down: does('down'), up: does('up') }, mouse: { move: does('move'), down: does('mouse down'), up: does('mouse up') },
+      evaluate: async (_, ms) => { seen.push(`${ms} ms`); return { player: { x: x += ms } }; } };
+    const trial = createTrial({ page, minutes: 0.01, size: [100, 60], note: (t, state) => places.push([t, state.player.x]) });
+    await assert.rejects(trial.play('press Space; fly'), /Not a command/);
+    assert.deepEqual(seen, [], 'nothing is played when a part of the line is wrong');
+    assert.deepEqual(await trial.play('hold KeyW+ShiftLeft 120; turn 200 -5'), { played: 0.17, left: 0.43 });
+    assert.deepEqual(seen.splice(0), ['down KeyW', 'down ShiftLeft', '50 ms', '50 ms', '20 ms', 'up KeyW', 'up ShiftLeft', 'move 250 25', '50 ms']);
+    assert.deepEqual(places.splice(0), [[0.05, 50], [0.1, 100], [0.12, 120], [0.17, 170]]);
+    assert.deepEqual(await trial.play('drag 10 0; wait 9000; press Space'), { played: 0.6, left: 0 }, 'the time ends in the middle of a command');
+    assert.ok(seen.includes('mouse up') && !seen.includes('down Space'), seen.join());
+    page.evaluate = async () => { throw new Error('gone'); };
+    const broken = createTrial({ page, minutes: 1, size: [100, 60], note() {} });
+    seen.length = 0;
+    await assert.rejects(broken.play('hold KeyW 100'), /gone/);
+    assert.deepEqual(seen, ['down KeyW', 'up KeyW'], 'no key stays down after an error');
+    const start = (...args) => node('playtest/scripts/trial.mjs', 'start', 'http://localhost:1', '--task', 'x', ...args);
+    assert.match(start('-o', 'player', '--track', join('player', 'track.jsonl')).err, /outside the folder/);
+    assert.match(node('playtest/scripts/trial.mjs', 'do', 'player', 'wait 1').err, /No trial in player/);
   },
   async 'film-game holds the clock of a page, and names a film only when it is whole'() {
     const { clock, writer } = await import(pathToFileURL(script('video/scripts/film-game.mjs')));
@@ -383,7 +408,7 @@ const tests = {
     assert.ok(broken.status === 1 && broken.err.includes('not a picture'), broken.err);
   },
   async 'measure times the passes of a page from outside, and refuses what proves nothing'() {
-    const { judge, probe } = await import(pathToFileURL(script('game/scripts/measure.mjs')));
+    const { judge, probe, versus } = await import(pathToFileURL(script('game/scripts/measure.mjs')));
     // A stand-in for the browser: every pass of this card takes 2 ms.
     const kept = {}, frames = [], times = [];
     const fake = (name, value) => { kept[name] = Object.getOwnPropertyDescriptor(globalThis, name); Object.defineProperty(globalThis, name, { value, configurable: true, writable: true }); };
@@ -424,6 +449,11 @@ const tests = {
       for (const [name, old] of Object.entries(kept)) if (old) Object.defineProperty(globalThis, name, old); else delete globalThis[name];
       delete globalThis.__measure;
     }
+    const turns = (old, fresh, ready = [900, 900]) => old.flatMap((ms, i) => [{ side: 'old', ready: ready[0] + i, views: { start: ms } }, { side: 'new', ready: ready[1] + i, views: { start: fresh[i] } }]);
+    assert.deepEqual(versus(turns([4, 4.2, 4.1, 4.1], [4.6, 4.4, 4.5, 4.5], [900, 700])).map((r) => [r.change, r.verdict]), [[0.4, 'new is slower'], [-200, 'new is faster']]);
+    assert.equal(versus(turns([4, 4.2, 9, 4.1], [4.6, 4.4, 4.5, 4.5]))[0].verdict, 'no difference shown', 'one picture of the old build was slower than all new ones');
+    assert.equal(versus(turns([4, null], [4, 4]))[0].verdict, 'not measured');
+    assert.equal(node('game/scripts/measure.mjs', 'start', '--against', 'http://localhost:1').status, 2, 'the new build needs an address too');
     assert.equal(node('game/scripts/measure.mjs', 'start', '--limit', 'fast').status, 2);
     assert.equal(node('game/scripts/measure.mjs').status, 2, 'no game in this folder');
   },

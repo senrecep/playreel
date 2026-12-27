@@ -61,7 +61,7 @@ Ask in your own words:
 | `/playreel:godot` | A Godot game for desktop, web or mobile |
 | `/playreel:video` | An MP4, WebM or GIF made with HyperFrames, Manim, Blender or ffmpeg, or filmed from a running web game, one picture per rule step |
 | `/playreel:assets` | People, animals, weapons, textures, fonts and sounds that Claude finds and checks, models from Blender, scans made light, shapes that stop the player, and a licence ledger |
-| `/playreel:playtest` | A game played by script, contact sheets to look at, numbers for picture and motion, and pictures judged blind |
+| `/playreel:playtest` | A game played by script, contact sheets to look at, numbers for picture and motion, pictures judged blind, and strangers who play from pictures alone |
 
 ## How it works
 

@@ -109,7 +109,24 @@ When the pair is close, judge blind. Numbers first, votes second: a picture that
 With a reference, for a game, a model or a film, put it next to your picture in the same way. Ask for at most five differences, the
 worst first, each with a fix in numbers: "the backrest is 6 cm too low", not "the proportions are off". For a film give the contact sheet too.
 
-## 5. Report
+## 5. Strangers
+
+You know the way, so you cannot test whether it is found. A fresh subagent can, if it sees only pictures. `scripts/trial.mjs` gives it real keys and one picture after each line of commands. The world waits while it thinks. Build a
+copy that stays still, then start one trial for each stranger, in the background, from the folder of the game:
+
+```
+npx vite build --mode playtest --outDir dist-trial && npx vite preview --outDir dist-trial --port 4181 --strictPort
+node "<this skill>/scripts/trial.mjs" start http://localhost:4181 -o trial/1/player --track trial/1/track.jsonl --task "Get to the top of the tower. W A S D walks, Space jumps, turn looks around." --minutes 8
+```
+
+- Give the stranger `trial/1/player/task.txt` and nothing else: no code, no plan, no hint where the way is. Take three or four, and new ones after each repair.
+- **The limit is time of play, not a number of commands.** 90 commands were only two minutes of one game, and nobody could have arrived.
+- **Read from the track whether he arrived, not from his report.** It holds a second and a place for every 50 ms. `--where` names the part of the state, at first `player`. All tracks on one map show where everybody goes first.
+- Ask what he saw, where he wanted to go and why. That is the use of it: the first four strangers all failed on a way that 195 of 200 imitated players had climbed.
+- A visible window locks the mouse only while it is in front. For a WebGL game that needs the lock take `--headless`. It needs the hook of the web template. Tried on Linux with the 2D and the 3D starter.
+- It is cheaper to ask with pictures first: "Can it be found" in `levels.md` of `playreel:game`. A person who has never seen the game still tells you more.
+
+## 6. Report
 
 When a list of wishes or faults was worked off, one reviewer plays it as the player, point by point with real keys. Reading the code does not show a colour that jumps
 or a camera stuck to a back.
