@@ -1,17 +1,28 @@
 // Level of detail and draw call batching in one: every thing of one material in one BatchedMesh, near ones with all their triangles and far ones with few.
 // Written for WebGPURenderer of three.js 0.187.0. There, equal things that follow each other in the batch become one draw with many instances.
 import * as THREE from 'three/webgpu';
+import { batchColor, Fn, interleavedGradientNoise, screenCoordinate } from 'three/tsl';
 
 export interface Kind { levels: THREE.BufferGeometry[] }
 
+/** While a thing changes its level, near and far one are both drawn, and each leaves out the pixels of the other: `update` writes the share into the alpha of the colour. */
+const fade = Fn(() => {
+  const share = batchColor.a, dots = interleavedGradientNoise(screenCoordinate.xy);
+  return share.greaterThanEqual(0).select(dots.lessThan(share), dots.greaterThanEqual(share.negate()));
+});
+/** A batch takes shapes with an index only, and some of three have none, such as the icosahedron. */
+const indexed = (g: THREE.BufferGeometry) => (g.index ? g : g.clone().setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i)));
+
 /**
- * `limits` are distances for a thing of 1 m: a thing of 4 m changes four times as far away. Pass `material` with the mask of `fading` in surfaces.ts, or set `band` to 0.
+ * `limits` are distances for a thing of 1 m: a thing of 4 m changes four times as far away. `band` is the part of that distance in which one level fades into the other. With 0 it jumps.
  * Put equal kinds one after the other, or each becomes a draw of its own.
  */
-export function createLevels(material: THREE.Material, kinds: Kind[], places: { kind: number; matrix: THREE.Matrix4; tint: THREE.Color }[], limits = [9, 26], band = 0.12) {
+export function createLevels(material: THREE.Material, wanted: Kind[], places: { kind: number; matrix: THREE.Matrix4; tint: THREE.Color }[], limits = [9, 26], band = 0.12) {
+  const kinds = wanted.map(({ levels }) => ({ levels: levels.map(indexed) }));
   const count = kinds.reduce((n, k) => n + k.levels.reduce((m, g) => m + g.attributes.position.count, 0), 0), order = kinds.reduce((n, k) => n + k.levels.reduce((m, g) => m + g.index!.count, 0), 0);
   const many = kinds.some((k) => k.levels.length > 1);
   const mesh = new THREE.BatchedMesh(places.length * (many ? 2 : 1), count, order, material);
+  if (many && band > 0) { const m = material as THREE.NodeMaterial, own = m.maskNode as any; m.maskNode = (own ? own.and(fade()) : fade()) as any; }
   mesh.sortObjects = false; // sorted from near to far, equal things would not follow each other
   const shapes = kinds.map((kind) => kind.levels.map((g) => mesh.addGeometry(g))), tint = new THREE.Vector4(), centre = new THREE.Vector3();
   const spots = places.map(({ kind, matrix, tint: c }) => {
