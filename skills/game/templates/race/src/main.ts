@@ -1,5 +1,5 @@
 // A race on a wet mountain road, and the ten words that made its picture. The rules are in sim.ts, the road in track.ts, and all but the car is made when the page starts.
-// ?words=0..10 stops after a word, ?off=a,b takes some away, N and B step through them, ?film=1 shows all. ?cam= looks from another place: side, front, low, wheel, high, road, nose.
+// ?words=0..10 stops after a word, ?off=a,b takes some away, N and B step through them, ?film=1 shows all. ?cam= looks from another place: side, front, low, wheel, high, back, nose, three, road, away.
 import * as THREE from 'three/webgpu';
 import { atan, float, mix, normalView, positionWorld, uniform, vec2, vec3, fog as fogOf, cameraPosition, Fn, vec4 } from 'three/tsl';
 import { createRoad } from './asphalt.ts';
@@ -93,7 +93,7 @@ addEventListener('keydown', (e) => { if (!e.repeat && (e.code === 'KeyN' || e.co
 
 /** Other places to look from: metres to the right of the car, up from the road and behind it, and the point to look at. */
 const CAMS: Record<string, [number[], number[]]> = {
-  side: [[-4.2, 0.85, 0.5], [0, 0.42, 0]], front: [[2.7, 0.7, -5.4], [0, 0.45, 0.4]], low: [[-1.6, 0.32, 4.6], [0.2, 0.6, -3]], wheel: [[2.2, 0.5, 2.9], [0.7, 0.35, 0.9]], high: [[2, 9, 11], [0, 0, -8]], back: [[1.4, 1.5, -6], [0, 0.6, 8]], nose: [[0, 1.12, -0.9], [0, 1.0, -20]], three: [[-3.4, 1.15, 5.2], [0.3, 0.55, -1.2]],
+  side: [[-4.2, 0.85, 0.5], [0, 0.42, 0]], front: [[2.7, 0.7, -5.4], [0, 0.45, 0.4]], low: [[-1.6, 0.32, 4.6], [0.2, 0.6, -3]], wheel: [[2.2, 0.5, 2.9], [0.7, 0.35, 0.9]], high: [[2, 9, 11], [0, 0, -8]], back: [[1.4, 1.5, -6], [0, 0.6, 8]], nose: [[0, 1.12, -0.9], [0, 1.0, -20]], three: [[-3.4, 1.15, 5.2], [0.3, 0.55, -1.2]], away: [[-1.05, 1, 1.4], [-2.4, 0, 1.4]],
 };
 const cam = ask.get('cam') ?? '', chase = new THREE.Vector3(), aim = new THREE.Vector3(), nose = new THREE.Vector3(), nearby = new THREE.Vector4();
 let turn = NaN, wide = 0;

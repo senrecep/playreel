@@ -12,6 +12,7 @@ An agent made this ride in a browser from the cinematic template. It uses no dow
 ![One courtyard twice, flat and finished, and twelve pairs that show what each technique adds](docs/techniques.jpg)
 
 "Make it realistic" tells Claude little, so it adds [twelve techniques by name](skills/game/references/techniques.md), one at a time from the same camera.
+A [car race](skills/game/references/race.md) goes from plain boxes to rain, spray and bloom in ten words.
 
 ## Install
 

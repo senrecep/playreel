@@ -31,6 +31,7 @@ They are not quite the twelve below, so here is where each one stands. All of th
 
 A second list is for landscapes: displacement, procedural textures, alpha-cut foliage, instancing, soft shadows, subsurface scattering, planar
 reflection, animated normals, volumetric fog, emissive with bloom. All ten run together in one place: `landscape.md`.
+Volumetric clouds, global illumination, rain with a wet road, and spray come one after the other in a car race: `race.md`.
 
 ## How to ask
 
