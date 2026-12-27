@@ -600,6 +600,49 @@ save("walker.glb")
       assert.equal(lines.length, 2, 'and nothing calls after leaving');
     } finally { mock.timers.reset(); globalThis.WebSocket = before; delete globalThis.location; }
   },
+  async 'a slow town made fast: one number makes it, hiding never takes away what can be seen, a pool makes nothing new'() {
+    const at = join(work, 'fast');
+    mkdirSync(at, { recursive: true });
+    for (const file of ['slow/plan.ts', 'parts/occlusion.ts', 'parts/pool.ts', 'web/src/rng.ts']) cpSync(script(`game/templates/${file}`), join(at, file.split('/').pop()));
+    const load = (name) => import(pathToFileURL(join(at, name)));
+    const { plan, roadX, inTunnel, HALF } = await load('plan.ts'), { createOcclusion } = await load('occlusion.ts'), { createPool } = await load('pool.ts');
+    const town = plan(7);
+    assert.deepEqual(plan(7), town);
+    assert.notDeepEqual(plan(8).houses, town.houses);
+    assert.ok(town.places.length > 1000 && town.places.every((p) => p.cell < town.cells.length), 'every thing has its cell');
+    assert.ok(!town.places.some((p) => p.kind === 'car' && Math.abs(p.x - roadX(-p.z)) < HALF - 2.7), 'no parked car on the lanes');
+    // The slow and sure answer: a line from the eye to the roof of a cell, and every wall on the way.
+    const blocked = (eye, to) => town.walls.some(({ corners, top }) => {
+      const cuts = corners.flatMap(([ax, az], i) => {
+        const [bx, bz] = corners[(i + 1) % corners.length], dx = to[0] - eye[0], dz = to[2] - eye[2], ex = bx - ax, ez = bz - az, d = dx * ez - dz * ex;
+        const t = ((ax - eye[0]) * ez - (az - eye[2]) * ex) / d, u = ((ax - eye[0]) * dz - (az - eye[2]) * dx) / d;
+        return t > 0 && t < 1 && u >= 0 && u <= 1 ? [t] : [];
+      });
+      return cuts.length > 0 && eye[1] + (to[1] - eye[1]) * Math.min(...cuts) < top + 0.2;
+    });
+    const hide = createOcclusion(town.walls, town.cells);
+    let hidden = 0;
+    for (let s = 30; s < 1250; s += 95) if (!inTunnel(s, 5)) {
+      const eye = [roadX(s), 1.75, -s];
+      hide.look(...eye).forEach((h, i) => {
+        if (!h) return;
+        hidden++;
+        const { min, max, top } = town.cells[i];
+        for (let k = 0; k <= 4; k++) for (let l = 0; l <= 4; l++) {
+          const to = [min[0] + (max[0] - min[0]) * k / 4, top, min[1] + (max[1] - min[1]) * l / 4];
+          assert.ok(blocked(eye, to), `from ${s} m the cell ${i} is hidden and can be seen`);
+        }
+      });
+    }
+    assert.ok(hidden > 500, `only ${hidden} cells hidden`);
+    let made = 0;
+    const pool = createPool(3, () => ({ id: made++ })), used = [];
+    for (let i = 0; i < 100; i++) used.push(pool.take().id);
+    pool.give(1);
+    const left = [];
+    pool.each((thing) => left.push(thing.id));
+    assert.deepEqual([made, new Set(used).size, left], [3, 3, [0, 2]]);
+  },
   'the Cloudflare server keeps saves and refuses impossible moves, without an account'() {
     const server = join(work, 'server');
     cpSync(script('game/templates/cloudflare'), server, { recursive: true, filter: (f) => !/node_modules|\.wrangler/.test(f) });

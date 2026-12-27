@@ -55,7 +55,7 @@ const matrixOf = ({ x, y, z, turn, size }: Plan['places'][number]) => new THREE.
 export function buildWorld(renderer: THREE.WebGPURenderer, scene: THREE.Scene, { plan: map, kinds: full }: Town, art: Art) {
   const kinds: Record<string, Parts[]> = has('trim') ? Object.fromEntries(Object.entries(full).map(([name, levels]) => [name, levels.map(trim)])) : full;
   const pictures = (surface: string) => art.sheet && surface === 'sheet' ? art.sheet : art.tiles?.[surface];
-  const all = flag('meshlets') ? 1 : has('levels') ? LEVELS : 1, isTower = (kind: string) => kind.startsWith('tower');
+  const all = has('levels') ? LEVELS : 1, isTower = (kind: string) => kind.startsWith('tower');
   const cards = has('cards'), places = map.places.filter((p) => !(cards && isTower(p.kind)));
   const town = new THREE.Group(), updates: ((eye: THREE.Vector3, sharp: number, hidden: Uint8Array | undefined) => void)[] = [];
   scene.add(town);

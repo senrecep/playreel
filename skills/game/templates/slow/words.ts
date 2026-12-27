@@ -22,7 +22,7 @@ const wanted = new Set<string>(list('on') ?? WORDS.slice(0, Number(query.get('wo
 for (const word of list('off') ?? []) wanted.delete(word);
 export const has = (word: Word) => wanted.has(word);
 
-/** Other switches: extras such as ?half or ?frozen, and ?fail=card, which shows how a technique goes wrong. */
+/** Other switches: extras such as ?scale=0.7, ?frozen, ?cap=30 and ?cold, and ?fail=card, which shows how a technique goes wrong. */
 export const flag = (name: string) => query.has(name);
 export const number = (name: string, otherwise: number) => (query.has(name) ? Number(query.get(name)) : otherwise);
 const failing = new Set(list('fail'));
