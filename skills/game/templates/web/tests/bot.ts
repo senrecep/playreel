@@ -93,6 +93,7 @@ for (const [name, { steps, drawn }] of Object.entries(trembles)) {
   loop.run(STEP / 2);
   const { shown } = loop, { state } = sim;
   assert(shown.player.x < state.player.x && state.player.x - shown.player.x < T.playerSpeed * STEP, 'the picture stands between two steps');
+  assert(shown.time < state.time && state.time - shown.time < STEP, 'the time is mixed too: a view that takes its way from the time trembles without it');
   assert.deepEqual(loop.shown, shown, 'without time nothing moves');
   jump = 100; loop.run(STEP);
   assert.equal(loop.shown.player.x, 100, 'the player glides over a jump');

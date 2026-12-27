@@ -75,7 +75,20 @@ export const points = (off: number, r: number) => Math.max(1, 10 - Math.floor((o
 ```ts
 let harness: ReturnType<typeof createHarness>;
 const read = createInput(renderer.domElement, () => harness?.pause(true));
-harness = createHarness(sim, read, auditHud);
+harness = createHarness(sim, read, auditHud, between);
+```
+
+- **`between` goes with it, or the view trembles on a fast screen, and nothing reports it.** The one of the starter does not fit this state. Rewrite it in `sim.ts`, here for a `player` with `x, y, z, yaw, pitch`. Set the camera from
+  `harness.shown`, and let `trembles` in `tests/bot.ts` measure a steady walk and a steady turn. Why: "Even on every screen" in `feel.md`.
+
+```ts
+const JUMP = 1; // Metres in one step. Further is another place and no way.
+export function between(from: State, to: State, part: number): State {
+  const a = from.player, b = to.player, mix = (p: number, q: number) => p + (q - p) * part;
+  if (from.phase !== to.phase || Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) > JUMP) return to;
+  const turn = Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw)); // The short way round.
+  return { ...to, time: mix(from.time, to.time), player: { ...b, x: mix(a.x, b.x), y: mix(a.y, b.y), z: mix(a.z, b.z), yaw: a.yaw + turn * part, pitch: mix(a.pitch, b.pitch) } };
+}
 ```
 
 - An iframe without `allow="pointer-lock"` refuses the lock, and claude.ai artifacts and many portals are such iframes. So the game
