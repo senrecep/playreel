@@ -13,7 +13,7 @@ import { createLook, LOOK, off } from './look.ts';
 import { BAY, dice, HALF, PILLAR } from './plan.ts';
 import { use } from './settings.ts';
 import { Sim } from './sim.ts';
-import { skeletonClips, skeletonMesh, skeletonShape, WALK, WEAR } from './skeleton.ts';
+import { RISE, skeletonClips, skeletonMesh, skeletonShape, WALK, WEAR } from './skeleton.ts';
 import { playEvent, playMusic } from './sound.ts';
 import { createTorches, lamps } from './torches.ts';
 import { TUNING as T } from './tuning.ts';
@@ -40,8 +40,9 @@ const travelled = (t: number) => (0.8 * (T.rockSpeed * t + (T.rockSpeedPerSecond
 
 // ---------------------------------------------------------------- the army
 
-/** Second in which the first one is on its feet. The others follow the faster the nearer they stand to it. */
-const FIRST = 5.2, SQUADS = 14, LONG = 5.2, FILES = 3, DEEP = 5;
+/** Second in which the first one is on its feet, and where: in the free nave, on the other side than the staff and in the light of a torch, 4.6 m in front of the player.
+ *  The others begin to climb when it stands, the sooner the nearer they are to it. */
+const FIRST = 4.6, HERALD = { x: -1.35, z: -4.6 }, SQUADS = 14, LONG = 5.2, FILES = 3, DEEP = 5;
 const army = (() => {
   const near = skeletonShape(), far = skeletonShape(true), bones = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide });
   const part = attribute<'float'>('part', 'float') as any, grain = texture(hall.rough, positionGeometry.xy.add(positionGeometry.z.mul(0.7)).mul(1.9)) as any, fine = texture(hall.rough, positionGeometry.zy.mul(vec2(7, 3))) as any;
@@ -67,7 +68,7 @@ const army = (() => {
   return { near, far, bones, model, clips, souls };
 })();
 /** When each body of squad i is on its feet: the further from the first one, the later. */
-const upOf = (i: number, group: Soul[]) => group.map((soul) => FIRST + 0.8 + Math.hypot(soul.x - 2.5, soul.z - Math.floor(i / 2) * LONG + 7) * 0.16 + dice(i, soul.phase * 1e6) * 0.7);
+const upOf = (i: number, group: Soul[]) => group.map((soul) => FIRST + RISE - 0.4 + Math.hypot(soul.x - HERALD.x, soul.z - Math.floor(i / 2) * LONG - HERALD.z) * 0.1 + dice(i, soul.phase * 1e6) * 0.7);
 const baked = !off.has('baked'), crowd = new THREE.Group();
 /** Metres of the whole file. Behind the player a squad goes back to the far end, where it is dark. */
 const FILE = SQUADS * LONG, squads: { at: number; near: THREE.Object3D; far: THREE.Object3D }[] = [], mixers: THREE.AnimationMixer[] = [];
@@ -96,18 +97,18 @@ if (!off.has('army')) {
     squads.push({ at, near, far });
   }
 }
-/** The first one. It climbs out of the nave in front of the player, before all others, and then walks between the pillars like one of them. */
-const herald = squad(army.near, army.bones, [{ x: 2.55, z: 0, turn: 0, phase: 0.2, up: FIRST, size: 1.03, wears: (1 << WEAR.eyes) | (1 << WEAR.sword) | (1 << WEAR.cloth) }]);
+/** The first one. It climbs out of the nave in front of the player, before all others, and then walks past him. */
+const herald = squad(army.near, army.bones, [{ x: HERALD.x, z: 0, turn: 0, phase: 0.2, up: FIRST, size: 1.03, wears: (1 << WEAR.eyes) | (1 << WEAR.sword) | (1 << WEAR.cloth) }]);
 if (baked && !off.has('army')) scene.add(herald);
 /** Where they break through: slabs that heave up, and earth. It stays when the army has gone. */
 const graves = (() => {
-  const EACH = 5, spots = [[2.55, -6.4, FIRST]], shards: number[] = [], earth: number[] = [];
+  const EACH = 5, spots = [[HERALD.x, HERALD.z, FIRST]], shards: number[] = [], earth: number[] = [];
   for (let i = 0; i < SQUADS * 2; i++) {
     const group = army.souls(i, i % 2 ? 1 : -1), up = upOf(i, group);
     group.forEach((soul, k) => spots.push([soul.x, soul.z - Math.floor(i / 2) * LONG + WALK * up[k], up[k]]));
   }
-  spots.forEach(([x, z, up], n) => { earth.push(x, z, up, dice(n, 1)); for (let e = 0; e < EACH; e++) shards.push(x, z, up, e + dice(n, e, 8)); });
-  const spot = attribute<'vec4'>('spot', 'vec4') as any, since = crowdTime.sub(spot.z).add(4.2).toVar() as any;
+  spots.forEach(([x, z, up], n) => { earth.push(x, z, up, dice(n, 1) + (n ? 0 : 1)); for (let e = 0; e < (n ? EACH : EACH * 5); e++) shards.push(x, z, up, e + dice(n, e, 8)); });
+  const spot = attribute<'vec4'>('spot', 'vec4') as any, since = crowdTime.sub(spot.z).add(RISE).toVar() as any;
   const make = (g: THREE.BufferGeometry, list: number[], material: THREE.NodeMaterial) => {
     g.setAttribute('spot', new THREE.InstancedBufferAttribute(new Float32Array(list), 4));
     return Object.assign(new THREE.Mesh(g, material), { count: list.length / 4, frustumCulled: false, receiveShadow: true });
@@ -116,14 +117,14 @@ const graves = (() => {
   const stays = (place: any) => Fn(() => { const p = place.toVar(); positionPrevious.assign(p); return p; })();
   const slab = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, flatShading: true }), soil = new THREE.MeshStandardNodeMaterial({ roughness: 1, transparent: true, depthWrite: false });
   {
-    const n = spot.w.floor(), own = spot.w.fract(), a = n.mul(6.283 / EACH).add(own), size = own.mul(31).fract().mul(0.13).add(0.035), t = since.sub(own.mul(0.5).add(0.5)).toVar(), lie = t.smoothstep(0, 0.55);
+    const n = spot.w.floor(), own = spot.w.fract(), a = n.mul(6.283 / EACH).add(own), first = n.greaterThan(EACH - 0.5), size = own.mul(31).fract().mul(0.13).add(0.035).mul(select(first, 1.25, 1)), t = since.sub(own.mul(0.5).add(0.5)).toVar(), lie = t.smoothstep(0, 0.55);
     const c = a.cos(), s = a.sin(), tip = lie.mul(own.mul(17).fract().pow(2).mul(0.75).add(0.06)), q = positionGeometry.mul(vec3(size, 0.028, size.mul(0.75))) as any, y = q.y.mul(tip.cos()).add(q.x.mul(tip.sin()).negate()), x = q.x.mul(tip.cos()).add(q.y.mul(tip.sin()));
     // Each one jumps once and comes to lie at a slant around the hole.
-    const jump = t.clamp(0, 0.55).mul(float(0.55).sub(t.clamp(0, 0.55))).mul(own.mul(3).add(1.2)), out = lie.mul(0.16).add(own.mul(7).fract().mul(0.14)).add(0.2);
+    const jump = t.clamp(0, 0.55).mul(float(0.55).sub(t.clamp(0, 0.55))).mul(own.mul(3).add(1.2)), out = lie.mul(0.16).add(own.mul(7).fract().mul(0.14)).add(0.2).add(select(first, own.mul(43).fract().mul(0.42), 0)); // the first one has the largest hole
     slab.positionNode = stays(vec3(spot.x.add(c.mul(x.add(out))).sub(s.mul(q.z)), y.add(jump).add(lie.mul(size).mul(tip).mul(0.45)).sub(lie.oneMinus().mul(0.09)), spot.y.add(s.mul(x.add(out))).add(c.mul(q.z))));
     slab.colorNode = mix(color(0x2c2b2a), color(0x807c75), (texture(hall.rough, positionGeometry.xz.mul(0.09).add(own)) as any).r.mul(0.8).add(own.mul(13).fract().mul(0.4))) as any;
     const d = positionGeometry.xz.length(), rag = (texture(hall.rough, positionGeometry.xz.mul(0.35).add(spot.w)) as any).r;
-    soil.positionNode = stays(positionGeometry.mul(0.62).add(vec3(spot.x, 0.007, spot.y)));
+    soil.positionNode = stays(positionGeometry.mul(select(spot.w.greaterThan(1), 0.95, 0.62)).add(vec3(spot.x, 0.007, spot.y)));
     soil.colorNode = (vec4 as any)(mix(color(0x0b0907), color(0x2b231a), rag.mul(d)), d.add(rag.sub(0.5).mul(0.9)).smoothstep(0.55, 0.85).oneMinus().mul(since.smoothstep(0.4, 1.2)));
   }
   // One broken piece of paving: five corners, none like the next, wider at the top than below.
@@ -146,7 +147,7 @@ function walkArmy(t: number, s: number): void {
     q.near.position.z = q.far.position.z = z;
     if (q.near !== q.far) { q.near.visible = close; q.far.visible = !close; }
   }
-  herald.position.z = -6.4 - WALK * FIRST + way;
+  herald.position.z = HERALD.z - WALK * FIRST + way;
   herald.visible = herald.position.z < -s + 12;
 }
 
@@ -179,11 +180,18 @@ const boulder = mergeVertices(new THREE.IcosahedronGeometry(1, 26).deleteAttribu
   boulder.computeVertexNormals();
 }
 const rockface = new THREE.MeshStandardNodeMaterial({ roughness: 0.9 }), gold = new THREE.MeshStandardNodeMaterial({ color: 0xffbf4a, metalness: 0.75, roughness: 0.3, emissive: 0x4a2c04 });
-{ const t = texture(hall.rough, positionGeometry.xy.add(positionGeometry.z.mul(0.6)).mul(0.35)) as any; rockface.colorNode = mix(color(0x23221f), color(0x7d7970), t.r.mul(0.7).add(t.a.mul(0.5)).sub(0.1)); }
+{ const t = texture(hall.rough, positionGeometry.xy.add(positionGeometry.z.mul(0.6)).mul(0.35)) as any; rockface.colorNode = mix(color(0x1b1a18), color(0x55524b), t.r.mul(0.7).add(t.a.mul(0.5)).sub(0.1)); }
 const rocks = pool(boulder, rockface), coins = pool(new THREE.LatheGeometry([[0, 0.022], [0.05, 0.02], [0.07, 0.011], [0.15, 0.011], [0.162, 0.024], [0.19, 0.024], [0.2, 0.014], [0.2, -0.014], [0.19, -0.024], [0.162, -0.024], [0.15, -0.011], [0.07, -0.011], [0.05, -0.02], [0, -0.022]].reverse().map(([r, y]) => new THREE.Vector2(r, y)), 40).rotateX(Math.PI / 2), gold);
+// Where a stone touches the floor no light arrives, from whatever side the torches shine. Without this dark spot it seems to float.
+const shades = pool(new THREE.PlaneGeometry(1.1, 1.1).rotateX(-Math.PI / 2), (() => {
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+  m.colorNode = (vec4 as any)(0, 0, 0, positionGeometry.xz.length().smoothstep(0.08, 0.52).oneMinus().mul(0.85));
+  return m;
+})());
+shades.castShadow = shades.receiveShadow = false;
 const at = new THREE.Object3D();
 function place(mesh: THREE.InstancedMesh, bodies: { id: number; x: number; y: number }[], s: number, rolls: boolean): void {
-  mesh.count = Math.min(bodies.length, 64);
+  mesh.count = Math.min(bodies.length, 64); if (rolls) shades.count = mesh.count;
   for (let i = 0; i < mesh.count; i++) {
     const b = bodies[i], ahead = (sim.state.player.y - b.y) / ALONG, since = (b.y + 40) / 90;
     // A stone breaks out of the roof, falls for a third of a second and rolls on. A coin grows out of nothing.
@@ -191,8 +199,9 @@ function place(mesh: THREE.InstancedMesh, bodies: { id: number; x: number; y: nu
     at.rotation.set(rolls ? b.y / ALONG / 0.32 : 0, rolls ? b.id * 1.7 : harness.clock * 2.4 + b.id, 0);
     at.scale.setScalar(rolls ? 0.34 : Math.min(1, since));
     at.updateMatrix(); mesh.setMatrixAt(i, at.matrix);
+    if (rolls) { const high = at.position.y - 0.3; at.rotation.set(0, 0, 0); at.scale.setScalar(Math.max(0, 1 - high / 2)); at.position.y = 0.012; at.updateMatrix(); shades.setMatrixAt(i, at.matrix); }
   }
-  mesh.instanceMatrix.needsUpdate = true;
+  mesh.instanceMatrix.needsUpdate = shades.instanceMatrix.needsUpdate = true;
 }
 
 function resize(): void {
@@ -206,7 +215,8 @@ resize();
 use('quality', look.setQuality);
 
 const effects = createEffects(scene, 256, 0);
-Object.assign(effects.mesh.material, { mrtNode: mrt({ velocity: vec4(0) }) });
+// Splinters take the light of the torches. The plain material of the shared part would shine by itself, and nothing in here does but fire.
+effects.mesh.material = Object.assign(new THREE.MeshStandardNodeMaterial({ roughness: 0.6 }), { mrtNode: mrt({ velocity: vec4(0) }) }) as any;
 const timer = new THREE.Timer(), goal = new THREE.Vector3(), tip = new THREE.Vector3();
 /** The pillar that the fireball meets: the next one that is 11 m away or more, on the other side than the player. */
 function aim(s: number, x: number): THREE.Vector3 { return goal.set(x > 0 ? -PILLAR + 0.5 : PILLAR - 0.5, 1.7, -Math.ceil((s + 11) / BAY) * BAY + 0.42); }
@@ -233,8 +243,8 @@ look.renderer.setAnimationLoop((now) => {
   here.copy(wizard.group.position).y += 0.8;
   for (const event of sim.events.splice(0)) {
     playEvent(event);
-    if (event === 'coin') { effects.burst(here, t, { color: 0xffd166, count: 10 }); if (!fireball.busy) fireball.throw(wizard.crystal.getWorldPosition(tip), aim(s, x), t); }
-    if (event === 'hit') { effects.burst(here, t, { color: 0x8a7f70, count: 40, speed: 5, life: 0.9 }); effects.kick(0.7); }
+    if (event === 'coin') { effects.burst(here, t, { color: 0xffc04a, count: 10, size: 0.07 }); if (!fireball.busy) fireball.throw(wizard.crystal.getWorldPosition(tip), aim(s, x), t); }
+    if (event === 'hit') { effects.burst(here, t, { color: 0x5a544b, count: 40, size: 0.1, speed: 5, life: 0.9 }); effects.kick(0.7); }
   }
   fireball.update(t);
   torches.update(t, s, [wizard.lamp, fireball.lamp]);

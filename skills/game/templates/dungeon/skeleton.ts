@@ -241,15 +241,17 @@ function clipOf(name: string, seconds: number, keys: number, pose: (t: number) =
 
 /** Metres per second of the walk. Give the same number to the crowd. */
 export const WALK = 0.95;
+/** Seconds from the first finger to standing. */
+export const RISE = 4.2;
 const STEP_TIME = 1.3, DOWN = 0.62;
 export function skeletonClips(): THREE.AnimationClip[] {
   const wave = (t: number, shift = 0) => Math.sin((t + shift) * Math.PI * 2);
   /** An ankle: on the floor it goes back exactly as fast as the body goes forward, then it swings to the front. */
   const step = (t0: number, drag: number): number[] => {
     const t = ((t0 % 1) + 1) % 1, long = WALK * STEP_TIME * DOWN;
-    if (t < DOWN) { const u = t / DOWN, heel = smoothstep(u, 0.7, 1); return [0.085 + heel * 0.045, long * (0.5 - u), -0.16 * smoothstep(0.12 - u, 0, 0.12) + heel * 0.5]; }
+    if (t < DOWN) { const u = t / DOWN, heel = smoothstep(u, 0.7, 1); return [0.085 + heel * 0.075, long * (0.5 - u), -0.16 * smoothstep(0.12 - u, 0, 0.12) + heel * 0.5]; }
     const u = (t - DOWN) / (1 - DOWN), go = u * u * (3 - 2 * u);
-    return [0.085 + lerp(0.045, 0, u) + Math.sin(u * Math.PI) * drag, long * (go - 0.5), lerp(0.5, -0.16, smoothstep(u, 0, 0.75))];
+    return [0.085 + lerp(0.075, 0, u) + Math.sin(u * Math.PI) * drag, long * (go - 0.5), lerp(0.5, -0.16, smoothstep(u, 0, 0.75))];
   };
   const walk = clipOf('walk', STEP_TIME, 26, (t) => ({
     hips: [0.888 + 0.014 * Math.cos((t - 0.31) * Math.PI * 4), 0, 0.09], back: [0.09, 0.05 * wave(t, 0.1), 0.035 * wave(t, 0.05)], head: [-0.12 + 0.05 * wave(t * 2), -0.05 * wave(t, 0.1), 0.1 + 0.05 * wave(t, 0.3)],
@@ -265,7 +267,7 @@ export function skeletonClips(): THREE.AnimationClip[] {
     [0.86, { hips: [0.66, -0.05, 0.5], back: [0.2, 0, 0], head: [-0.4, 0, 0.05], legL: [0.12, -0.3, 0.7], legR: [0.085, 0.17, 0], armL: [0.5, 0.25, 0.8], armR: [0.4, 0.15, 1.0], jaw: [0.05] }],
     [1, { hips: [0.88, 0, 0.09], back: [0.09, 0, 0], head: [-0.1, 0, 0.1], legL: [0.085, -0.08, 0], legR: [0.085, 0.12, 0], armL: [0.35, 0.2, 1.15, -0.35], armR: [0.12, 0.12, 1.3], jaw: [0.1] }],
   ];
-  const rise = clipOf('rise', 4.2, 48, (t) => {
+  const rise = clipOf('rise', RISE, 48, (t) => {
     const i = Math.max(1, keys.findIndex(([at]) => at >= t - 1e-9)), [ta, a] = keys[i - 1], [tb, b] = keys[i], u = smoothstep(t, ta, tb) * 0.6 + clamp((t - ta) / (tb - ta), 0, 1) * 0.4;
     // While it climbs it shakes a little: bones have no strength to spare.
     const shake = 0.03 * Math.sin(t * 71) * Math.sin(t * Math.PI);

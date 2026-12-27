@@ -90,8 +90,8 @@ jobs:
       - run: npm run play ${{ matrix.play }}
       - if: matrix.view == 'cinematic' # another world for the same view, only its types
         run: cp ../skills/game/templates/landscape/*.ts src/ && npm run typecheck
-      - if: matrix.view == 'three' # a view of its own, only its types
-        run: cp ../skills/game/templates/dungeon/*.ts src/ && npm run typecheck
+      - if: matrix.view == 'three' # a view of its own: its types, and that a model from a file stands upright in the crowd
+        run: cp ../skills/game/templates/dungeon/*.ts src/ && cp ../tests/crowd.ts tests/ && npm run typecheck && node tests/crowd.ts
 
   rules:
     runs-on: ubuntu-latest

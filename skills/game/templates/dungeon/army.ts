@@ -8,10 +8,11 @@ import { attribute, float, Fn, If, int, ivec2, mix, normalLocal, positionGeometr
 const RATE = 30;
 export interface Baked { texture: THREE.DataTexture; clips: Record<string, { row: number; rows: number; seconds: number }>; weights: number }
 
-/** Plays every clip once and writes three rows of each bone matrix: 3 texels per bone. */
+/** Plays every clip once and writes three rows of each bone matrix: 3 texels per bone. `root` is what the clips move, for a GLB file `gltf.scene`, and `skin` is one SkinnedMesh in it.
+ *  The bodies come out in the space of `root`: many files hang the mesh under a node that is turned and a hundred times smaller, and the matrices hold that too. */
 export function bake(root: THREE.Object3D, skin: THREE.SkinnedMesh, clips: THREE.AnimationClip[]): Baked {
   const { bones } = skin.skeleton, wide = bones.length * 3, mixer = new THREE.AnimationMixer(root), table: Baked['clips'] = {}, matrix = new THREE.Matrix4();
-  const counts = clips.map((clip) => Math.max(2, Math.round(clip.duration * RATE) + 1)), rows = counts.reduce((a, b) => a + b, 0), data = new Float32Array(wide * rows * 4);
+  const counts = clips.map((clip) => Math.max(2, Math.round(clip.duration * RATE) + 1)), rows = counts.reduce((a, b) => a + b, 0), data = new Float32Array(wide * rows * 4), home = new THREE.Matrix4();
   let row = 0;
   clips.forEach((clip, c) => {
     table[clip.name] = { row, rows: counts[c] - 1, seconds: clip.duration };
@@ -21,9 +22,10 @@ export function bake(root: THREE.Object3D, skin: THREE.SkinnedMesh, clips: THREE
     for (let i = 0; i < counts[c]; i++, row++) {
       mixer.setTime((clip.duration * i) / (counts[c] - 1));
       root.updateMatrixWorld(true);
+      home.copy(root.matrixWorld).invert().multiply(skin.matrixWorld);
       bones.forEach((bone, b) => {
         // From the place of a point in the mesh to its place with this pose, as three does it for a SkinnedMesh.
-        matrix.multiplyMatrices(bone.matrixWorld, skin.skeleton.boneInverses[b]).multiply(skin.bindMatrix).premultiply(skin.bindMatrixInverse);
+        matrix.multiplyMatrices(bone.matrixWorld, skin.skeleton.boneInverses[b]).multiply(skin.bindMatrix).premultiply(skin.bindMatrixInverse).premultiply(home);
         const e = matrix.elements;
         for (let r = 0; r < 3; r++) data.set([e[r], e[r + 4], e[r + 8], e[r + 12]], (row * wide + b * 3 + r) * 4);
       });
@@ -105,6 +107,7 @@ export function squad(shape: THREE.BufferGeometry, material: THREE.Material, sou
   const geometry = new THREE.BufferGeometry();
   geometry.setIndex(shape.index);
   for (const [name, a] of Object.entries(shape.attributes)) geometry.setAttribute(name, a);
+  if (!shape.attributes.part) geometry.setAttribute('part', new THREE.BufferAttribute(new Float32Array(shape.attributes.position.count), 1)); // a file of a model has none: all of it is worn
   geometry.setAttribute('place', new THREE.InstancedBufferAttribute(new Float32Array(souls.flatMap((s) => [s.x, 0, s.z, s.turn])), 4));
   geometry.setAttribute('soul', new THREE.InstancedBufferAttribute(new Float32Array(souls.flatMap((s) => [s.phase, s.up, s.size, s.wears])), 4));
   const mesh = Object.assign(new THREE.Mesh(geometry, material), { count: souls.length });

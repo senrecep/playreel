@@ -64,7 +64,7 @@ const slabTile = () => {
     }
   }
   return tileOf(N, 5, (u, v) => {
-    const bend = (lump(u, v, 23, 40) - 0.5) * 0.008, y = v + bend, r = Math.max(0, rows.findIndex((a) => a > y) - 1), a = cols[r], x = (u + (lump(u, v, 23, 41) - 0.5) * 0.008 + 1) % 1;
+    const bend = (lump(u, v, 23, 40) - 0.5) * 0.008, y = v + bend, r = Math.max(0, rows.findIndex((a) => a > y) - 1), a = cols[r], x = (u + dice(r, 6) + (lump(u, v, 23, 41) - 0.5) * 0.008 + 1) % 1; // each course begins somewhere else, or one joint runs down the whole hall
     let c = a.length - 1; while (c > 0 && a[c] > x) c--;
     const right = c === a.length - 1 ? 1 : a[c + 1], edge = Math.min(x - a[c], right - x, y - rows[r], rows[r + 1] - y);
     const joint = smoothstep(edge, 0.001, 0.0075), own = dice(r, c, 77), wear = lump(u, v, 6, 42) * 0.25 + lump(u, v, 33, 43) * 0.1 + lump(u, v, 90, 44) * 0.05, open = split[Math.round(v * N) % N * N + Math.round(u * N) % N];
@@ -119,6 +119,30 @@ function arch(m: Mason, x: number, z: number, radius: number, deep: number, thic
   }
 }
 
+/** Middle of the side aisle. */
+const AISLE = (PILLAR + WALL) / 2 + 0.15;
+/** The vault over one bay: two half barrels that go through each other, one along the hall and one across. It starts on the backs of the arches, so wall, arch and roof close without a gap.
+ *  The stones are drawn, not built: `course` holds metres across the courses and metres along them, and the material makes joints of these. */
+function vault(): THREE.BufferGeometry {
+  const pos: number[] = [], normal: number[] = [], course: number[] = [], index: number[] = [], N = 36, long = BAY / 2 - 0.25;
+  for (const [x0, wide] of [[0, PILLAR - 0.3], [AISLE, 2.1], [-AISLE, 2.1]]) {
+    const start = pos.length / 3;
+    // Along the hall and across it, by the angle of the barrel, because near the pillars it stands almost upright.
+    const point = (i: number, j: number) => {
+      const a = (i / N) * Math.PI, b = (j / N) * Math.PI, x = -Math.cos(a) * wide, z = Math.cos(b) * long, p = Math.sin(a) * wide, q = Math.sin(b) * long, h = Math.max(0.12 - Math.abs(p - q), 0) / 0.12;
+      return { x, z, y: Math.max(p, q) + h * h * 0.03, across: p < q, a: a * wide, b: b * long };
+    };
+    for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
+      const p = point(i, j), d = p.across ? new THREE.Vector3(0, -p.y, -p.z) : new THREE.Vector3(-p.x, -p.y, 0);
+      d.normalize(); pos.push(x0 + p.x, SPRING + p.y, p.z - BAY / 2); normal.push(d.x, d.y, d.z); course.push(...(p.across ? [p.b, p.x + 40] : [p.a, p.z]));
+      if (i && j) { const k = start + i * (N + 1) + j, l = N + 1; index.push(k - l - 1, k, k - 1, k - l - 1, k - l, k); }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3)); g.setAttribute('course', new THREE.Float32BufferAttribute(course, 2)); g.setIndex(index);
+  return g;
+}
+
 /** The stones of one bay, z from 0 to -BAY. `flat` draws the same wall as a board, to show what the stones are worth. */
 function bay(k: number, flat: boolean): THREE.BufferGeometry {
   const m = new Mason();
@@ -151,17 +175,9 @@ function bay(k: number, flat: boolean): THREE.BufferGeometry {
     // The arch to the next pillar and the wall above it, up to the roof.
     const radius = BAY / 2 - 0.45;
     arch(m, x, -BAY / 2, radius, 0.7, 0.42, Math.PI / 2, k * 3 + side);
-    for (const s of courses(BAY, ROOF - SPRING, k * 5 + side + 31)) {
-      const z = -s.x + BAY / 2, y = s.y, far = Math.hypot(z, y);
-      if (far > radius + 0.42 + s.h * 0.35) for (const face of [-1, 1]) m.block(frame(x + face * (0.2 + s.out * 0.5), SPRING + y, -s.x, (face * Math.PI) / 2), s.w - 0.014, s.h - 0.014, 0.24, s.tone, false);
-    }
+    arch(m, side * AISLE, 0, 1.75, 0.6, 0.36, 0, k * 7 + side); // and one from the pillar to the wall
   }
-  // The arch over the nave, with a stone wall above it.
-  arch(m, 0, 0, PILLAR - 0.5, 0.66, 0.4, 0, k + 70);
-  for (const s of courses(2 * PILLAR, ROOF - SPRING, k * 5 + 57)) {
-    const x = s.x - PILLAR;
-    if (Math.hypot(x, s.y) > PILLAR - 0.1 + s.h * 0.35) for (const face of [-1, 1]) m.block(frame(x, SPRING + s.y, face * (0.18 + s.out * 0.5), face > 0 ? 0 : Math.PI), s.w - 0.014, s.h - 0.014, 0.24, s.tone, false);
-  }
+  arch(m, 0, 0, PILLAR - 0.5, 0.66, 0.4, 0, k + 70); // the arch over the nave
   // What fell down: stones along the walls and around the feet of the pillars.
   for (let i = 0; i < 26; i++) {
     const side = dice(k, i, 90) < 0.5 ? -1 : 1, wall = dice(k, i, 91) < 0.6, size = 0.05 + 0.24 * dice(k, i, 92) ** 3, a = dice(k, i, 93) * 6.28;
@@ -203,6 +219,15 @@ export function buildHall(scene: THREE.Scene): Hall {
     stone.normalNode = view((mix(bumped, soft, m) as any).normalize());
     stone.roughnessNode = mix(on('wet') ? float(0.9).sub(damp.mul(0.42)).sub(small.r.mul(damp).mul(0.2)) : float(0.9), float(0.97), m) as any;
   }
+  const vaulted = new THREE.MeshStandardNodeMaterial({ shadowSide: THREE.DoubleSide });
+  {
+    const c = attribute<'vec2'>('course', 'vec2') as any, any = (v: any) => v.mul(12.9898).sin().mul(43758.5453).fract() as any;
+    const row = c.x.div(0.34), r = row.floor().add(3).toVar(), along = c.y.div(any(r).mul(0.25).add(0.6)).add(any(r.add(7))).toVar(), own = any(r.mul(1.7).add(along.floor().mul(3.1)).add(p.z.div(BAY).floor().mod(RING).mul(5.3))).toVar();
+    const edge = row.fract().sub(0.5).abs().oneMinus().sub(0.5).mul(0.34).min(along.fract().sub(0.5).abs().oneMinus().sub(0.5).mul(0.7)), big = read(1.7).toVar(), small = read(0.5, 0.2).toVar(), open = edge.add(small.r.sub(0.5).mul(0.012)).smoothstep(0.004, 0.02);
+    const s = slope(big).mul(1.3).add(slope(small)).mul(on('noise') ? 1 : 0) as any, lean = vec3(any(own.add(1)), any(own.add(2)), any(own.add(3))).sub(0.5).mul(0.3); // no stone lies quite like the next one
+    vaulted.colorNode = tint(0x35363a, 0x97958f, own.mul(0.45).add(big.r.mul(0.5)).add(small.r.mul(0.35)).sub(0.2)).mul(open.mul(0.8).add(0.2)).mul(p.y.smoothstep(3.5, 6.5).oneMinus().mul(0.4).add(0.6)).mul(on('wet') ? damp.mul(0.4).oneMinus() : float(1)) as any;
+    vaulted.normalNode = view((n.add(lean).sub(U.mul(s.x)).sub(V.mul(s.y)) as any).normalize()); vaulted.roughnessNode = float(0.9);
+  }
   const paving = new THREE.MeshStandardNodeMaterial();
   {
     const t = texture(slabs, p.xz.div(SLAB)) as any, big = read(3.1).toVar(), small = read(0.6, 0.2).toVar();
@@ -217,7 +242,7 @@ export function buildHall(scene: THREE.Scene): Hall {
     paving.normalNode = view((mix(bumped, up.sub(vec3(fuzz.x, 0, fuzz.y)).normalize(), m) as any).normalize());
     paving.roughnessNode = mix(mix(float(0.82).sub(damp.mul(0.3)).sub(small.r.mul(0.15)), float(0.06), pool), float(0.97), m) as any;
   }
-  // Behind the joints of the walls, and the roof: dark mortar.
+  // Behind the joints of the walls: dark mortar.
   const mortar = new THREE.MeshStandardNodeMaterial({ roughness: 1, shadowSide: THREE.DoubleSide });
   mortar.colorNode = tint(0x14120f, 0x2c2823, read(0.8).r);
 
@@ -232,13 +257,13 @@ export function buildHall(scene: THREE.Scene): Hall {
       backing.push(new THREE.ShapeGeometry(shape, 16).rotateY((face * Math.PI) / 2).translate(side * PILLAR + face * 0.27, SPRING, -BAY / 2));
     }
   }
-  backing.push(plane(2 * WALL + 1, BAY, 0, ROOF, -BAY / 2, Math.PI / 2, 0));
   const behind = mergeGeometries(backing.map((g) => { g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; }))!;
   behind.setAttribute('tone', new THREE.BufferAttribute(new Float32Array(behind.attributes.position.count).fill(0.4), 1));
+  const roof = vault();
   const group = Array.from({ length: RING }, (_, k) => {
-    const walls = new THREE.Mesh(bay(k, flat), stone), back = new THREE.Mesh(behind, flat ? stone : mortar), one = new THREE.Group();
-    walls.castShadow = walls.receiveShadow = back.castShadow = back.receiveShadow = true;
-    one.add(walls, back); scene.add(one);
+    const walls = new THREE.Mesh(bay(k, flat), stone), back = new THREE.Mesh(behind, flat ? stone : mortar), over = new THREE.Mesh(roof, vaulted), one = new THREE.Group();
+    walls.castShadow = walls.receiveShadow = back.castShadow = back.receiveShadow = over.castShadow = over.receiveShadow = true;
+    one.add(walls, back, over); scene.add(one);
     return one;
   });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(2 * WALL + 1, RING * BAY).rotateX(-Math.PI / 2), paving);

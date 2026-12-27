@@ -25,8 +25,8 @@ The rules are those of the starter: catch the gold, dodge the stones. A coin thr
 | `fireball.ts`, `wizard.ts` | Fire, sparks and their light. The hero, and the crystal |
 | `look.ts`, `main.ts` | Shade, mist, glow, grading, with the numbers in `LOOK`. The scene, the army and the camera |
 
-**A model instead of a made one:** find it with `playreel:assets` and record its licence there. A GLB with bones and clips goes into `bake(model, skinnedMesh, clips)`. The attribute `part` is
-needed only if each body should wear something else: 0 is worn by all.
+**A model instead of a made one:** find it with `playreel:assets` and record its licence there. A GLB with bones and clips goes into `bake(gltf.scene, skinnedMesh, gltf.animations)`, once for each `SkinnedMesh` in it, and
+`march` and `squad` take the result. Tried with one from a file, with WebGPU and WebGL 2. The attribute `part` is needed only if each body should wear something else.
 
 Every technique has a switch in the address: `?off=shadow,mist` takes two away. `?cast=2&map=512` sets the number of torch shadows and their size.
 
@@ -36,7 +36,7 @@ Every technique has a switch in the address: `?off=shadow,mist` takes two away. 
 
 | Technique, switch | Without it | Usual failure | It works when | ms | % |
 |---|---|---|---|---|---|
-| **Displacement** `displace` | A flat board | A picture of stones on a flat wall. Look along the wall: its edge is a straight line | From the side the edge has steps, and light lies on top of single stones | 0.8 | 18 |
+| **Displacement** `displace` | A flat board | A picture of stones on a flat wall. Look along the wall: its edge is a straight line | From the side the edge has steps, and light lies on top of single stones. Pillars, arches and vault are stones of their own, so the switch and its number are only the outer walls | 0.8 | 18 |
 | **Torch shadows** `shadow` | Bodies float, and light shines through pillars | A shadow for every torch. See below | A shield throws a round shadow that turns as the bearer passes the torch | 3.8 | 11 |
 | **Light from the walls** `bounce` | The shade is black | One grey number everywhere, and shade goes flat | Shade near a torch is warm, far from it cold | 0.3 | 48 |
 | **Ambient occlusion** `ao` | Joints and corners are as bright as the wall | It darkens the torch light too, and everything looks dirty | It takes away only light from the walls. So it needs `bounce` first | 2.6 | 1.3 |
@@ -87,8 +87,8 @@ and shadows and the pass for ambient occlusion get it for nothing. The same func
 
 With WebGL 2 the second way took 41 ms of the card and 58 of the processor. The comparison favours the crowd a little: far away it uses a lighter shape, and the others do not.
 
-**One becomes many:** the first skeleton climbs out at second 5, the others follow the later the further away they stand. The clip `rise` runs into `walk` within 0.45 s, and each one comes up where its place in the rank will be. It is no trick with two
-models: the first one is a squad of one.
+**One becomes many:** the first skeleton climbs out alone as soon as the round begins, in the free space beside the hero, and stands at second 5. Only then the others follow, the later the further away. The clip `rise` runs into `walk` within 0.45 s, and each one
+comes up where its place in the rank will be. It is no trick with two models: the first one is a squad of one.
 
 What it cannot do: a body cannot look at the player or fall alone. Take that one out of the squad and draw it as a `SkinnedMesh`. The crowd has 13,000 triangles per body near the eye and 2,800 beyond 11 m, and it changes in one picture.
 
@@ -103,10 +103,14 @@ All but the vanishing bodies were seen in a picture. The names were read in thre
 - **A white fireball.** 90 bright discs on one spot are white, whatever their colour. Each may give only a fiftieth. Its light must be a real one with a shadow, or it is a sticker.
 - **Jagged stones, and dots on the ground.** Whatever is placed in `positionNode` must write `positionPrevious` too, also when it lies still. Otherwise `traa` finds no past for it: `stays` in `main.ts`.
 - **They grow out of the floor like grass.** What was missing was the floor: slabs that jump, tilt and stay, and dark earth.
+- **The first one that nobody saw.** It stood behind the hero, far away, while 419 others came up. The place, the pause after it and a larger hole tell the eye where to look.
+- **A model from a file came out a hundred metres tall and lying down.** `bake` took the pose of the bones but not the node that the mesh hangs under, and exporters put scale and turn there. `tests/crowd.ts` of this plugin compares each point with the one that three draws.
+- **A flat ceiling on arches.** Arches carry a vault: `vault` in `hall.ts` builds the four curved faces between them, and the stones follow the curve.
+- **Two eyes in the crystal.** Bright round spots inside it looked back. Now it holds one crooked flaw.
 - **Mist that never stops.** `time` from `three/tsl` runs on while the game is paused, and no two test pictures are equal. Feed it the clock of the game.
 - **Shade without shape.** The light from the walls was first far too weak. It left the ranks black, and ambient occlusion had nothing to darken.
 
-**Still weak:** the hero is a simple shape from behind, not made for a close look. Broken slabs throw no shadow. His cloak writes no `positionPrevious` yet. Coins and stones are placeholders. The far end is a black board behind mist. Sound is the placeholder of the starter.
+**Still weak:** the hero is made to be seen from behind, in a cape that hides most of him. The dark under broken slabs is painted, not cast. Coins and stones are placeholders. The far end is a black board behind mist. Sound is the placeholder of the starter.
 
 ## A slower machine
 
