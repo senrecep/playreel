@@ -28,7 +28,7 @@ export function tellLights(lamps: Lamp[], shops: Shop[]): void {
   const wide = lamps.length, slots = Math.max(...shops.map((s) => s.slot)) + 8;
   table = { lamps: picture(wide, 2), shops: picture(slots, 4) };
   const put = (t: THREE.DataTexture, column: number, row: number, v: number[]) => (t.image.data as Float32Array).set(v, (row * t.image.width + column) * 4);
-  lamps.forEach((l, i) => { const c = i % 7 === 3 ? [0.62, 0.8, 1] : [1, 0.56, 0.23]; put(table.lamps, i, 0, [l.headX, HIGH - 0.12, l.headZ, 1]); put(table.lamps, i, 1, [...c, 1]); });
+  lamps.forEach((l, i) => { const c = l.cool ? [0.66, 0.84, 1] : [1, 0.6, 0.3]; put(table.lamps, i, 0, [l.headX, HIGH - 0.12, l.headZ, 1]); put(table.lamps, i, 1, [...c, 1]); });
   const c = new THREE.Color();
   for (const s of shops) {
     const row = s.side < 0 ? 0 : 2, warm = [1, 0.72, 0.42]; // half the colour of the sign, half the light that falls out of the shop
@@ -103,10 +103,10 @@ export function wetAir(noise: THREE.Texture): any {
   return Fn(() => {
     const from = cameraPosition, ray = positionWorld.sub(from).toVar(), long = ray.length().toVar(), way = ray.div(long).toVar(), thick = live('fog').toVar();
     // Nothing is below the road: the camera of the mirror stands there.
-    const slant = select(way.y.abs().lessThan(1e-4), float(1e-4), way.y), floor = from.y.negate().div(slant);
+    const slant = select(way.y.lessThan(0), way.y.min(-1e-4), way.y.max(1e-4)), floor = from.y.negate().div(slant);
     const start = select(from.y.lessThan(0), floor.max(0), float(0)).toVar(), end = select(from.y.lessThan(0), long, select(way.y.lessThan(0), floor.min(long), long)).toVar();
     const left = end.sub(start).mul(thick).negate().exp(), up = way.y.abs().toVar();
-    const sky = mix(vec3(0.075, 0.06, 0.055), vec3(0.012, 0.018, 0.034), up.pow(0.55)).mul(live('sky'));
+    const sky = mix(vec3(0.056, 0.058, 0.07), vec3(0.01, 0.017, 0.034), up.pow(0.55)).mul(live('sky'));
     const sum = sky.mul(left.oneMinus()).toVar();
     if (!off.has('cones')) {
       const shift = interleavedGradientNoise(screenCoordinate.add(float(frameId.mod(16)).mul(5.588)) as any).toVar(), first = int(from.z.negate().div(LAMP).sub(0.5).floor()).add(1).toVar();
@@ -117,7 +117,7 @@ export function wetAir(noise: THREE.Texture): any {
           Loop(4, ({ i: j }: any) => {
             const t = mix(a, b, float(j).add(shift).div(4)).tan().mul(off_).add(mid).toVar(), q = way.mul(t).toVar(), to = lamp.sub(q).toVar(), r = to.length().toVar();
             const spot = q.add(from), wisps = (texture(noise, spot.xz.add(vec2(spot.y.mul(0.7), spot.y.mul(-0.4))).div(13).add(clock.mul(vec2(0.012, 0.02)))) as any).level(0).a;
-            part.addAssign(to.y.div(r).smoothstep(0.5, 0.93).mul(wisps.mul(1.1).add(0.25)).mul(t.add(r).mul(thick).negate().exp()));
+            part.addAssign(to.y.div(r).smoothstep(0.5, 0.93).mul(wisps.mul(1.1).add(0.25)).mul(t.add(r).mul(thick).negate().exp()).mul(t.smoothstep(0, 7)));
           });
           sum.addAssign(lampAt(first.add(int(i)), 1).rgb.mul(part.mul(b.sub(a)).div(off_).div(4)).mul(live('lamps')).mul(live('cones')).mul(0.01));
         });

@@ -58,7 +58,7 @@ export function asphaltTile(): THREE.DataTexture {
       const [x, y, r, tone] = list[((j + b + n) % n) * n + ((i + a + n) % n)], far = Math.hypot(u * n - i - a - x, v * n - j - b - y) / (r * 0.8), h = Math.sqrt(Math.max(0, 1 - far * far)) * (0.5 + 0.5 * tone);
       if (h > best) { best = h; shade = tone; }
     }
-    const crack = smoothstep(Math.abs(fbm(u, v, 3, 5)), 0.012, 0) * smoothstep(soft(u, v, 5), 0.1, 0.4);
+    const crack = (1 - smoothstep(Math.abs(fbm(u, v, 3, 5)), 0, 0.012)) * smoothstep(soft(u, v, 5), 0.1, 0.4);
     return [clamp(0.3 + best * 0.45 + fbm(u, v, 6, 3) * 0.2 - crack * 0.4, 0, 1), best * shade * (1 - crack)];
   });
 }
@@ -74,8 +74,8 @@ export function metalTile(): THREE.DataTexture {
   }
   const drawn = pen.getImageData(0, 0, N, N).data;
   return tileOf(N, 1.6, (u, v) => {
-    const scratch = drawn[(Math.floor(v * N) * N + Math.floor(u * N)) * 4] / 255, patch = fbm(u, v, 5, 5) + 0.35 * fbm(u, v, 40, 2), rust = smoothstep(patch, 0.16, 0.24), blister = rust * (0.5 + fbm(u, v, 50, 3));
-    return [clamp(0.45 - scratch * 0.2 + blister * 0.5 + fbm(u, v, 9, 2) * 0.05, 0, 1), Math.max(rust * (0.8 + 0.2 * soft(u, v, 60)), scratch * 0.5)];
+    const scratch = drawn[(Math.floor(v * N) * N + Math.floor(u * N)) * 4] / 255, patch = fbm(u, v, 7, 6) + 0.45 * fbm(u, v, 34, 3), rust = smoothstep(patch, 0.27, 0.36), blister = rust * (0.5 + fbm(u, v, 50, 3));
+    return [clamp(0.45 - scratch * 0.2 + blister * 0.16 + fbm(u, v, 9, 2) * 0.05, 0, 1), Math.max(rust * (0.8 + 0.2 * soft(u, v, 60)), scratch * 0.5)];
   });
 }
 
@@ -112,11 +112,12 @@ export function signPicture(): THREE.CanvasTexture {
     pen.restore();
   });
   BLADES.forEach(([text, paint], i) => {
-    const x = i * 128, letters = [...text], step = Math.min(56, 220 / letters.length);
+    const x = i * 128, letters = [...text], step = letters.length < 3 ? 92 : 220 / letters.length;
     pen.save(); pen.beginPath(); pen.rect(x + 2, 770, 124, 252); pen.clip();
     pen.fillStyle = paint; pen.globalAlpha = 0.09; pen.fillRect(x, 768, 128, 256); pen.globalAlpha = 1;
     pen.strokeStyle = paint; pen.lineWidth = 5; pen.strokeRect(x + 9, 777, 110, 238);
-    letters.forEach((c, k) => tube(c, x + 64, 896 + (k - (letters.length - 1) / 2) * step, text === '+' ? 130 : letters.length < 3 ? 70 : 48, paint));
+    pen.font = `800 ${text === '+' ? 150 : letters.length < 3 ? 96 : 58}px "Trebuchet MS", "DejaVu Sans", sans-serif`; pen.shadowColor = paint; pen.shadowBlur = 10; pen.fillStyle = paint; pen.globalAlpha = 1;
+    letters.forEach((c, k) => pen.fillText(c, x + 64, 900 + (k - (letters.length - 1) / 2) * step));
     pen.restore();
   });
   const t = ready(new THREE.CanvasTexture(pen.canvas), false);

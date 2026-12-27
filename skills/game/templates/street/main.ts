@@ -31,6 +31,7 @@ look.renderer.onDeviceLost = (info) => { lost.call(look.renderer, info); dispatc
 document.querySelector('#game')!.append(look.renderer.domElement);
 const world = buildWorld(scene, look.renderer), surroundings = world.reflect();
 world.paints.metal.envMap = world.paints.wood.envMap = world.paints.glass.envMap = surroundings;
+world.paints.glass.envMapIntensity = 4; // a dark window shows the street and not the room
 const rider = createHero(scene, air, surroundings, look.depth);
 
 // The rules use pixels. Across the road 960 of them are the lanes, along the road 10 of them are one metre.
@@ -46,7 +47,7 @@ function pool(geometry: THREE.BufferGeometry, material: THREE.Material): THREE.I
 // What to dodge: a roadwork drum with white bands and a lamp. What to catch: a ring of light.
 const drum = new THREE.MeshStandardNodeMaterial({ roughness: 0.4, envMap: surroundings });
 {
-  const y = uv().y, band = y.mul(5).fract().step(0.5).mul(y.smoothstep(0.1, 0.12)).mul(y.smoothstep(0.86, 0.84));
+  const y = uv().y, band = y.mul(5).fract().step(0.5).mul(y.smoothstep(0.1, 0.12)).mul(y.smoothstep(0.84, 0.86).oneMinus());
   drum.colorNode = vec3(0.7, 0.14, 0.03).mul(band.oneMinus()).add(vec3(0.8, 0.78, 0.72).mul(band)) as any; drum.emissiveNode = vec3(0.2, 0.2, 0.19).mul(band).mul(0.25);
 }
 const drums = pool(new THREE.LatheGeometry([[0, 0], [0.36, 0], [0.36, 0.06], [0.29, 0.1], [0.27, 0.45], [0.25, 0.9], [0.18, 0.97], [0, 0.98]].map(([x, y]) => new THREE.Vector2(x, y)), 28), drum);

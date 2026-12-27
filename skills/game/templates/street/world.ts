@@ -8,6 +8,7 @@ import {
   select, sin, texture, transformNormalToView, uniform, uv, vec2, vec3, vec4,
 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { egg, limb, melt, mirrored, sculpt } from './hero.ts';
 import { clock, hero, StreetLight, tellLights, wetAir } from './lights.ts';
 import { LOOK, off } from './look.ts';
 import { BAY, beside, FLOOR, GROUND, HALF, KERB, LENGTH, plan, WALK, type Kind } from './road.ts';
@@ -38,7 +39,7 @@ const holed = (box: (paint: Paint, w: number, h: number, d: number, x: number, y
 };
 const pane = (w: number, h: number, y: number, z: number) => new THREE.PlaneGeometry(w, h).translate(0, y, z);
 
-function parts(): Record<Kind | 'cornice' | 'edge' | 'pipe' | 'cooler' | 'lamp' | 'bin' | 'post' | 'crates' | 'awning' | 'blade', Part> {
+function parts(): Record<Kind | 'cornice' | 'edge' | 'pipe' | 'cooler' | 'lamp' | 'bin' | 'post' | 'crates' | 'awning' | 'blade' | 'person', Part> {
   const random = makeRng(4);
   const ground = (box: any) => { box('stone', BAY, 0.2, 0.42, 0, GROUND - 0.12, -0.09); box('stone', BAY, 0.42, 0.36, 0, 0.21, -0.13); };
   return {
@@ -139,6 +140,15 @@ function parts(): Record<Kind | 'cornice' | 'edge' | 'pipe' | 'cooler' | 'lamp' 
       for (const s of [-1, 1]) add('sign', new THREE.PlaneGeometry(0.78, 1.56).rotateY((s * Math.PI) / 2).translate(s * 0.085, 0, 0.72));
       box('metal', 0.15, 1.62, 0.05, 0, 0, 0.32); box('metal', 0.15, 1.62, 0.05, 0, 0, 1.12); for (const y of [-0.8, 0.8]) { box('metal', 0.15, 0.05, 0.84, 0, y, 0.72); box('metal', 0.04, 0.04, 0.4, 0, y * 0.7, 0.15); }
     }),
+    person: build((add) => { // somebody in a coat under an umbrella, 1.75 m
+      const bare = (g: THREE.BufferGeometry) => { g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g; };
+      const coat = melt(0.09, limb([0, 0.62, 0], [0, 1.3, 0], 0.2, 0.15), mirrored(limb([0.07, 1.4, 0], [0.17, 1.37, 0], 0.09, 0.075)), limb([-0.2, 1.34, 0], [-0.24, 0.95, 0.04], 0.07, 0.05), limb([0.2, 1.34, 0], [0.24, 1.1, 0.1], 0.07, 0.055), limb([0.24, 1.1, 0.1], [0.16, 1.2, 0.27], 0.055, 0.042), limb([0, 1.42, 0], [0, 1.52, 0.01], 0.09, 0.06));
+      add('cloth', bare(sculpt((x, y, z) => coat(x, y, z * 1.25) + 0.006 * Math.sin(x * 40 + y * 6), [-0.36, 0.38, -0.28], [0.36, 1.6, 0.4], 0.03)));
+      add('metal', bare(sculpt(mirrored(melt(0.03, limb([0.085, 0.08, -0.02], [0.08, 0.6, 0], 0.052, 0.075), limb([0.09, 0.045, -0.04], [0.095, 0.04, 0.12], 0.042, 0.036))), [-0.2, -0.01, -0.12], [0.2, 0.7, 0.2], 0.025)));
+      add('cloth', bare(sculpt(egg([0, 1.64, 0.02], [0.082, 0.115, 0.1]), [-0.12, 1.5, -0.12], [0.12, 1.8, 0.16], 0.025)));
+      const roof = new THREE.SphereGeometry(0.62, 8, 5, 0, 6.2832, 0, 1.05).toNonIndexed(); roof.computeVertexNormals();
+      add('cloth', roof.scale(1, 0.72, 1).translate(0.12, 1.56, 0.2)); add('metal', new THREE.CylinderGeometry(0.008, 0.008, 0.95, 6).translate(0.12, 1.55, 0.25));
+    }),
   };
 }
 
@@ -205,7 +215,7 @@ export function buildWorld(scene: THREE.Scene, renderer: THREE.WebGPURenderer) {
   const city = plan(on('vary'));
   tellLights(city.lamps, city.shops);
   scene.add(new StreetLight());
-  const ambient = new THREE.HemisphereLight(0x5a6c92, 0x3a2e26, 1);
+  const ambient = new THREE.HemisphereLight(0x4c6796, 0x2e2a2c, 1);
   scene.add(ambient);
   scene.fogNode = wetAir(noise);
 
@@ -213,17 +223,17 @@ export function buildWorld(scene: THREE.Scene, renderer: THREE.WebGPURenderer) {
   /** Bricks run on from bay to bay and round the corner into the hole of a window. */
   const face = vec2(cell.x.add(p.x).add(p.z.mul(n.x.abs())), root.y.add(p.y).add(p.z.mul(n.y.abs())));
   const bent = (tilt: any) => transformNormalToView(turned(n.add(vec3(tilt.x.negate(), tilt.y.negate(), 0).mul(front.oneMinus())).add(vec3(0, tilt.y.negate(), tilt.x.negate()).mul(front)).normalize()));
-  const high = positionWorld.y, soak = high.smoothstep(2.2, 0.1); // wet from the pavement up
+  const high = positionWorld.y, soak = high.smoothstep(0.1, 2.2).oneMinus(); // wet from the pavement up
 
   const wall = placed(new THREE.MeshStandardNodeMaterial({ roughness: 0.9 })), stone = placed(new THREE.MeshStandardNodeMaterial({ roughness: 0.75 }));
   const wood = placed(new THREE.MeshStandardNodeMaterial({ roughness: 0.4 })), metal = placed(new THREE.MeshStandardNodeMaterial({ roughness: 0.5 })), cloth = placed(new THREE.MeshStandardNodeMaterial({ roughness: 0.7, side: THREE.DoubleSide }));
   const own = hash(cell.w.mul(4096).add(7)) as any, hue = (list: number[]) => { let c: any = color(list[0]); list.slice(1).forEach((h, i) => { c = select(own.greaterThan((i + 1) / list.length), color(h), c); }); return c; };
   const facade = (where: any, style: any, tone: any) => {
     const b = texture(brick, where.div(1.8)) as any, big = at(where, 9.7), fine = at(where, 1.3), body = b.a.smoothstep(0.02, 0.2);
-    const red = mix(color(0x4a1f15), color(0x9a4f36), b.a.mul(0.75).add(tone.mul(0.25))), dark = mix(color(0x2b2420), color(0x6d5a4c), b.a);
+    const red = mix(mix(color(0x33211c), color(0x7a4a3a), b.a), mix(color(0x40302a), color(0x8a6a55), b.a), tone), dark = mix(color(0x2b2420), color(0x6d5a4c), b.a);
     const bricks = mix(color(0x6b655c), select(style.lessThan(0.5), red, dark), body).mul(big.a.mul(0.7).add(0.6));
     const plaster = mix(mix(color(0x8f8570), color(0x6d7a78), tone.step(0.5)), color(0x4d463b), big.r.mul(0.5)).mul(fine.r.mul(0.35).add(0.75));
-    const fallen = big.a.add(fine.r.mul(0.18)).smoothstep(0.42, 0.4), smooth = style.greaterThan(1.5).select(fallen.oneMinus(), 0) as any;
+    const fallen = big.a.add(fine.r.mul(0.18)).smoothstep(0.4, 0.42).oneMinus(), smooth = style.greaterThan(1.5).select(fallen.oneMinus(), 0) as any;
     // Rain draws dirt down the wall, so the stain is long and thin.
     const run = at(where.mul(vec2(1, 0.09)), 2.6).r.smoothstep(0.35, 0.75), dirt = mix(float(1), float(0.55), run.mul(0.75).add(soak.mul(0.35)).clamp(0, 1));
     return { paint: mix(bricks, plaster, smooth).mul(dirt), tilt: mix(slope(b).mul(1.5), slope(fine).mul(0.35), smooth), rough: mix(float(0.86), float(0.42), soak.max(run.mul(0.5))) };
@@ -234,24 +244,25 @@ export function buildWorld(scene: THREE.Scene, renderer: THREE.WebGPURenderer) {
     const grain = at(face, 1.1), soot = at(face.mul(vec2(1, 0.2)), 1.9).r;
     stone.colorNode = mix(color(0x5d574e), color(0xa39a8a), grain.r.mul(0.6).add(own.mul(0.4))).mul(mix(float(1), float(0.4), soot.smoothstep(0.4, 0.75))); stone.normalNode = bent(slope(grain).mul(0.4));
     stone.roughnessNode = mix(float(0.75), float(0.35), soak);
-    const old = texture(worn, face.div(2.4)) as any, chipped = old.a.smoothstep(0.62, 0.8), bare = old.a.smoothstep(0.3, 0.5).mul(chipped.oneMinus());
+    const old = texture(worn, face.div(2.4)) as any, chipped = old.a.smoothstep(0.6, 0.72), bare = old.a.smoothstep(0.25, 0.5).mul(chipped.oneMinus());
     wood.colorNode = mix(mix(hue([0x16302a, 0x3d1512, 0x14233c, 0x4a4334, 0x2a2a2c, 0x0f3a3a]), color(0x6e5a45), bare.mul(0.6)), color(0x4b3a2a), chipped).mul(grain.r.mul(0.4).add(0.75)); wood.normalNode = bent(slope(old).mul(0.5));
     wood.roughnessNode = mix(float(0.3), float(0.85), chipped);
     metal.colorNode = mix(mix(hue([0x3a4642, 0x5b6166, 0x2c3a4d, 0x54493a, 0x46504a]), color(0xaaa9a4), bare), mix(color(0x2c140b), color(0x8a4119), at(face, 0.6).r), chipped);
     metal.metalnessNode = bare; metal.roughnessNode = mix(mix(float(0.38), float(0.3), bare), float(0.9), chipped); metal.normalNode = bent(slope(old).mul(0.8));
   } else { wall.colorNode = color(0x6b4a3e); stone.colorNode = color(0x8a8276); wood.colorNode = hue([0x16302a, 0x3d1512, 0x14233c]); metal.colorNode = color(0x4a5250); for (const m of [wall, stone, wood, metal]) m.normalNode = transformNormalToView(turned(n)); }
   const stripe = p.x.mul(3.45).fract().step(0.5);
-  cloth.colorNode = select(cell.z.greaterThan(0.5), mix(hue([0x7a1c14, 0x14443a, 0x1d3158, 0x6a5316]), color(0xb8ad97), stripe), color(0x0c0d10)) as any; cloth.normalNode = transformNormalToView(turned(n)); cloth.roughnessNode = select(cell.z.greaterThan(0.5), float(0.7), float(0.22)) as any;
+  cloth.colorNode = select(cell.z.greaterThan(0.5), mix(hue([0x7a1c14, 0x14443a, 0x1d3158, 0x6a5316]), color(0xb8ad97), stripe), hue([0x0c0d10, 0x101820, 0x1c1210, 0x15151a])) as any; cloth.normalNode = transformNormalToView(turned(n)); cloth.roughnessNode = select(cell.z.greaterThan(0.5), float(0.7), float(0.22)) as any;
 
   // Signs shine by themselves. What they do to the ground is a light of its own in lights.ts: without it they look like stickers.
-  const sign = placed(new THREE.MeshBasicNodeMaterial()), upright = cell.x.greaterThan(0.5), tired = hash(cell.y.mul(999).add(3)).step(0.14).mul(sin(clock.mul(31)).add(sin(clock.mul(47.3))).step(-1.1)); // one in seven flickers
-  const spot = select(upright, vec2(uv().x.add(cell.z).mul(0.125), uv().y.oneMinus().mul(0.25).add(0.75)), vec2(uv().x.add(cell.z.mod(2)).mul(0.5), uv().y.oneMinus().add(cell.z.mul(0.5).floor()).mul(0.09375))) as any;
+  const sign = placed(new THREE.MeshBasicNodeMaterial()), upright = cell.x.greaterThan(0.5), tired = hash(cell.y.mul(999).add(3)).lessThan(0.14).and(sin(clock.mul(31)).add(sin(clock.mul(47.3))).lessThan(-1.1)).select(float(0.15), float(1)); // one in seven flickers
+  // A number that comes from the instance reaches the pixel as 13.9999 or 14.0001. Without the rounding half of a sign shows the picture of its neighbour.
+  const which = cell.z.add(0.5).floor(), spot = select(upright, vec2(uv().x.add(which).mul(0.125), uv().y.oneMinus().mul(0.25).add(0.75)), vec2(uv().x.add(which.mod(2)).mul(0.5), uv().y.oneMinus().add(which.mul(0.5).floor()).mul(0.09375))) as any;
   const lit = texture(signs, vec2(spot.x, spot.y.oneMinus())) as any;
-  sign.colorNode = lit.rgb.mul(select(upright, float(7), look.x)).mul(tired.mul(0.85).oneMinus()).add(vec3(0.004)) as any;
+  sign.colorNode = lit.rgb.mul(select(upright, float(7), look.x)).mul(tired).add(vec3(0.004)) as any;
   const glow = placed(new THREE.MeshBasicNodeMaterial()); glow.colorNode = select(look.x.greaterThan(0.5), vec3(9, 11.5, 14), vec3(16, 8.2, 3)) as any;
 
   const glass = placed(new THREE.MeshStandardNodeMaterial({ color: 0x020303, roughness: 0.08 }));
-  glass.normalNode = transformNormalToView(turned(vec3(slope(at(face, 3.1)).mul(0.05), 1).normalize()));
+  glass.normalNode = transformNormalToView(turned(vec3(slope(at(face, 3.1)).mul(0.016), 1).normalize()));
   glass.emissiveNode = on('rooms') ? rooms(furniture, at) : mix(vec3(0.004), vec3(1, 0.62, 0.3).mul(0.8), cell.z);
 
   const paints = { wall, stone, wood, metal, cloth, sign, glow, glass }, all = parts(), rows = street(scene), random = makeRng(77);
@@ -274,11 +285,15 @@ export function buildWorld(scene: THREE.Scene, renderer: THREE.WebGPURenderer) {
     bodies.push({ ...from(0, -deep / 2 - 0.28), y: (h.height + 0.4) / 2, turn: h.turn, cell: [0, 0, 0, id], look: style, size: [h.width - 0.02, h.height + 0.4, deep] });
   }
   for (const b of city.blades) push('blade', { ...b, y: b.y + KERB + 0.8, cell: [1, random(), b.sign, random()], look: [1, 0, 0, 0] });
-  city.lamps.forEach((l, i) => push('lamp', { x: l.x, y: KERB, z: l.z, turn: l.turn, cell: [0, random(), 0, 0.3], look: [i % 7 === 3 ? 1 : 0, 0, 0, 0] }));
+  city.lamps.forEach((l) => push('lamp', { x: l.x, y: KERB, z: l.z, turn: l.turn, cell: [0, random(), 0, 0.3], look: [l.cool ? 1 : 0, 0, 0, 0] }));
   for (let s = -50; s < LENGTH + 200; s += 4.5) for (const side of [-1, 1]) {
     const pick = random(), stand = beside(s + random() * 2, side * (pick < 0.7 ? HALF + 0.35 : HALF + WALK - 0.5)), turn = side < 0 ? Math.PI / 2 : -Math.PI / 2;
     const place = { x: stand.x, y: KERB, z: stand.z, turn: turn + (random() - 0.5) * 0.3, cell: [random() * 9, random(), 0, random()], look: [0, 0, 0, 0] };
     if (pick < 0.5) push('post', place); else if (pick < 0.6) push('bin', place); else if (pick > 0.9) push('crates', place);
+  }
+  for (const s of city.shops) if (random() < 0.45) {
+    const out = 0.7 + random() * 1.1, along = (random() - 0.5) * 2.4; // looking at the window, or waiting with the back to it
+    push('person', { x: s.x + Math.sin(s.turn) * out + Math.cos(s.turn) * along, y: KERB, z: s.z + Math.cos(s.turn) * out - Math.sin(s.turn) * along, turn: s.turn + (random() < 0.5 ? Math.PI : 0) + (random() - 0.5) * 1.6, cell: [random() * 9, random(), 0, random()], look: [0, 0, 0, 0] });
   }
   // A sign over a shop takes its picture from the number of the shop, and is dark when the shop is closed.
   for (const place of gathered.shop) {
@@ -297,6 +312,13 @@ export function buildWorld(scene: THREE.Scene, renderer: THREE.WebGPURenderer) {
   { const q = p.mul(size), f = facade(vec2(q.x.mul(n.z.abs()).add(q.z.mul(n.x.abs())), root.y.add(q.y).add(q.z.mul(n.y.abs()))), float(1), look.y); body.colorNode = on('textures') ? f.paint : color(0x4a3a34); body.normalNode = transformNormalToView(turned(n)); }
   rows.add(bodies, { wall: new THREE.BoxGeometry(1, 1, 1).toNonIndexed() }, { wall: body }, true);
 
+  // Wires from house to house. They hang a little, and they tell the eye how wide the street is.
+  const wires: THREE.BufferGeometry[] = [];
+  for (let s = -30; s < LENGTH + 150; s += 13 + random() * 22) {
+    const a = beside(s, -HALF - WALK), b = beside(s + (random() - 0.5) * 9, HALF + WALK), y = 6.6 + random() * 4, points = Array.from({ length: 9 }, (_, i) => new THREE.Vector3(THREE.MathUtils.lerp(a.x, b.x, i / 8), y - 2.4 * (i / 8) * (1 - i / 8), THREE.MathUtils.lerp(a.z, b.z, i / 8)));
+    wires.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 16, 0.013, 4));
+  }
+  const wire = new THREE.Mesh(mergeGeometries(wires), new THREE.MeshStandardNodeMaterial({ color: 0x0c0c0d, roughness: 0.5 })); wire.receiveShadow = true; scene.add(wire);
   const floor = road(scene, at, slope, tar);
   const dome = new THREE.Mesh(new THREE.SphereGeometry(600, 24, 12), new THREE.MeshBasicNodeMaterial({ color: 0, side: THREE.BackSide }));
   dome.frustumCulled = false; scene.add(dome);
@@ -329,15 +351,16 @@ function rooms(furniture: THREE.Texture, at: any): any {
     // Distance along the line of sight to each pair of walls, and the nearest of the three.
     const tx = way.x.sign().mul(wide).sub(from.x).div(select(way.x.abs().lessThan(1e-3), float(1e-3), way.x)).toVar(), ty = select(way.y.greaterThan(0), high, float(0.05)).sub(from.y).div(select(way.y.abs().lessThan(1e-3), float(1e-3), way.y)).toVar(), tz = deep.negate().div(z).toVar();
     const t = tx.min(ty).min(tz).toVar(), q = from.add(way.mul(t)).toVar();
-    const side = tx.lessThan(ty.min(tz)), flat = ty.lessThan(tx.min(tz)), wall = mix(mix(vec3(0.62, 0.5, 0.36), vec3(0.36, 0.46, 0.44), pick(3)), vec3(0.6, 0.32, 0.24), pick(4).step(0.8).oneMinus()) as any;
+    const side = tx.lessThan(ty.min(tz)), flat = ty.lessThan(tx.min(tz)), wall = mix(mix(vec3(0.62, 0.5, 0.36), vec3(0.36, 0.46, 0.44), pick(3)), vec3(0.6, 0.32, 0.24), pick(4).step(0.8)) as any;
     const paper = select(side, q.z, q.x), lines = paper.mul(9).fract().sub(0.5).abs().smoothstep(0.1, 0.3).mul(0.14).mul(pick(5).step(0.5)).oneMinus();
     const boards = q.x.mul(7).fract().smoothstep(0, 0.08).mul(0.4).add(0.6).mul(at(q.xz.mul(vec2(1, 0.15)), 0.7).r.mul(0.6).add(0.6));
     const paint = select(flat, select(way.y.greaterThan(0), vec3(0.7, 0.66, 0.6), vec3(0.28, 0.16, 0.09).mul(boards)), wall.mul(lines).mul(q.y.smoothstep(0.1, 0.13).mul(0.5).add(0.5))).toVar();
     // Two pictures on the back wall, or shelves of goods in a shop.
     const frame = vec2(q.x.sub(pick(6).sub(0.5)).abs(), q.y.sub(1.7).abs()), back = side.or(flat).not();
     paint.assign(select(back.and(frame.x.lessThan(0.34)).and(frame.y.lessThan(0.25)).and(shop.not()), mix(vec3(0.1, 0.16, 0.2), vec3(0.7, 0.5, 0.3), at(q.xy.add(id), 1.7).a).mul(frame.x.lessThan(0.3).and(frame.y.lessThan(0.21)).select(float(1), float(0.12))), paint));
-    const shelf = q.y.mul(2.4), box = select(side, q.z, q.x).mul(5.3).add(shelf.floor().mul(3.7)), goods = shelf.fract().smoothstep(0.08, 0.1).mul(shelf.fract().smoothstep(0.86, 0.7)).mul(box.fract().sub(0.5).abs().smoothstep(0.48, 0.42));
-    const wares = mix(vec3(0.09, 0.05, 0.03), mix(vec3(0.7, 0.3, 0.15), mix(vec3(0.2, 0.42, 0.38), vec3(0.75, 0.66, 0.4), hash(box.floor().add(300)).step(0.5)), hash(box.floor().add(id)).step(0.4)), goods);
+    const shelf = q.y.mul(2.4), box = select(side, q.z, q.x).mul(pick(17).mul(7).add(4)).add(shelf.floor().mul(3.7)), goods = shelf.fract().smoothstep(0.08, 0.1).mul(box.fract().sub(0.5).abs().smoothstep(0.42, 0.48).oneMinus());
+    const thing = hash(box.floor().add(300)).toVar(), tall = shelf.fract().smoothstep(thing.mul(0.45).add(0.37), thing.mul(0.45).add(0.4)).oneMinus(), dye = thing.mul(2.2).add(pick(18).mul(6.28)).add(vec3(0, 2.1, 4.2)).cos().mul(0.17).add(vec3(0.42, 0.36, 0.28)).mul(hash(box.floor().add(900)).mul(0.8).add(0.35));
+    const wares = mix(vec3(0.1, 0.065, 0.04).mul(shelf.fract().smoothstep(0.2, 1).oneMinus().mul(0.8).add(0.2)), dye.mul(box.fract().sub(0.35).abs().smoothstep(0, 0.7).oneMinus().mul(0.7).add(0.45)), goods.mul(tall)) as any;
     paint.assign(select(shop.and(flat.not()).and(q.y.lessThan(2.55)), wares, paint));
     // The lamp hangs under the ceiling. Its light falls off to the corners.
     const lamp = vec3(pick(7).sub(0.5).mul(0.8), high.sub(0.5), deep.mul(-0.5)), gap = q.sub(lamp).length(), warm = mix(vec3(1, 0.6, 0.28), vec3(1, 0.86, 0.62), pick(8)).mul(select(pick(9).greaterThan(0.93), vec3(0.45, 0.65, 1.5), vec3(1))) as any;
@@ -350,7 +373,7 @@ function rooms(furniture: THREE.Texture, at: any): any {
       seen.assign(select(inside, item.rgb.mul(float(2).div(g.mul(g).add(0.7)).add(0.08)), seen));
     }
     const bulb = lamp.sub(from).cross(way).length(); // how far the line of sight passes the lamp
-    seen.addAssign(vec3(bulb.smoothstep(0.17, 0.13).mul(5)));
+    seen.addAssign(vec3(bulb.smoothstep(0.13, 0.17).oneMinus().mul(5)));
     // Curtains hang 10 cm behind the pane and let some of the light through. A blind instead in every fifth window.
     const c = from.add(way.mul(float(-0.1).div(z))).toVar(), open = pick(10).mul(0.75).add(0.08), fold = sin(c.x.mul(46).add(sin(c.x.mul(13).add(id)).mul(2))).mul(0.22).add(0.78);
     const cloth_ = mix(vec3(0.75, 0.62, 0.45), mix(vec3(0.62, 0.2, 0.14), vec3(0.35, 0.42, 0.34), pick(11)), pick(12)).mul(fold).mul(c.y.mul(0.13).add(0.35)) as any, drawn = c.x.abs().greaterThan(open).and(pick(13).greaterThan(0.25)).and(shop.not());
@@ -374,18 +397,18 @@ function road(scene: THREE.Scene, at: any, slope: any, tar: THREE.Texture): THRE
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(index); g.computeVertexNormals();
     return g;
   };
-  const m = new THREE.MeshStandardNodeMaterial(), p = positionWorld, d = uv().x, s = uv().y, a = d.abs(), eye = p.sub(cameraPosition), far = eye.length();
-  const walk = p.y.smoothstep(KERB - 0.02, KERB - 0.005), stone = texture(tar, p.xz.div(1.5)) as any, wide = at(p.xz, 7.3), mid = at(p.xz, 2.1), huge = at(p.xz, 31);
+  const m = new THREE.MeshStandardNodeMaterial(), p = positionWorld, upright = (normalGeometry as any).y.lessThan(0.5), d = uv().x, s = uv().y, a = d.abs(), eye = p.sub(cameraPosition), far = eye.length();
+  const walk = p.y.smoothstep(KERB - 0.02, KERB - 0.005), stone = texture(tar, select(upright, vec2(s, p.y), p.xz).div(1.5)) as any, wide = at(p.xz, 7.3), mid = at(p.xz, 2.1), huge = at(p.xz, 31);
   // Water collects where the road is low: along the kerb, in the two worn tracks, and in hollows.
-  const track = a.sub(2.05).abs().smoothstep(0.75, 0.1), gutter = a.sub(HALF).abs().smoothstep(0.85, 0.05);
+  const track = a.sub(2.05).abs().smoothstep(0.1, 0.75).oneMinus(), gutter = a.sub(HALF).abs().smoothstep(0.05, 0.85).oneMinus();
   const level = wide.a.mul(0.5).add(huge.a.mul(0.55)).add(mid.r.mul(0.07)).sub(0.04), low = mix(level.add(track.mul(0.075)).add(gutter.mul(0.2)), wide.a.mul(0.5).add(huge.a.mul(0.45)).add(0.03), walk);
   const pool = low.add(stone.r.sub(0.5).mul(-0.035)).smoothstep(0.585, 0.625).toVar(), damp = low.smoothstep(0.3, 0.6);
   // Pavement: slabs of 0.6 by 0.9 m in rows, each with a shade of its own.
   const row = s.div(0.62).floor(), across = a.sub(HALF + 0.16).div(0.86).add(row.mod(2).mul(0.5)), joint = across.fract().sub(0.5).abs().mul(0.86).max(s.div(0.62).fract().sub(0.5).abs().mul(0.62).add(0.12)).smoothstep(0.418, 0.426), slab = hash(row.add(900).mul(13).add(across.floor().add(40)).add(d.sign().mul(5)));
-  const kerb = a.smoothstep(HALF + 0.17, HALF + 0.15), seam = kerb.mul(s.div(0.95).fract().sub(0.5).abs().smoothstep(0.488, 0.494));
+  const kerb = a.smoothstep(HALF + 0.15, HALF + 0.17).oneMinus(), seam = kerb.mul(s.div(0.95).fract().sub(0.5).abs().smoothstep(0.488, 0.494));
   if (on('textures')) {
     const patch = huge.r.smoothstep(0.5, 0.53), tone = mix(color(0x23221f), color(0x5a564e), stone.a.mul(0.8).add(mid.r.mul(0.25))).mul(mix(float(1), float(0.68), patch)).mul(track.mul(-0.2).add(1));
-    const worn = mid.r.add(stone.r.mul(0.4)).smoothstep(0.52, 0.72), dash = a.smoothstep(0.075, 0.06).mul(s.div(6).fract().smoothstep(0.5, 0.49)), line = a.sub(HALF - 0.42).abs().smoothstep(0.055, 0.045);
+    const worn = mid.r.add(stone.r.mul(0.4)).smoothstep(0.52, 0.72), dash = a.smoothstep(0.06, 0.075).oneMinus().mul(s.div(6).fract().smoothstep(0.49, 0.5).oneMinus()), line = a.sub(HALF - 0.42).abs().smoothstep(0.045, 0.055).oneMinus();
     const tarred = mix(tone, color(0xb9b09a), dash.max(line).mul(worn));
     const paved = mix(color(0x4a4741), color(0x7d776b), slab.mul(0.6).add(mid.r.mul(0.4))).mul(stone.r.mul(0.5).add(0.72)).mul(joint.max(seam).mul(-0.7).add(1)).mul(kerb.mul(0.25).add(1));
     m.colorNode = mix(tarred, paved, walk).mul(mix(float(0.78), float(0.42), damp)).mul(pool.mul(-0.55).add(1));
@@ -393,9 +416,9 @@ function road(scene: THREE.Scene, at: any, slope: any, tar: THREE.Texture): THRE
   const rain = on('rings') ? rings(p.xz, far) : vec2(0), wash = vec2(p.xz.sub(uniform(hero.jets).xz)).toVar(), gap = wash.length();
   // Water that the jets push away runs outwards in small, fast waves.
   const pushed = wash.div(gap.max(0.05)).mul(sin(gap.mul(15).sub(clock.mul(24))).mul(gap.mul(1.1).negate().exp()).mul(0.4)).mul(on('rings') ? 1 : 0);
-  const rough = on('textures') ? slope(stone).mul(1.25).mul(walk.mul(-0.5).add(1)).add(slope(mid).mul(0.25)) : vec2(0), water = rain.add(pushed).add(slope(at(p.xz.add(clock.mul(vec2(0.13, 0.07))), 1.9)).mul(0.035)).toVar();
+  const rough = on('textures') ? slope(stone).mul(0.8).mul(walk.mul(-0.5).add(1)).add(slope(mid).mul(0.25)) : vec2(0), water = rain.add(pushed).add(slope(at(p.xz.add(clock.mul(vec2(0.13, 0.07))), 1.9)).mul(0.035)).toVar();
   const tilt = (mix(rough.add(rain.mul(0.25)), water, pool) as any).toVar();
-  m.normalNode = transformNormalToView(vec3(tilt.x.negate(), 1, tilt.y.negate()).normalize());
+  m.normalNode = transformNormalToView(select(upright, normalGeometry.add(vec3(0, tilt.x, tilt.y)), vec3(tilt.x.negate(), 1, tilt.y.negate())).normalize());
   const dull = on('textures') ? mix(mix(float(0.62), float(0.34), damp), float(0.05), pool).toVar() : float(0.4).toVar();
   m.roughnessNode = dull;
   if (on('mirror')) {
@@ -415,7 +438,7 @@ function road(scene: THREE.Scene, at: any, slope: any, tar: THREE.Texture): THRE
     const looks: [number, number][] = [[-1, 0.06], [-0.62, 0.11], [-0.3, 0.17], [-0.08, 0.2], [0.1, 0.18], [0.34, 0.14], [0.66, 0.09], [1, 0.05]];
     for (const [k, share] of looks) { const t = mirror.sample(uv_.add(vec2(0, tall.mul(k).add(step)))); sum = sum.add(t.level(blur.mul(4.2)).rgb.min(24).mul(share)); }
     const facing = float(1).sub(way.negate().dot(vec3(tilt.x.negate(), 1, tilt.y.negate()).normalize()).saturate()).pow(5), share = float(0.02).add(facing.mul(0.98)).mul(mix(damp.mul(0.35).add(0.32), float(1), pool));
-    m.emissiveNode = sum.mul(share);
+    m.emissiveNode = sum.mul(share).mul((normalGeometry as any).y.smoothstep(0.5, 0.9));
   }
   const mesh = new THREE.Mesh(mergeGeometries([
     strip([[-HALF, 0], [-2.2, 0], [0, 0], [2.2, 0], [HALF, 0]]),
@@ -433,8 +456,8 @@ function rings(p: any, far: any): any {
       const q = p.div(size).add(seed), box = q.floor(), id = box.x.add(box.y.mul(311)).add(500000).toVar(), age = clock.div(life).add(hash(id)).toVar(), turn = id.add(age.floor().mul(1709)).toVar();
       const from = q.fract().sub(vec2(hash(turn.add(1)), hash(turn.add(2))).mul(0.4).add(0.3)).mul(size).toVar(), r = from.length().max(1e-4).toVar(), young = age.fract();
       const gap = r.sub(young.mul(size * 0.33)).toVar(), wave = sin(gap.mul(190)).mul(gap.mul(gap).mul(-3000).exp());
-      sum.addAssign(from.div(r).mul(wave).mul(young.oneMinus().pow(1.5)).mul(k * 0.85));
+      sum.addAssign(from.div(r).mul(wave).mul(young.oneMinus().pow(1.5)).mul(k * 1.3));
     }
-    return sum.mul(far.smoothstep(26, 9));
+    return sum.mul(far.smoothstep(9, 26).oneMinus());
   })();
 }

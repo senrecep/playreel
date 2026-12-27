@@ -9,7 +9,7 @@ import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import { use, type Settings } from './settings.ts';
 
 export const LOOK = {
-  exposure: 1, lamps: 190, shops: 34, sky: 0.7, fog: 0.0085, cones: 0.3, ambient: 0.5,
+  exposure: 1, lamps: 190, shops: 34, sky: 0.7, fog: 0.0085, cones: 0.3, ambient: 1.25,
   brightest: 14, bloom: 0.09, blur: 0.5, drops: 0.45, grade: 1, grain: 0.05, vignette: 0.35,
 };
 const live = (key: keyof typeof LOOK) => uniform(LOOK[key]).onRenderUpdate(() => LOOK[key]) as any;
@@ -27,17 +27,18 @@ const shutter = (sharp: any, motion: any, open: any) => Fn(() => {
 /** Water on the lens: how far each drop bends the picture (xy), and how much of the pixel is drop (z). Small ones sit still and dry up, large ones run down and leave a line of beads. */
 const lensDrops = (at: any, t: any, much: any) => Fn(() => {
   const wide = vec2(uniform(1).onRenderUpdate(() => innerWidth / innerHeight) as any, 1), p = at.mul(wide).toVar(), bend = vec2(0).toVar(), cover = float(0).toVar();
-  const add = (d: any, r: any, much: any) => { const k = d.length().div(r).toVar(), inside = k.smoothstep(1, 0.75).mul(much).toVar(); bend.assign(mix(bend, d.mul(k.mul(k).mul(1.5).add(0.6)), inside)); cover.assign(cover.max(inside)); };
-  for (const [size, seed] of [[17, 3], [29, 11]]) {
+  const add = (d: any, r: any, much: any) => { const k = d.length().div(r).toVar(), inside = k.smoothstep(0.75, 1).oneMinus().mul(much).toVar(); bend.assign(mix(bend, d.mul(k.mul(k).mul(1.5).add(0.6)), inside)); cover.assign(cover.max(inside)); };
+  const rim = at.sub(0.5).length().smoothstep(0.12, 0.62).toVar(); // most of them away from the middle, where the player looks
+  for (const [size, seed] of [[9, 3], [23, 11]]) {
     const q = p.mul(size).add(seed), cell = q.floor().toVar(), id = cell.x.add(cell.y.mul(97)).add(seed * 1000 + 500), age = t.div(hash(id).mul(9).add(7)).add(hash(id.add(1))).toVar(), turn = id.add(age.floor().mul(31));
     const at_ = vec2(hash(turn.add(2)), hash(turn.add(3))).mul(0.5).add(0.25), r = hash(turn.add(4)).mul(0.16).add(0.07).mul(age.fract().mul(0.4).oneMinus());
-    add(q.fract().sub(at_).mul(vec2(1, 0.88)), r, hash(turn.add(5)).step(much.mul(0.42)).mul(age.fract().smoothstep(1, 0.8)));
+    add(q.fract().sub(at_).mul(vec2(1, 0.88)), r, much.mul(rim).mul(0.55).step(hash(turn.add(5))).mul(age.fract().smoothstep(0.8, 1).oneMinus()));
   }
   // Runners: each column has one drop. It waits, then slides, and the beads behind it get smaller.
   const x = p.x.mul(7), column = x.floor().toVar(), time_ = t.mul(hash(column.add(70)).mul(0.05).add(0.06)).add(hash(column.add(80))).toVar(), go = column.add(time_.floor().mul(53)).add(900);
-  const f = time_.fract(), y = f.mul(1.3).add(f.mul(25).sin().mul(0.018)).sub(0.12).toVar(), sway = p.y.mul(21).add(go).sin().mul(0.09), there = hash(go).step(much.mul(0.5));
+  const f = time_.fract(), y = f.mul(1.3).add(f.mul(25).sin().mul(0.018)).sub(0.12).toVar(), sway = p.y.mul(21).add(go).sin().mul(0.09), there = much.mul(0.6).step(hash(go));
   const dx = x.fract().sub(hash(go.add(1)).mul(0.4).add(0.3)).sub(sway).div(7).toVar(), above = y.sub(p.y).toVar();
-  const bead = p.y.mul(46), size_ = hash(bead.floor().add(go)).mul(0.0055).mul(above.smoothstep(0.5, 0.02)).add(1e-4);
+  const bead = p.y.mul(46), size_ = hash(bead.floor().add(go)).mul(0.0055).mul(above.smoothstep(0.02, 0.5).oneMinus()).add(1e-4);
   add(vec2(dx, bead.fract().sub(0.5).div(46)).mul(30), size_.mul(30), there.mul(above.step(0.02)));
   add(vec2(dx, p.y.sub(y).mul(0.72)).mul(30), float(0.4), there);
   return vec3(bend, cover);
@@ -67,8 +68,8 @@ export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: T
   const motion = world.getTextureNode('velocity');
 
   let image: any = world.getTextureNode('output');
-  if (!off.has('traa')) image = traa(image, world.getTextureNode('depth'), motion, camera);
-  if (!off.has('blur')) image = shutter(convertToTexture(image), motion, live('blur'));
+  if (!off.has('traa')) image = (traa(image, world.getTextureNode('depth'), motion, camera) as any).getTextureNode();
+  if (!off.has('blur')) image = shutter(image, motion, live('blur'));
   // Rain comes after the smoothing over time. That takes a tenth of the new picture and nine of the old ones, and a drop that is somewhere else each time would be gone.
   const wet = pass(air, camera, { samples: 0, depthBuffer: false } as any);
   image = vec4(image.rgb.add(wet.rgb).min(live('brightest')), 1);
@@ -77,13 +78,13 @@ export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: T
   if (!off.has('lens')) {
     const flat = convertToTexture(image), d = lensDrops(uv(), clock, drops.mul(live('drops'))).toVar();
     // A drop is a tiny wide lens, so it shows the picture upside down and small, and it is dark at the edge.
-    const through = flat.sample(uv().sub(d.xy.mul(0.42)).clamp(0.002, 0.998)).rgb.mul(d.xy.length().smoothstep(0.95, 0.25).mul(0.75).add(0.3));
+    const through = flat.sample(uv().sub(d.xy.mul(0.42)).clamp(0.002, 0.998)).rgb.mul(d.xy.length().smoothstep(0.25, 0.95).oneMinus().mul(0.75).add(0.3));
     image = vec4(mix(flat.rgb, through, d.z), 1);
   }
   // From here on in finished colours: the tone curve runs now, and the pipeline must not run it again.
   image = renderOutput(image);
   if (!off.has('grade')) {
-    const plain = image.rgb, graded = (cdl as any)(vec4(plain, 1), vec3(1.05, 1.0, 0.95), vec3(-0.004, 0.0, 0.012), vec3(1.04, 1.02, 0.97), float(1.06)), light = luminance(plain);
+    const plain = image.rgb, graded = (cdl as any)(vec4(plain, 1), vec3(1.05, 1.0, 0.96), vec3(-0.006, 0.0, 0.014), vec3(1.06, 1.02, 0.95), float(1)), light = luminance(plain);
     // Cool in the dark, warm in the light. The blacks stay black: a lifted black is fog, and fog is there already.
     const split = mix(vec3(0.9, 1.0, 1.13), vec3(1.07, 1.0, 0.9), light.smoothstep(0.05, 0.6));
     image = vec4((mix(plain, graded.rgb.mul(split), live('grade')) as any).max(0), 1);

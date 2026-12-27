@@ -22,7 +22,8 @@ export function beside(s: number, d: number): { x: number; z: number } {
 export type Kind = 'sash' | 'works' | 'balcony' | 'blank' | 'shop' | 'door' | 'shutter';
 export interface Bay { kind: Kind; x: number; y: number; z: number; /** Metres from the left end of the house, so that bricks run on from one bay to the next. */ along: number; seed: number; lit: boolean; sign: number }
 export interface House { x: number; z: number; turn: number; width: number; height: number; floors: number; style: number; tone: number; seed: number; bays: Bay[] }
-export interface Lamp { x: number; z: number; turn: number; headX: number; headZ: number }
+/** `cool`: every third lamp or so was already changed for a white one. */
+export interface Lamp { x: number; z: number; turn: number; headX: number; headZ: number; cool: boolean }
 export interface Shop { slot: number; side: number; x: number; z: number; turn: number; sign: number }
 
 /** `vary` false gives every house the same number, to see what the numbers do. */
@@ -63,7 +64,7 @@ export function plan(vary = true): { houses: House[]; lamps: Lamp[]; shops: Shop
       const { house, bay } = best, sign = vary ? Math.floor(random() * 16) : 0;
       Object.assign(bay, { kind: 'shop', lit: true, sign });
       shops.push({ slot, side, x: bay.x, z: bay.z, turn: house.turn, sign });
-      if (random() < 0.6) { // a sign that stands out from the wall, on the edge between two bays
+      if (house.bays.every((b) => b.kind !== 'balcony') && random() < 0.75) { // a sign that stands out from the wall, on the edge between two bays
         const edge = BAY / 2, high = GROUND + 0.5 + random() * 2.6;
         blades.push({ x: bay.x + Math.cos(house.turn) * edge, y: high, z: bay.z - Math.sin(house.turn) * edge, turn: house.turn, sign: Math.floor(random() * 8) });
       }
@@ -72,7 +73,7 @@ export function plan(vary = true): { houses: House[]; lamps: Lamp[]; shops: Shop
   const lamps: Lamp[] = [];
   for (let i = -2; i * LAMP < LENGTH + 200; i++) {
     const side = i % 2 ? 1 : -1, s = (i + 0.5) * LAMP, foot = beside(s, side * (HALF + 0.45)), head = beside(s, side * (HALF - 1.35));
-    lamps.push({ x: foot.x, z: foot.z, turn: Math.atan2(head.x - foot.x, head.z - foot.z), headX: head.x, headZ: head.z });
+    lamps.push({ x: foot.x, z: foot.z, turn: Math.atan2(head.x - foot.x, head.z - foot.z), headX: head.x, headZ: head.z, cool: i % 7 === 3 || i % 5 === 1 });
   }
   const along = (p: { z: number }, q: { z: number }) => q.z - p.z;
   return { houses: houses.sort(along), lamps, shops: shops.sort(along), blades: blades.sort(along) };
