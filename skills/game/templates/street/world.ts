@@ -11,7 +11,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { egg, limb, melt, mirrored, sculpt } from './hero.ts';
 import { clock, hero, StreetLight, tellLights, wetAir } from './lights.ts';
 import { LOOK, off } from './look.ts';
-import { BAY, beside, FLOOR, GROUND, HALF, KERB, LENGTH, plan, WALK, type Kind } from './road.ts';
+import { BAY, beside, fit, FLOOR, GROUND, HALF, KERB, LENGTH, plan, WALK, type Kind } from './road.ts';
 import { makeRng } from './rng.ts';
 import { asphaltTile, brickTile, furniturePicture, metalTile, noiseTile, signPicture } from './surfaces.ts';
 
@@ -171,6 +171,8 @@ function street(scene: THREE.Scene) {
   const rows: { list: Place[]; most: number; from: number; to: number; meshes: THREE.Mesh[]; buffers: THREE.InstancedBufferAttribute[] }[] = [];
   const add = (list: Place[], part: Part, paints: Partial<Record<Paint, THREE.Material>>, sized = false) => {
     if (!list.length) return;
+    // The street is a ring: what stands near its end stands before its beginning too, and the other way round.
+    list = [-1, 0, 1].flatMap((lap) => list.map((q) => (lap ? { ...q, z: q.z - lap * LENGTH } : q))).filter((q) => -q.z > -BEHIND - 15 && -q.z < LENGTH + AHEAD + 15);
     list.sort((a, b) => b.z - a.z);
     let most = 1;
     for (let a = 0, b = 0; b < list.length; b++) { while (list[a].z - list[b].z > BEHIND + AHEAD + 12) a++; most = Math.max(most, b - a + 1); }
@@ -211,7 +213,7 @@ function street(scene: THREE.Scene) {
 
 export function buildWorld(scene: THREE.Scene, renderer: THREE.WebGPURenderer) {
   const noise = noiseTile(), brick = brickTile(), tar = asphaltTile(), worn = metalTile(), signs = signPicture(), furniture = furniturePicture();
-  const at = (p: any, size: number) => texture(noise, p.div(size)) as any, slope = (t: any) => t.gb.sub(0.5) as any;
+  const at = (p: any, size: number) => texture(noise, p.div(fit(size))) as any, slope = (t: any) => t.gb.sub(0.5) as any;
   const city = plan(on('vary'));
   tellLights(city.lamps, city.shops);
   scene.add(new StreetLight());
@@ -286,7 +288,7 @@ export function buildWorld(scene: THREE.Scene, renderer: THREE.WebGPURenderer) {
   }
   for (const b of city.blades) push('blade', { ...b, y: b.y + KERB + 0.8, cell: [1, random(), b.sign, random()], look: [1, 0, 0, 0] });
   city.lamps.forEach((l) => push('lamp', { x: l.x, y: KERB, z: l.z, turn: l.turn, cell: [0, random(), 0, 0.3], look: [l.cool ? 1 : 0, 0, 0, 0] }));
-  for (let s = -50; s < LENGTH + 200; s += 4.5) for (const side of [-1, 1]) {
+  for (let s = 0; s < LENGTH; s += 4.5) for (const side of [-1, 1]) {
     const pick = random(), stand = beside(s + random() * 2, side * (pick < 0.7 ? HALF + 0.35 : HALF + WALK - 0.5)), turn = side < 0 ? Math.PI / 2 : -Math.PI / 2;
     const place = { x: stand.x, y: KERB, z: stand.z, turn: turn + (random() - 0.5) * 0.3, cell: [random() * 9, random(), 0, random()], look: [0, 0, 0, 0] };
     if (pick < 0.5) push('post', place); else if (pick < 0.6) push('bin', place); else if (pick > 0.9) push('crates', place);
@@ -314,9 +316,10 @@ export function buildWorld(scene: THREE.Scene, renderer: THREE.WebGPURenderer) {
 
   // Wires from house to house. They hang a little, and they tell the eye how wide the street is.
   const wires: THREE.BufferGeometry[] = [];
-  for (let s = -30; s < LENGTH + 150; s += 13 + random() * 22) {
+  for (let s = 5; s < LENGTH - 8; s += 13 + random() * 22) {
     const a = beside(s, -HALF - WALK), b = beside(s + (random() - 0.5) * 9, HALF + WALK), y = 6.6 + random() * 4, points = Array.from({ length: 9 }, (_, i) => new THREE.Vector3(THREE.MathUtils.lerp(a.x, b.x, i / 8), y - 2.4 * (i / 8) * (1 - i / 8), THREE.MathUtils.lerp(a.z, b.z, i / 8)));
-    wires.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 16, 0.013, 4));
+    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 16, 0.013, 4);
+    wires.push(g); if (s < AHEAD) wires.push(g.clone().translate(0, 0, -LENGTH)); if (s > LENGTH - BEHIND) wires.push(g.clone().translate(0, 0, LENGTH));
   }
   const wire = new THREE.Mesh(mergeGeometries(wires), new THREE.MeshStandardNodeMaterial({ color: 0x0c0c0d, roughness: 0.5 })); wire.receiveShadow = true; scene.add(wire);
   const floor = road(scene, at, slope, tar);
@@ -405,8 +408,8 @@ function road(scene: THREE.Scene, at: any, slope: any, tar: THREE.Texture): THRE
   const level = wide.a.mul(0.5).add(huge.a.mul(0.55)).add(mid.r.mul(0.07)).sub(0.04), low = mix(level.add(track.mul(0.075)).add(gutter.mul(0.2)), wide.a.mul(0.5).add(huge.a.mul(0.45)).add(0.03), walk);
   const pool = low.add(stone.r.sub(0.5).mul(-0.035)).smoothstep(0.585, 0.625).toVar(), damp = low.smoothstep(0.3, 0.6);
   // Pavement: slabs of 0.6 by 0.9 m in rows, each with a shade of its own.
-  const row = s.div(0.62).floor(), across = a.sub(HALF + 0.16).div(0.86).add(row.mod(2).mul(0.5)), joint = across.fract().sub(0.5).abs().mul(0.86).max(s.div(0.62).fract().sub(0.5).abs().mul(0.62).add(0.12)).smoothstep(0.418, 0.426), slab = hash(row.add(900).mul(13).add(across.floor().add(40)).add(d.sign().mul(5)));
-  const kerb = a.smoothstep(HALF + 0.15, HALF + 0.17).oneMinus(), seam = kerb.mul(s.div(0.95).fract().sub(0.5).abs().smoothstep(0.488, 0.494));
+  const long = fit(1.24) / 2, row = s.div(long).floor().mod(LENGTH / long), across = a.sub(HALF + 0.16).div(0.86).add(row.mod(2).mul(0.5)), joint = across.fract().sub(0.5).abs().mul(0.86).max(s.div(long).fract().sub(0.5).abs().mul(0.62).add(0.12)).smoothstep(0.418, 0.426), slab = hash(row.add(900).mul(13).add(across.floor().add(40)).add(d.sign().mul(5)));
+  const kerb = a.smoothstep(HALF + 0.15, HALF + 0.17).oneMinus(), seam = kerb.mul(s.div(fit(0.95)).fract().sub(0.5).abs().smoothstep(0.488, 0.494));
   if (on('textures')) {
     const patch = huge.r.smoothstep(0.5, 0.53), tone = mix(color(0x23221f), color(0x5a564e), stone.a.mul(0.8).add(mid.r.mul(0.25))).mul(mix(float(1), float(0.68), patch)).mul(track.mul(-0.2).add(1));
     const worn = mid.r.add(stone.r.mul(0.4)).smoothstep(0.52, 0.72), dash = a.smoothstep(0.06, 0.075).oneMinus().mul(s.div(6).fract().smoothstep(0.49, 0.5).oneMinus()), line = a.sub(HALF - 0.42).abs().smoothstep(0.045, 0.055).oneMinus();
@@ -453,8 +456,8 @@ function road(scene: THREE.Scene, at: any, slope: any, tar: THREE.Texture): THRE
 function rings(p: any, far: any): any {
   return Fn(() => {
     const sum = vec2(0).toVar();
-    for (const [size, seed, life, k] of [[0.34, 1, 0.62, 1], [0.23, 40, 0.45, 0.8], [0.47, 90, 0.85, 1]]) {
-      const q = p.div(size).add(seed), box = q.floor(), id = box.x.add(box.y.mul(311)).add(500000).toVar(), age = clock.div(life).add(hash(id)).toVar(), turn = id.add(age.floor().mul(1709)).toVar();
+    for (const [about, seed, life, k] of [[0.34, 1, 0.62, 1], [0.23, 40, 0.45, 0.8], [0.47, 90, 0.85, 1]]) {
+      const size = fit(about), q = p.div(size).add(seed), box = q.floor(), id = box.x.add(box.y.mod(LENGTH / size).mul(311)).add(500000).toVar(), age = clock.div(life).add(hash(id)).toVar(), turn = id.add(age.floor().mul(1709)).toVar();
       const from = q.fract().sub(vec2(hash(turn.add(1)), hash(turn.add(2))).mul(0.4).add(0.3)).mul(size).toVar(), r = from.length().max(1e-4).toVar(), young = age.fract();
       const gap = r.sub(young.mul(size * 0.33)).toVar(), wave = sin(gap.mul(190)).mul(gap.mul(gap).mul(-3000).exp());
       sum.addAssign(from.div(r).mul(wave).mul(young.oneMinus().pow(1.5)).mul(k * 1.3));

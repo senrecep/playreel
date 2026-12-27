@@ -95,7 +95,8 @@ export const SIGNS: [string, string, 'tube' | 'box' | 'letters'][] = [
   ['LAUNDRY', '#cfe8ff', 'box'], ['HARBOUR BAR', '#ff8a2a', 'tube'], ['KEYS CUT', '#ffef9a', 'box'], ['FISH', '#4ae0ff', 'letters'],
   ['HOTEL', '#ff5a3c', 'letters'], ['CLOCKS', '#ffd28a', 'box'], ['FLOWERS', '#ff7ac0', 'tube'], ['GROCER', '#e6ffd8', 'box'],
 ];
-export const BLADES: [string, string][] = [['HOTEL', '#ff4a30'], ['BAR', '#ff9a30'], ['+', '#30f088'], ['TEA', '#90ff80'], ['ROOMS', '#70c8ff'], ['CAFE', '#ffc070'], ['FILM', '#ff5a90'], ['24', '#f2f6ff']];
+/** Upright signs. SUITS in road.ts says which one hangs over which shop. */
+export const BLADES: [string, string][] = [['HOTEL', '#ff4a30'], ['BAR', '#ff9a30'], ['+', '#30f088'], ['TEA', '#90ff80'], ['ROOMS', '#70c8ff'], ['CAFE', '#ffc070'], ['FOOD', '#ff5a90'], ['24', '#f2f6ff']];
 /** 16 signs of 512x96 in two columns, and below them 8 upright ones of 128x256. */
 export function signPicture(): THREE.CanvasTexture {
   const pen = canvas(1024, 1024);

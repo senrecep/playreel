@@ -6,8 +6,8 @@ import {
   projectionDepth, cameraNear, cameraFar, frameId, screenCoordinate, screenUV, select, texture, textureLoad, uniform, vec2, vec3, vec4,
 } from 'three/tsl';
 import { LOOK, off } from './look.ts';
-import { LAMP, SLOT, type Lamp, type Shop } from './road.ts';
-import { SIGNS } from './surfaces.ts';
+import { fit, LAMP, LENGTH, SLOT, type Lamp, type Shop } from './road.ts';
+import { BLADES, SIGNS } from './surfaces.ts';
 
 /** Height of the lamp heads, and how far a lamp and a shop reach, in metres. No light may reach further than to the next cell but one, or its edge shows as a line on the road. */
 const HIGH = 6.3, LAMP_REACH = 23, SHOP_REACH = 11.5;
@@ -25,16 +25,25 @@ let table: { lamps: THREE.DataTexture; shops: THREE.DataTexture };
 /** Writes the place and the colour of every light into two small pictures. The column is its number along the road. */
 export function tellLights(lamps: Lamp[], shops: Shop[]): void {
   const picture = (width: number, height: number) => new THREE.DataTexture(new Float32Array(width * height * 4), width, height, THREE.RGBAFormat, THREE.FloatType);
-  const wide = lamps.length, slots = Math.max(...shops.map((s) => s.slot)) + 8;
+  // The street is a ring, and a camera near its end already sees the beginning: so the tables start a little before 0 and go on for 16 cells after LENGTH.
+  const wide = lamps.length + 18, slots = LENGTH / SLOT + 20;
   table = { lamps: picture(wide, 2), shops: picture(slots, 4) };
   const put = (t: THREE.DataTexture, column: number, row: number, v: number[]) => (t.image.data as Float32Array).set(v, (row * t.image.width + column) * 4);
-  lamps.forEach((l, i) => { const c = l.cool ? [0.66, 0.84, 1] : [1, 0.6, 0.3]; put(table.lamps, i, 0, [l.headX, HIGH - 0.12, l.headZ, 1]); put(table.lamps, i, 1, [...c, 1]); });
-  const c = new THREE.Color();
+  for (let i = 0; i < wide; i++) {
+    const n = i - 2 + lamps.length, l = lamps[n % lamps.length], lap = Math.floor(n / lamps.length) - 1;
+    put(table.lamps, i, 0, [l.headX, HIGH - 0.12, l.headZ - lap * LENGTH, 1]); put(table.lamps, i, 1, [...(l.cool ? [0.66, 0.84, 1] : [1, 0.6, 0.3]), 1]);
+  }
+  const c = new THREE.Color(), high = new THREE.Color();
   for (const s of shops) {
     const row = s.side < 0 ? 0 : 2, warm = [1, 0.72, 0.42]; // half the colour of the sign, half the light that falls out of the shop
     c.set(SIGNS[s.sign][1]);
-    put(table.shops, s.slot + 4, row, [s.x + Math.sin(s.turn) * 1.1, 2.7, s.z + Math.cos(s.turn) * 1.1, 1]);
-    put(table.shops, s.slot + 4, row + 1, [c.r, c.g, c.b].map((v, i) => (off.has('spill') ? 0 : v * 0.7 + warm[i] * 0.3)).concat(s.turn));
+    if (s.blade !== undefined) c.lerp(high.set(BLADES[s.blade][1]), 0.5); // the upright sign has no light of its own, it colours that of its shop
+    for (const lap of [-1, 0, 1]) {
+      const column = s.slot + 4 + (lap * LENGTH) / SLOT;
+      if (column < 0 || column >= slots) continue;
+      put(table.shops, column, row, [s.x + Math.sin(s.turn) * 1.1, s.blade === undefined ? 2.7 : 3.3, s.z + Math.cos(s.turn) * 1.1 - lap * LENGTH, 1]);
+      put(table.shops, column, row + 1, [c.r, c.g, c.b].map((v, i) => (off.has('spill') ? 0 : v * 0.7 + warm[i] * 0.3)).concat(s.turn));
+    }
   }
   table.lamps.needsUpdate = table.shops.needsUpdate = true;
 }
@@ -133,7 +142,7 @@ export function wetAir(noise: THREE.Texture): any {
         If(b.greaterThan(a).and(aside.lessThan(9.5)), () => {
           Loop(4, ({ i: j }: any) => {
             const t = mix(a, b, float(j).add(shift).div(4)).tan().mul(off_).add(mid).toVar(), q = way.mul(t).toVar(), to = lamp.sub(q).toVar(), r = to.length().toVar();
-            const spot = q.add(from), wisps = (texture(noise, spot.xz.add(vec2(spot.y.mul(0.7), spot.y.mul(-0.4))).div(13).add(clock.mul(vec2(0.012, 0.02)))) as any).level(0).a;
+            const spot = q.add(from), wisps = (texture(noise, spot.xz.add(vec2(spot.y.mul(0.7), spot.y.mul(-0.4))).div(fit(13)).add(clock.mul(vec2(0.012, 0.02)))) as any).level(0).a;
             part.addAssign(to.y.div(r).smoothstep(0.5, 0.93).mul(wisps.mul(1.1).add(0.25)).mul(t.add(r).mul(thick).negate().exp()).mul(t.smoothstep(0, 7)));
           });
           sum.addAssign(lampAt(first.add(int(i)), 1).rgb.mul(part.mul(b.sub(a)).div(off_).div(4)).mul(live('lamps')).mul(live('cones')).mul(0.01));

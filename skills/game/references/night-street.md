@@ -27,25 +27,26 @@ from beside a puddle without him.
 
 | Technique, switch | Without it | Usual failure | It works when | ms | % |
 |---|---|---|---|---|---|
-| **Light from signs** `spill` | Bright letters that light nothing | One lamp for all signs, or a real lamp for each: hundreds. See "Lamps by number" | Wall, pavement and rider take the colour of the shop they pass | 0.9, 0.8 | 78, 82 |
-| **Houses by number** `vary` | The same house again and again | Only the colour changes. Vary width, floors, kind of window, brick, and leave some dark | You cannot find two equal houses in one picture | 0.3, 0.4 | 80, 61 |
-| **Surfaces from code** `textures` | Clay | Rust in blotches as large as a hand looks like camouflage. Scratches are thin, rust starts at edges and is rare | Brick has joints, and paint chips are smaller than a fist | 0.5, 0.5 | 27, 39 |
-| **Wet road that mirrors** `mirror` | A dry road after rain | The whole road is a mirror. Only puddles are: wet asphalt smears each light into a tall streak | A sign stands upside down in the puddle and is a streak beside it | 0.6, -0.2 | 11, 19 |
-| **Rain rings** `rings` | Puddles of glass | A grid of rings that all start together | Rings cross, fade, and bend what is mirrored | 0.2, 0.0 | 0.4, 2.1 |
-| **Rooms behind glass** `rooms` | Yellow stickers | The same room everywhere, or walls that slide when you pass | From the side you see the side wall, and curtains hang in front of the room | 0.0, 0.0 | 5, 5 |
-| **Light in the fog** `cones` | Lamps in a vacuum | Milk everywhere | There is a dark gap between two cones | 3.3, 3.1 | 50, 83 |
-| **Shadow of the rider** `shadow` | He floats, which is right, but above nothing | A shadow map for each lamp | It turns round him as he passes a lamp | 0.7, 0.4 | 0.4, 0 |
-| **Contact shadows** `contact` | Posts stand on the ground like stickers | The road in the distance goes dark: see below | A post under a lamp has a short shadow that starts at its foot | 0.8, 0.9 | 0.4, 0.1; 0.7 near a post |
-| **Ambient occlusion** `ao` | Doorways are flat | Expected to do the work of the line above | Only corners change | 1.5, 1.4 | 1.4, 1.7 |
-| **Bloom** `bloom` | Signs are painted | So strong that no letter can be read | Tubes glow, letters stay | 0.2, 0.4 | 2.1, 0.9 |
-| **Drops on the lens** `lens` | Rain falls somewhere else | Drops over the whole picture, all of one size | Few, most at the edge, each with a small picture upside down, some run down | 0.3, 0.3 | 0.8, 0.8 |
-| **Colour grading** `grade` | Brown | Lifted blacks: that is fog, and fog is there already | Shade is cool, lamps are warm, black stays black | 0.1, 0.0 | 24, 9 |
+| **Light from signs** `spill` | Bright letters that light nothing | One lamp for all signs, or a real lamp for each: hundreds. See "Lamps by number" | Wall, pavement and rider take the colour of the shop they pass | 0.8, 0.8 | 74, 82 |
+| **Houses by number** `vary` | The same house again and again | Only the colour changes. Vary width, floors, kind of window, brick, and leave some dark | You cannot find two equal houses in one picture | 0.3, 0.3 | 76, 67 |
+| **Surfaces from code** `textures` | Clay | Rust in blotches as large as a hand looks like camouflage. Scratches are thin, rust starts at edges and is rare | Brick has joints, and paint chips are smaller than a fist | 0.7, 0.6 | 25, 39 |
+| **Wet road that mirrors** `mirror` | A dry road after rain | The whole road is a mirror. Only puddles are: wet asphalt smears each light into a tall streak | A sign stands upside down in the puddle and is a streak beside it | 0.8, 0.7 | 12, 19 |
+| **Rain rings** `rings` | Puddles of glass | A grid of rings that all start together | Rings cross, fade, and bend what is mirrored | 0, 0.1 | 0.4, 1.9 |
+| **Rooms behind glass** `rooms` | Yellow stickers | The same room everywhere, or walls that slide when you pass | From the side you see the side wall, and curtains hang in front of the room | 0, 0 | 5, 4 |
+| **Light in the fog** `cones` | Lamps in a vacuum | Milk everywhere | There is a dark gap between two cones | 3.2, 3.0 | 49, 81 |
+| **Shadow of the rider** `shadow` | He floats, which is right, but above nothing | A shadow map for each lamp | It turns round him as he passes a lamp | 0.5, 0.4 | 0.6, 0.6 |
+| **Contact shadows** `contact` | Posts stand on the ground like stickers | The road in the distance goes dark: see below | A post under a lamp has a short shadow that starts at its foot | 0.9, 1.0 | 0.4, 0.6; 0.7 near a post |
+| **Ambient occlusion** `ao` | Doorways are flat | Expected to do the work of the line above | Only corners change | 1.4, 1.4 | 1.8, 2.2 |
+| **Bloom** `bloom` | Signs are painted | So strong that no letter can be read | Tubes glow, letters stay | 0.4, 0.3 | 2.5, 1.3 |
+| **Drops on the lens** `lens` | Rain falls somewhere else | Drops over the whole picture, all of one size | Few, most at the edge, each with a small picture upside down, some run down | 0.3, 0.3 | 1.1, 1.2 |
+| **Colour grading** `grade` | Brown | Lifted blacks: that is fog, and fog is there already | Shade is cool, lamps are warm, black stays black | 0, 0 | 18, 13 |
 
-Grain `grain`, shutter blur `blur`, dark corners `vignette`, smoothing `traa`, `rain` and `spray` have switches too. Smoothing costs 0.4 ms, spray up to 0.5, blur 0.2, rain nothing that could be measured.
+Grain `grain`, shutter blur `blur`, dark corners `vignette`, smoothing `traa`, `rain` and `spray` have switches too. Behind the sled spray costs 0.7 ms, smoothing 0.5, blur 0.3, and rain nothing that could be measured.
 
 **The whole frame:** 11 ms behind the sled and 9.9 beside the puddle, at 2560x1440 on an RTX 4060 with WebGPU. With all thirteen off it is 2.6 ms, and at 1920x1080 the full picture takes 6.5. The light in the fog is the first thing to save on: fewer looks in `wetAir`.
 
-**How far to trust the table.** Each line stands between two pictures of the full scene and is compared with their mean. The full picture took 10.7 to 11.1 ms behind the sled and 9.85 to 9.92 beside the puddle, so there a difference below 0.2 or below 0.05 is chance. Each was timed once. A second round behind the sled was thrown away, because other work was using the card. Two equal pictures differ in up to 1.4 % of their pixels, so each share is against the most similar of ten full pictures, and one below 1 says little: look at the place itself instead. Without the mirror the puddle costs more, not less. Why was not found out.
+**How far to trust the table.** Each line stood between two pictures of the full scene and is compared with their mean, three times on another turn, and the middle one is written here. Three turns of one line lay 0.1 to 0.4 ms apart behind the sled and
+less than 0.1 beside the puddle, except mirror and contact shadows. So 0 means "less than 0.2". Two equal pictures differ in up to 1.4 % of their pixels: a share below 2 says little, look at the place itself.
 
 **WebGL 2** (`?off=webgpu`) draws the same picture: 1.2 % of the pixels differ, as many as between two equal pictures. It took 12 to 14 ms behind the sled, while other work was using the card, so do not compare that with the numbers above.
 
@@ -61,8 +62,13 @@ Grain `grain`, shutter blur `blur`, dark corners `vignette`, smoothing `traa`, `
 **Planar or screen space?** Planar here. The road is flat, so one second picture from below holds everything. The brightest signs hang above the upper edge of the screen, and
 screen space does not know them: their reflections would vanish when you come close. Use screen space for uneven ground: `techniques.md`. That choice was not measured here, only the planar one. Hills need another way, because one mirror serves one height.
 
-**Lamps by number.** The plan has 73 lamps and 224 lit shops. A pixel asks only the 2 lamps and 6 shops around it, and finds them by its place along the street: `floor(metres / 24)`. Places and colours stand in two small textures (`tellLights`).
+**Lamps by number.** The plan has 72 lamps and 223 lit shops. A pixel asks only the 2 lamps and 6 shops around it, and finds them by its place along the street: `floor(metres / 24)`. Places and colours stand in two small textures (`tellLights`).
 So a longer street costs nothing more. Keep the reach of a light below the next cell but one, or its edge shows as a line on the road.
+
+**A street that never ends.** It is a ring of 1728 m, and `s % LENGTH` is the only trick. Everything that repeats must fit into it a whole number of times: the bends, two lamps, the box of the rain, the slabs (`fit`), and the last houses take what
+is left. At the seam camera and hero jump by one length, and `positionPrevious` with them, or one picture is smeared. For another length keep to multiples of 144.
+
+**One way to look.** The scene is made for a view along the way: 200 m of it stand in front and 45 m behind (`BEHIND`), and `wetAir` counts the fog cones ahead only. For a free camera draw more behind and let its loop begin behind the eye.
 
 ## What went wrong here, and why
 
@@ -77,10 +83,12 @@ Each of these was seen in a picture of this scene. The names were read in three 
 - **A game that did not start on a slow processor.** The first picture carried a time 17 s in the past, and the rules waited for that. Never pass a negative step on.
 - **Rain that `traa` wipes away.** It mixes a little of the new picture into many old ones, and a drop is somewhere else each time. Rain, flames and spray are in a second scene, drawn after it, and ask the depth picture what stands in front of them.
 - **Kerbs with torn stripes.** The mirror is right only for flat ground. Fade it out where a face stands upright.
+- **Upright signs that did not belong to anything.** They were picked by chance, repeated side by side and gave no light. Now `SUITS` in `road.ts` picks one that fits the shop, and its colour goes into the light of that shop.
+- **`keepUp` took pixels for nothing.** A browser held at 30 pictures a second never gets faster, so the picture got coarser to the end. It now gives the pixels back when a step brought less than 8 %.
 - **A rider like bare muscles.** Sine waves on a body made of round parts give muscles. Cloth has narrow folds between flat places: `crease`.
 
 **Still weak.** The rider is stiff: he leans with the sled and moves nothing else. Every shop has the same kind of shelf, also the one that sells fish. People do not walk. Reflections on
-the pavement are the mirror of the road, shifted, and wrong for things that touch the wall. After 1300 m the street starts again with a cut.
+the pavement are the mirror of the road, shifted, and wrong for things that touch the wall. The rider is made to be seen from behind: for a camera nearer than 3 m take a real model.
 
 ## A phone
 

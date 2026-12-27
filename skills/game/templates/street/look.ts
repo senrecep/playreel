@@ -100,13 +100,17 @@ export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: T
   use('shake', (on) => { drops.value = on ? 1 : 0; });
 
   // Slow machines get fewer pixels instead of fewer frames. It starts below zero, because shaders compile in the first seconds.
-  let ratio = Math.min(devicePixelRatio, 1.5), slow = -3;
+  let ratio = Math.min(devicePixelRatio, 1.5), slow = -3, usual = 0, tried = 0, given = ratio;
   const resize = () => { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); };
-  const setQuality = (quality: Settings['quality']) => { ratio = Math.min(devicePixelRatio, { low: 0.75, medium: 1.5, high: 2 }[quality]); slow = -3; resize(); };
+  const setQuality = (quality: Settings['quality']) => { ratio = Math.min(devicePixelRatio, { low: 0.75, medium: 1.5, high: 2 }[quality]); slow = -3; tried = 0; resize(); };
   const keepUp = (dt: number) => {
+    usual += (dt - usual) * 0.1;
     slow = dt > 1 / 45 ? slow + dt : slow > 0 ? Math.max(0, slow - dt) : slow;
-    if (slow < 1.5 || ratio <= 0.6) return;
-    slow = 0; ratio = Math.max(0.6, ratio * 0.8); resize();
+    if (!slow) tried = 0; // fast enough again
+    if (slow < 1.5) return;
+    if (tried && usual > tried * 0.92) { ratio = given; slow = -Infinity; resize(); return; } // fewer pixels did not help: a browser that saves battery draws 30 pictures a second whatever they cost
+    if (ratio <= 0.6) return;
+    given = ratio; tried = usual; slow = 0.5; ratio = Math.max(0.6, ratio * 0.8); resize();
   };
   return { renderer, depth: world.getTextureNode('depth'), resize, setQuality, keepUp, 
     /** Resolves when the card has really drawn what was asked for so far. The first pictures compile all shaders, which takes seconds. */

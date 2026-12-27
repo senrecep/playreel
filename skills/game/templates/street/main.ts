@@ -1,6 +1,6 @@
 // The view: the same rules as the 2D starter, seen as a courier who rides through a wet street at night.
 import * as THREE from 'three/webgpu';
-import { positionWorld, uv, varying, vec3 } from 'three/tsl';
+import { positionWorld, uv, varying, vec3, velocity } from 'three/tsl';
 import { createEffects } from './effects.ts';
 import { createHarness, hidden, testMode } from './harness.ts';
 import { createHero } from './hero.ts';
@@ -89,7 +89,7 @@ for (const mesh of [rain.streaks, rain.splashes]) mesh.material = drop as any;
 if (off.has('rain')) rain.streaks.visible = rain.splashes.visible = false;
 
 const timer = new THREE.Timer();
-let lean = 0, follow = lane(sim.state.player.x), before = follow;
+let past = 0, lean = 0, follow = lane(sim.state.player.x), before = follow;
 look.renderer.setAnimationLoop((now) => {
   timer.update(now);
   const dt = Math.max(0, timer.getDelta()); // the first picture can carry a time from before the shaders compiled, and the rules would wait for that long
@@ -98,9 +98,14 @@ look.renderer.setAnimationLoop((now) => {
   clock.value = harness.clock;
   const { state } = sim;
   showHud(state);
-  // shortcut: after LENGTH metres the street starts again with a cut, long runs need a longer or looping street
-  const s = travelled(state.time) % (LENGTH - 200), x = lane(state.player.x), speed = state.phase === 'playing' ? (T.rockSpeed + T.rockSpeedPerSecond * state.time) / ALONG : 0;
+  const s = travelled(state.time) % LENGTH, x = lane(state.player.x), speed = state.phase === 'playing' ? (T.rockSpeed + T.rockSpeedPerSecond * state.time) / ALONG : 0;
 
+  if (s < past - LENGTH / 2) {
+    // The ring is closed and the numbers start again. Everything looks the same there, so smoothing and shutter are told that the last picture was taken there too.
+    for (const o of [camera, rider.group]) { o.position.z += LENGTH; o.updateMatrixWorld(); }
+    velocity.update({ frameId: -1, camera, object: camera } as any); rider.group.traverse((object) => { velocity.updateAfter({ object } as any); });
+  }
+  past = s;
   // The camera arrives a little later than the sled. In test mode it is always there, so pictures repeat.
   const catchUp = testMode ? 1 : 1 - Math.exp(-dt * 6);
   const bend = Math.atan2(roadX(s + 1) - roadX(s - 1), 2);

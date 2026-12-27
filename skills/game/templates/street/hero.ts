@@ -103,7 +103,9 @@ export function createHero(scene: THREE.Scene, air: THREE.Scene, surroundings: T
   add(sculpt(mirrored(melt(0.06, limb([0.13, 1.03, 0.22], [0.27, 0.97, -0.2], 0.095, 0.07), limb([0.27, 0.97, -0.2], [0.275, 0.68, 0.12], 0.068, 0.05), limb([0.275, 0.66, 0.13], [0.275, 0.6, -0.08], 0.052, 0.042))), [-0.45, 0.5, -0.4], [0.45, 1.2, 0.4], 0.016), leather);
   add(sculpt(mirrored(melt(0.03, limb([0.335, 1.16, -0.58], [0.3, 1.14, -0.62], 0.048, 0.04))), [-0.45, 1.05, -0.75], [0.45, 1.25, -0.48], 0.012), dark);
   const head = melt(0.05, egg([0, 1.74, -0.2], [0.128, 0.142, 0.155]), egg([0, 1.665, -0.275], [0.098, 0.082, 0.12]), limb([0, 1.86, -0.24], [0, 1.8, -0.05], 0.03, 0.022)), visor = egg([0, 1.735, -0.3], [0.135, 0.062, 0.15]), rim = limb([-0.075, 1.63, -0.16], [0.075, 1.63, -0.16], 0.035, 0.035);
-  add(sculpt((x, y, z) => Math.max(melt(0.03, head, rim)(x, y, z), -(visor(x, y, z) + 0.004)), [-0.2, 1.5, -0.5], [0.2, 1.97, 0.05], 0.0095), helmet);
+  // The edge of the opening is rounded over 1.5 cm. A sharp one becomes a row of steps, however small the cells are.
+  const shellOf = melt(0.03, head, rim);
+  add(sculpt((x, y, z) => -blend(-shellOf(x, y, z), visor(x, y, z) + 0.004, 0.015), [-0.2, 1.5, -0.5], [0.2, 1.97, 0.05], 0.007), helmet);
   add(sculpt((x, y, z) => Math.max(visor(x, y, z), head(x, y, z) + 0.006), [-0.2, 1.62, -0.5], [0.2, 1.85, -0.1], 0.0095), glass);
   add(sculpt(block([0, 1.14, 0.84], [0.2, 0.165, 0.18], 0.03), [-0.3, 0.92, 0.58], [0.3, 1.4, 1.08], 0.014), box);
 

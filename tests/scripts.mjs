@@ -570,7 +570,7 @@ save("walker.glb")
     const game = join(work, 'street');   // the page copies road.ts beside the rng.ts of the web template
     mkdirSync(game, { recursive: true });
     for (const f of ['web/src/rng.ts', 'street/road.ts']) cpSync(script(`game/templates/${f}`), join(game, basename(f)));
-    const { beside, HALF, KERB, LAMP, LENGTH, plan, roadX, SLOT, WALK } = await import(pathToFileURL(join(game, 'road.ts')));
+    const { beside, fit, HALF, KERB, LAMP, LENGTH, plan, roadX, SLOT, WALK } = await import(pathToFileURL(join(game, 'road.ts')));
     assert.ok(KERB > 0);
     const { houses, lamps, shops } = plan();
     for (const side of [-1, 1]) {
@@ -579,8 +579,18 @@ save("walker.glb")
       for (let i = 1; i < row.length; i++) { const gap = Math.hypot(ends[i][0][0] - ends[i - 1][1][0], ends[i][0][1] - ends[i - 1][1][1]); assert.ok(gap < 3, `house ${i}: ${gap.toFixed(2)} m to the one before it`); }
       for (const h of row) assert.ok(Math.abs(h.x - roadX(-h.z)) > HALF + WALK - 1, `the house at ${-h.z} m stands on the road`);
     }
+    // The street is a ring, and one drives over the seam without seeing it: line, houses, lamps, grids and signs go on.
+    assert.ok(Math.abs(roadX(0) - roadX(LENGTH)) < 1e-6 && Math.abs((roadX(1) - roadX(0)) - (roadX(LENGTH + 1) - roadX(LENGTH))) < 1e-6, 'the street has a kink at its seam');
+    assert.ok(LENGTH % (2 * LAMP) === 0 && LENGTH % 16 === 0 && LENGTH % SLOT === 0, `${LENGTH} m: lamps or rain do not close`);
+    for (const size of [1.24, 0.95, 13]) assert.ok(Math.abs(LENGTH / fit(size) - Math.round(LENGTH / fit(size))) < 1e-9 && Math.abs(fit(size) / size - 1) < 0.01, `slabs of ${size} m`);
+    for (const side of [-1, 1]) {
+      const row = houses.filter((h) => Math.sign(h.x - roadX(-h.z)) === side), closing = LENGTH - row[0].z - row[0].width / 2 - (-row.at(-1).z + row.at(-1).width / 2);
+      assert.ok(closing > -1 && closing < 4, `${closing.toFixed(2)} m between the last house and the first`);
+      const lit = shops.filter((x) => x.side === side);
+      lit.forEach((x, i) => { const next = lit[(i + 1) % lit.length]; assert.ok(x.sign !== next.sign && (x.blade == null || x.blade !== next.blade), `the shop at ${-x.z} m has the sign of its neighbour`); });
+    }
     // A pixel asks for its lamps and shops by floor(metres / LAMP) and floor(metres / SLOT). One in the wrong cell lights nothing.
-    lamps.forEach((l, i) => assert.equal(Math.floor(-l.z / LAMP), i - 2, `lamp ${i}`));
+    lamps.forEach((l, i) => assert.equal(Math.floor(-l.z / LAMP), i, `lamp ${i}`));
     for (const s of shops) assert.equal(Math.floor(-s.z / SLOT), s.slot, `the shop at ${-s.z} m`);
     assert.equal(new Set(shops.map((s) => `${s.slot} ${s.side}`)).size, shops.length, 'two lit shops in one slot');
     assert.deepEqual(plan(), plan(), 'the same street twice');
