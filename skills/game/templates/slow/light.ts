@@ -22,7 +22,7 @@ const shine = (from: any, albedo: any, rough: any, power: any) => {
 const inside = (s: any, more: number) => s.greaterThan(TUNNEL[0] - more).and(s.lessThan(TUNNEL[1] + more));
 
 /** What the lamps add to a surface. Goes into `emissiveNode`. */
-export const nightLight = (albedo: any, rough: any) => Fn(() => {
+export const nightLight = (albedo: any, rough: any, baked = false) => Fn(() => {
   const sum = vec3(0).toVar(), s = positionWorld.z.negate(), across = positionWorld.x.sub(bend(s)), street = across.div(STREET).round().clamp(-1, 1).mul(STREET).toVar();
   If(inside(s, 0).not(), () => {
     for (const k of [-1, 0, 1]) {
@@ -34,8 +34,8 @@ export const nightLight = (albedo: any, rough: any) => Fn(() => {
     const wall = float(HALF + WALK).sub(across.sub(street).abs()), slot = s.div(6.4).floor().add(street).mul(12.9898).sin().mul(43758.5453).fract().smoothstep(0.35, 0.8);
     sum.addAssign(albedo.mul(vec3(1, 0.72, 0.42)).mul(wall.max(0).mul(-0.5).exp()).mul(step(-1, wall)).mul(positionWorld.y.smoothstep(3.6, 0.6)).mul(slot).mul(inside(s, 14).select(0, 0.9)));
   });
-  // Once the tunnel is baked its lamps are gone. Whatever moves through it asks for the six nearest by number instead.
-  if (has('bake') && !fails('bake')) If(inside(s, REACH), () => { sum.addAssign(tunnelLamps(albedo, rough)); });
+  // Once the tunnel is baked its lamps are gone. What moves through it, and what stands at its mouth, asks for the six nearest by number instead. Its floor and its vault have the light in their map.
+  if (has('bake') && !baked && !fails('bake')) If(inside(s, REACH), () => { sum.addAssign(tunnelLamps(albedo, rough)); });
   return sum;
 })();
 const tunnelLamps = (albedo: any, rough: any) => {

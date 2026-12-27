@@ -1,14 +1,14 @@
 // The town, drawn in the slow way of a first try or with the words that make it fast. Each word is one switch here: has('batch') and so on.
 import * as THREE from 'three/webgpu';
 import { cameraPosition, float, mix, normalLocal, normalMap, normalView, positionViewDirection, positionWorld, step, texture, uv, vec2, vec3, vec4 } from 'three/tsl';
-import { bakeImpostor, createCards } from './impostor.ts';
+import { bakeImpostor, createCards, type Impostor } from './impostor.ts';
 import { bakeLight } from './bake-light.ts';
 import { createLevels } from './levels.ts';
 import { bend, sodium, tunnelLights, white } from './light.ts';
 import { createOcclusion } from './occlusion.ts';
 import { CROSSING, HALF, HIGH, inTunnel, LAMPS, LENGTH, plan, roadTurn, roadX, ROW, SIDE, STREET, TUNNEL, type Plan } from './plan.ts';
 import { house, LEVELS, ROWS, THINGS, type Parts } from './shapes.ts';
-import { blotches, fading, GROUNDS, material, paint, paintGround, SHEET, toTextures, type Pictures } from './surfaces.ts';
+import { blotches, GROUNDS, material, paint, paintGround, SHEET, toTextures, type Pictures } from './surfaces.ts';
 import { fails, flag, has, number } from './words.ts';
 
 export const SEED = 4711;
@@ -66,8 +66,7 @@ export function buildWorld(renderer: THREE.WebGPURenderer, scene: THREE.Scene, {
     for (const surface of surfaces) {
       const mine = order.filter((p) => kinds[p.kind][0][surface]), names = [...new Set(mine.map((p) => p.kind))], shade = surface === 'shade';
       const levels = names.map((name) => ({ levels: shade ? [kinds[name][0].shade] : kinds[name].slice(0, all).map((parts) => parts[surface]).filter(Boolean) }));
-      const plain = material(surface, pictures(surface)), many = levels.some((k) => k.levels.length > 1), fade = many && !fails('pop');
-      const batch = createLevels(fade ? fading(plain) : plain, levels, mine.map((p) => ({ kind: names.indexOf(p.kind), matrix: matrixOf(p), tint: new THREE.Color(...(shade ? [1, 1, 1] : p.tint) as [number, number, number]) })), LIMITS, fade ? 0.12 : 0);
+      const batch = createLevels(material(surface, pictures(surface)), levels, mine.map((p) => ({ kind: names.indexOf(p.kind), matrix: matrixOf(p), tint: new THREE.Color(...(shade ? [1, 1, 1] : p.tint) as [number, number, number]) })), LIMITS, fails('pop') ? 0 : 0.12);
       batch.mesh.castShadow = !shade && surface !== 'bulb'; batch.mesh.receiveShadow = !shade;
       batch.mesh.perObjectFrustumCulled = has('cull');
       batch.mesh.frustumCulled = false; // it is as large as the town, so a test of the whole never says no
@@ -106,14 +105,14 @@ export function buildWorld(renderer: THREE.WebGPURenderer, scene: THREE.Scene, {
     }
   }
 
+  const shots: Impostor[] = [];
   if (cards) {
-    const room = new THREE.Scene();
-    room.environment = scene.environment; room.environmentIntensity = scene.environmentIntensity;
-    for (const light of scene.children) if ((light as THREE.DirectionalLight).isDirectionalLight) { const copy = new THREE.DirectionalLight((light as THREE.Light).color, (light as THREE.Light).intensity); copy.position.copy(light.position).normalize(); room.add(copy); }
     for (const name of Object.keys(kinds).filter(isTower)) {
       const thing = new THREE.Group();
       for (const [surface, g] of Object.entries(kinds[name][0])) thing.add(new THREE.Mesh(g, material(surface, pictures(surface))));
-      town.add(createCards(bakeImpostor(renderer, thing, room, fails('card') ? 1 : 16, 256), map.places.filter((p) => p.kind === name)));
+      const shot = bakeImpostor(renderer, thing, scene, fails('card') ? 1 : 16, 256);
+      shots.push(shot);
+      town.add(createCards(shot, map.places.filter((p) => p.kind === name)));
     }
   }
 
@@ -130,7 +129,7 @@ export function buildWorld(renderer: THREE.WebGPURenderer, scene: THREE.Scene, {
   const gate = roadX(TUNNEL[1]), walls = fails('wall') ? [...map.walls, { corners: [[gate - 14, 1 - TUNNEL[1]], [gate + 14, 1 - TUNNEL[1]], [gate + 14, -TUNNEL[1]], [gate - 14, -TUNNEL[1]]] as [number, number][], top: 11 }] : map.walls;
   const behind = has('hide') ? createOcclusion(walls, map.cells) : undefined, seen = { cells: map.cells.length, hidden: 0 };
   return {
-    seen,
+    seen, cards: shots,
     update(eye: THREE.Vector3, sharp: number, inHill: boolean): void {
       // Under the roof of the tunnel nothing is seen over its walls, however high it is.
       if (inHill !== wasInHill) { wasInHill = inHill; for (const w of map.walls.slice(-hillWalls)) w.top = inHill ? 1e4 : 11; }
@@ -165,7 +164,7 @@ function ground(scene: THREE.Scene, art: Record<string, Pictures>) {
   const s = positionWorld.z.negate(), across = positionWorld.x.sub(bend(s)), lit: THREE.Mesh[] = [];
   const add = (g: THREE.BufferGeometry, m: THREE.Material) => { const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; mesh.frustumCulled = has('cull'); scene.add(mesh); return mesh; };
   const road = (street: number, dry = false) => {
-    const m = material('asphalt', art.asphalt), x = across.sub(street * STREET), metres = vec2(s, x);
+    const m = material('asphalt', art.asphalt, dry), x = across.sub(street * STREET), metres = vec2(s, x);
     // Worn lines, wet places, and stripes for people at every side street.
     const large = texture(blotches, metres.div(vec2(90, 37))).r, small = texture(blotches, metres.div(9)).r, pool = large.add(small.mul(0.12)).smoothstep(0.56, 0.64), wet: any = dry ? float(0) : pool.mul(0.45).add(0.55);
     const under = (value: any, edge: number) => step(value, edge) as any, stripe = (at: number, half: number) => under(x.abs().sub(at).abs(), half), near = s.add(CROSSING / 2).mod(CROSSING).sub(CROSSING / 2).abs();
@@ -195,7 +194,7 @@ function ground(scene: THREE.Scene, art: Record<string, Pictures>) {
   for (let k = 0; k <= 12; k++) { const a = (k / 12) * Math.PI; vault.push([8.3 * Math.cos(a), 4.2 + 3 * Math.sin(a)]); }
   vault.push([-8.3, 4.2], [-8.3, 3], [-8.3, 1.5], [-8.3, 0.15]);
   const floor = add(strip(() => [[-8.3, 0.15], [-7.5, 0.15], [-7.5, 0.15], [-7.5, 0], [-7.5, 0], [-3.7, 0], [0, 0], [3.7, 0], [7.5, 0], [7.5, 0], [7.5, 0.15], [7.5, 0.15], [8.3, 0.15]], IN, OUT, 4), road(0, true));
-  const tiles = material('tiles', art.tiles), high = positionWorld.y;
+  const tiles = material('tiles', art.tiles, true), high = positionWorld.y;
   tiles.colorNode = vec4(mix(mix(texture(art.tiles.map).rgb, texture(art.paving.map).rgb.mul(1.6), high.smoothstep(3.5, 3.55)).mul(high.smoothstep(0.1, 1.1).mul(0.5).add(0.5)), vec3(0.5, 0.16, 0.02), step(high.sub(1.25).abs(), 0.09)), 1) as any;
   lit.push(floor, add(strip(() => vault, IN, OUT, 4, 3.2), tiles));
   for (const end of TUNNEL) {

@@ -91,7 +91,7 @@ jobs:
       - if: matrix.view == 'cinematic' # another world for the same view, only its types
         run: cp ../skills/game/templates/landscape/*.ts src/ && npm run typecheck
       - if: matrix.view == 'three' # the town that is made fast, only its types
-        run: cp ../skills/game/templates/slow/*.ts ../skills/game/templates/parts/{pool,levels,impostor,occlusion,bake-light,engine}.ts src/ && npm run typecheck
+        run: cp ../skills/game/templates/slow/*.ts ../skills/game/templates/parts/{pool,levels,impostor,occlusion,bake-light,engine}.ts src/ && mv src/slow.spec.ts tests/ && npm run typecheck
 
   rules:
     runs-on: ubuntu-latest

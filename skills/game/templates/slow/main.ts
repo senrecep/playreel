@@ -39,6 +39,7 @@ const town = files ? await files.readTown() : makeTown(number('seed', SEED));
 await progress(0.5);
 const art = files ? await files.readArt() : makeArt();
 await progress(0.7);
+look.follow(0, 0); // the moon must stand in its place before the cards are photographed
 const world = buildWorld(renderer, scene, town, art);
 
 // The car of the player, and the cars in the way.
@@ -169,4 +170,7 @@ if (!flag('cold')) for (const s of [40, 300, 600]) {
 await (renderer.backend as any).device?.queue.onSubmittedWorkDone();
 look.renderer.setAnimationLoop(frame);
 harness.ready({ Look: LOOK });
-Object.assign(window, testMode ? { __SLOW__: { renderer, scene, seen: world.seen, go: (s: number) => { start = s; }, openMs: performance.now() - opened, write: async () => (await import('./files.ts')).write() } } : {});
+Object.assign(window, testMode ? { __SLOW__: { renderer, scene, seen: world.seen, go: (s: number) => { start = s; }, openMs: performance.now() - opened, write: async () => (await import('./files.ts')).write(),
+  /** How bright the walls and the floor are, from 0 to 255: the scene without the lens. */
+  shine: async () => { const { shine } = await import('./check.ts'); return shine(renderer, scene, camera); },
+  check: async () => { const c = await import('./check.ts'); return { cards: await c.tryCards(renderer), light: await c.tryBake(renderer), towers: await Promise.all(world.cards.map((card) => c.covered(renderer, card.picture, card.views))) }; } } } : {});

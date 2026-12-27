@@ -2,7 +2,7 @@
 // A picture is 2048 x 2048: eight rows of 3.2 m, 25.6 m across. Without the word `trim` each surface has a picture of its own with eight rows of the same thing.
 // With it one picture holds one row of each. Both paint the first row with the same numbers, so it is the same brick.
 import * as THREE from 'three/webgpu';
-import { color, diffuseColor, float, Fn, interleavedGradientNoise, batchColor, materialColor, materialRoughness, screenCoordinate, step, texture, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { color, diffuseColor, float, materialColor, materialRoughness, step, texture, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { nightLight } from './light.ts';
 import { makeRng } from './rng.ts';
 import { ROWS } from './shapes.ts';
@@ -191,16 +191,11 @@ export function toTextures([map, normal, orm]: (HTMLCanvasElement | HTMLImageEle
   return { map: make(map, THREE.SRGBColorSpace), normal: make(normal), orm: make(orm) };
 }
 
-/** While a thing changes its level, near and far one are both drawn, and each leaves out the pixels of the other: levels.ts writes the share into the alpha of the colour. */
-const fade = Fn(() => {
-  const share = batchColor.a, dots = interleavedGradientNoise(screenCoordinate.xy);
-  return share.greaterThanEqual(0).select(dots.lessThan(share), dots.greaterThanEqual(share.negate()));
-});
 const line = (x: any, at: number, wide = 0.006) => x.sub(at).abs().smoothstep(wide * 1.6, wide * 0.6);
 
-/** A material by the name of its surface. `pictures` is the sheet, or the picture of this one surface. */
-export function material(surface: string, pictures?: Pictures): THREE.MeshStandardNodeMaterial {
-  const m = new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 1 }), lit = nightLight(diffuseColor.rgb, materialRoughness as any);
+/** A material by the name of its surface. `pictures` is the sheet, or the picture of this one surface. `baked`: the light of the tunnel is in its light map, so it asks no lamp there. */
+export function material(surface: string, pictures?: Pictures, baked = false): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial({ roughness: 1, metalness: 1 }), lit = nightLight(diffuseColor.rgb, materialRoughness as any, baked);
   m.name = surface;
   if (pictures) {
     Object.assign(m, { map: pictures.map, normalMap: pictures.normal, roughnessMap: pictures.orm, metalnessMap: pictures.orm });
@@ -232,5 +227,3 @@ export function material(surface: string, pictures?: Pictures): THREE.MeshStanda
   }
   return m;
 }
-/** What a BatchedMesh with levels needs: the pixels that fade. */
-export const fading = (m: THREE.NodeMaterial) => { m.maskNode = fade() as any; return m; };
