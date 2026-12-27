@@ -27,7 +27,7 @@ export function createRoad(scene: THREE.Scene, at: (p: any, size: number) => any
 
   // ---- the asphalt
   const m = new THREE.MeshStandardNodeMaterial(), p = uv() as any, d = p.x, s = p.y, far = positionView.z.negate(), wide = d.abs();
-  const patch = at(vec2(d.mul(0.8), s), 13), large = at(vec2(d, s.mul(0.35)), 61), grit = texture(pebbles, p.div(0.42)) as any, grit2 = texture(pebbles, p.div(0.97).add(0.31)) as any;
+  const patch = at(vec2(d.mul(0.8), s), 13), large = at(vec2(d, s.mul(0.35)), 61), grit = texture(pebbles, p.div(0.17)) as any, grit2 = texture(pebbles, p.div(0.41).add(0.31)) as any;
   // Repairs: long rectangles in another grey, one half of the road wide.
   const cell = vec2(floor(d.div(WIDE)), floor(s.div(23))), dice = hash(cell.x.add(cell.y.mul(7)).add(400)), inside = s.div(23).fract().sub(0.5).abs().smoothstep(0.18, 0.183).oneMinus().mul(dice.step(0.3));
   const joint = Fn(() => { // cracks and seams, 1 where the road is open
@@ -62,7 +62,7 @@ export function createRoad(scene: THREE.Scene, at: (p: any, size: number) => any
   })();
   const slope = (t: any) => t.gb.sub(0.5) as any;
   const wave = slope(at(vec2(d, s), 7.5)).mul(0.05).add(slope(patch).mul(0.035)); // long and flat: this is what makes a mirrored lamp a tall streak
-  const rough = slope(grit).mul(0.55).add(slope(grit2).mul(0.4)).mul(far.smoothstep(6, 45).oneMinus().mul(0.8).add(0.2)).mul(mix(mix(float(1), float(0.34), film), float(0.02), puddle));
+  const rough = slope(grit).mul(0.4).add(slope(grit2).mul(0.2)).mul(far.smoothstep(4, 30).oneMinus().mul(0.85).add(0.15)).mul(mix(mix(float(1), float(0.34), film), float(0.02), puddle));
   const tilt = rough.add(wave.mul(mix(float(1), float(0.25), puddle))).add(vec2(d.sign(), 0).mul(d.abs().smoothstep(0, 0.02)).mul(joint).mul(0.4).mul(rain.oneMinus())).add(rings.mul(film).mul(level('particles')).mul(0.16));
   const k = varying(attribute('lean', 'vec2') as any) as any; // the way of the road, to turn its right and its ahead into the world
   m.normalNode = mix(normalView, transformNormalToView(vec3(tilt.x.mul(k.x).add(tilt.y.mul(k.y)).negate(), 1, tilt.x.mul(k.y).sub(tilt.y.mul(k.x)).negate()).normalize()), bumps).normalize() as any;
@@ -72,6 +72,17 @@ export function createRoad(scene: THREE.Scene, at: (p: any, size: number) => any
   asphalt.setAttribute('bend', new THREE.BufferAttribute(bends, 1)); asphalt.setAttribute('lean', new THREE.BufferAttribute(leans, 2));
   const road = new THREE.Mesh(asphalt, m);
   road.receiveShadow = true; group.add(road);
+
+  // ---- crushed stone between the asphalt and the grass
+  const loose = new THREE.MeshStandardNodeMaterial({ alphaTest: 0.5 }), stone = texture(pebbles, p.div(0.15)) as any, stone2 = texture(pebbles, p.div(0.33).add(0.4)) as any, worn2 = at(vec2(d, s), 3.7), trodden = wide.smoothstep(5, 6.4).oneMinus();
+  loose.colorNode = mix(vec3(0.1), mix(color(0x45433f), color(0x99948b), stone.a.mul(0.5).add(stone2.a.mul(0.3)).add(worn2.r.mul(0.2))).mul(worn2.a.mul(0.5).add(0.6)).mul(mix(float(1), float(0.7), trodden)).mul(mix(float(1), float(0.45), rain)), pbr) as any;
+  loose.opacityNode = wide.add(worn2.a.sub(0.5).mul(1.6)).add(stone.a.mul(0.25)).step(7.1) as any;
+  loose.roughnessNode = mix(float(0.92), float(0.5), rain) as any;
+  loose.normalNode = mix(normalView, transformNormalToView(vec3(slope(stone).x.add(slope(stone2).x), 1.2, slope(stone).y.add(slope(stone2).y).negate()).normalize()), bumps).normalize() as any;
+  for (const side of [-1, 1]) {
+    const row = [4.97, 5.6, 6.3, 7.2, 8.1].map((x, i) => ({ d: x * side, y: [-0.012, 0.03, 0.05, 0.06, 0.05][i] }));
+    const strip = new THREE.Mesh(band(side > 0 ? row : row.reverse(), -100, LENGTH + 100, 3), loose); strip.receiveShadow = true; extras.add(strip);
+  }
 
   // ---- a flat field for the plain start
   const sheet = new THREE.PlaneGeometry(6000, LENGTH + 2600, 1, 400).rotateX(-Math.PI / 2).translate(0, 0, -LENGTH / 2), up = sheet.attributes.position;

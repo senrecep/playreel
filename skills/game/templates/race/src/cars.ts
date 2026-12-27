@@ -13,7 +13,7 @@ import { level, off, shows } from './words.ts';
 
 /** Main colour, second colour and number of each car. The first is the player's. */
 export const TEAMS = [
-  { main: 0xc01410, second: 0xf2eee4, number: '7' }, { main: 0x0d3fa8, second: 0xf0b400, number: '21' }, { main: 0xe9e7e0, second: 0x0b6e5a, number: '4' },
+  { main: 0xa50d0b, second: 0xf2eee4, number: '7' }, { main: 0x0d3fa8, second: 0xf0b400, number: '21' }, { main: 0xe9e7e0, second: 0x0b6e5a, number: '4' },
   { main: 0xef7a08, second: 0x16181c, number: '63' }, { main: 0x14171b, second: 0xb8e024, number: '18' }, { main: 0xf0c30a, second: 0x7a1020, number: '35' },
 ];
 const AXLES = [-1.42, 1.33], TRACK = 0.8, FAR = 48;
@@ -54,13 +54,13 @@ export async function createCars(scene: THREE.Scene, field: ReturnType<typeof cr
   const slot = p.z.add(1.30).div(0.055), slots = slot.fract().sub(0.5).abs().smoothstep(0.2, 0.26).oneMinus().mul(line(p.x.abs(), 0.70, 0.9)).mul(line(p.z, -1.56, -1.23)).mul(n.y.step(0.5).oneMinus()).toVar();
   const dirt = at(vec2(p.z.add(who.mul(3)), p.y.add(p.x)), 0.9).a.smoothstep(0.35, 0.8).mul(p.y.smoothstep(0.1, 0.55).oneMinus()).mul(0.55).add(p.z.smoothstep(1.2, 2.3).mul(0.12)).toVar();
   const lacquer = mix(mix(mix(mainOf.rgb, secondOf, second), color(0xf4f2ec), disc), color(0x0c0d0f), digits.max(tail.mul(0))) as any;
-  const coat = new THREE.MeshPhysicalNodeMaterial({ clearcoat: 1, clearcoatRoughness: 0.04 });
+  const coat = new THREE.MeshPhysicalNodeMaterial({ clearcoat: 1, clearcoatRoughness: 0.04, specularIntensity: 0.35 }); // the coat mirrors, the colour under it hardly does
   coat.colorNode = mix(mix(mix(lacquer, color(0xf4f2ec), tail), color(0x050505), gaps.mul(0.85).max(slots)), color(0x2e2822), dirt.mul(0.7)).mul(pins.mul(0.5).oneMinus()) as any;
-  coat.metalnessNode = float(0.42).mul(disc.max(digits).oneMinus()).mul(gaps.max(slots).oneMinus()) as any;
+  coat.metalnessNode = float(0.18).mul(disc.max(digits).oneMinus()).mul(gaps.max(slots).oneMinus()) as any;
   coat.roughnessNode = mix(float(0.36), float(0.8), dirt.max(slots)) as any;
   (coat as any).clearcoatNode = gaps.max(slots).max(dirt).oneMinus();
   const grain = floor(p.mul(520)) as any, g1 = hash(grain.x.add(grain.y.mul(57)).add(grain.z.mul(131)).add(9000)), g2 = hash(grain.x.mul(3).add(grain.y.mul(17)).add(grain.z.mul(29)).add(7000));
-  const flakes = vec3(g1.sub(0.5), g2.sub(0.5), g1.add(g2).fract().sub(0.5)).mul(0.34).mul(far.smoothstep(4, 16).oneMinus());
+  const flakes = vec3(g1.sub(0.5), g2.sub(0.5), g1.add(g2).fract().sub(0.5)).mul(0.15).mul(far.smoothstep(4, 16).oneMinus());
   const dent = vec3(0, 0, 1).mul(p.z.add(0.74).sign().mul(gap(p.z.add(0.74))).add(p.z.sub(0.70).sign().mul(gap(p.z.sub(0.70))))).mul(0.6);
   // Beads of water on the clear coat, once it rains.
   const bead = (texture(pebbles, select(side.greaterThan(0.5), p.zy, p.xz).div(0.21)) as any).gb.sub(0.5).mul(rain).mul(far.smoothstep(5, 22).oneMinus()).mul(0.5);
@@ -90,8 +90,8 @@ export async function createCars(scene: THREE.Scene, field: ReturnType<typeof cr
   const glass = new THREE.MeshPhysicalNodeMaterial({ color: 0x11161a, roughness: 0.03, transparent: true, opacity: 0.42, side: THREE.DoubleSide });
   const helmet = plain(mix(vec3(0.72), mainOf.rgb, line(p.y, 0.965, 1.02).add(line(p.x.abs(), -1, 0.022)).clamp(0, 1)), 0.12), suit = plain(mix(secondOf.mul(0.55), vec3(0.03), at(p.xy, 0.5).a.mul(0.6)), 0.85);
   const kinds: Record<string, THREE.Material> = {
-    Paint: coat, Carbon: carbon, Rubber: rubber, Dark: plain(vec3(0.012), 0.75), Metal: plain(vec3(0.52, 0.53, 0.55), 0.3, 1), Rim: plain(vec3(0.09, 0.09, 0.1), 0.28, 0.9), Glass: glass, Lens: plain(vec3(0.012), 0.06), Helmet: helmet, Suit: suit,
-    LampWhite: glow(vec3(1, 0.95, 0.86), mix(float(5), float(22), rain)), LampRed: glow(vec3(1, 0.028, 0.012), mix(float(1.6), float(13), rain).add(brake.mul(34))),
+    Paint: coat, Carbon: carbon, Rubber: rubber, Dark: plain(vec3(0.035), 0.5), Metal: plain(vec3(0.52, 0.53, 0.55), 0.3, 1), Rim: plain(vec3(0.34, 0.33, 0.31), 0.32, 0.9), Glass: glass, Lens: plain(vec3(0.012), 0.06), Helmet: helmet, Suit: suit,
+    LampWhite: glow(vec3(1, 0.95, 0.86), mix(float(5), float(34), rain)), LampRed: glow(vec3(1, 0.012, 0.006), mix(float(1.6), float(7), rain).add(brake.mul(22))),
   };
   /** The same parts before the word PBR: a colour each, and nothing else. */
   const flat = Object.fromEntries(Object.keys(kinds).map((name) => [name, plain(({ Paint: mainOf.rgb, Carbon: vec3(0.06), Rubber: vec3(0.05), Dark: vec3(0.03), Metal: vec3(0.45), Rim: vec3(0.25), Glass: vec3(0.1), Lens: vec3(0.05), Helmet: vec3(0.75), Suit: vec3(0.1, 0.13, 0.3), LampWhite: vec3(0.9), LampRed: vec3(0.6, 0.03, 0.03) } as any)[name], 0.7)]));

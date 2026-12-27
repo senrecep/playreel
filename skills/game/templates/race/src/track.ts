@@ -13,6 +13,7 @@ const lively = (s: number) => ease(START + 60, START + 260, s) * ease(FINISH + 8
 ROUTE.bend = (s) => (15 * Math.sin(s * 0.0125 + 0.4) + 7.5 * Math.sin(s * 0.034) + 3 * Math.sin(s * 0.061 + 2)) * lively(s);
 ROUTE.rise = (s) => 6 * (1 - Math.cos(s * 0.00433)) + 1.6 * Math.sin(s * 0.021) * lively(s);
 ROUTE.bank = (s) => 7 + 1.4 * ROUTE.rise(s);
+ROUTE.bare = (s, d) => Math.abs(d) < RAIL * Math.hypot(1, slant(s)) + 0.15;
 
 /** A number for every metre, read between two of them. The drivers ask for bends a hundred times a step, and a road made of eight sines is slow. */
 function table(f: (s: number) => number) {

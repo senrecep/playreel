@@ -8,7 +8,7 @@ import {
 import { level } from './words.ts';
 
 /** `cover` 0 to 1, heights in metres, `thick` is how much a metre of cloud takes away, `steps` along the ray and `lit` towards the sun. */
-export const SKY = { cover: 0.46, coverRain: 0.74, low: 1050, high: 2500, thick: 0.017, steps: 44, lit: 5, wind: 11, haze: 0.00011, hazeRain: 0.0011, width: 2048, height: 512, slices: 16 };
+export const SKY = { cover: 0.3, coverRain: 0.7, low: 1050, high: 2500, thick: 0.017, steps: 44, lit: 5, wind: 11, haze: 0.00011, hazeRain: 0.0006, width: 2048, height: 512, slices: 16 };
 
 /** The ball under the sky is smaller than the earth, so the layer comes down to the horizon after 25 km and not after 110. */
 const BALL = 3e5;
@@ -46,12 +46,12 @@ export function createSky(renderer: THREE.WebGPURenderer, patches: THREE.Texture
   const noise = billows(), sun = uniform(toSun) as any, drift = uniform(0) as any, rain = level('ssr'), body = level('clouds');
   const low = live('low'), high = live('high'), cover = mix(live('cover'), live('coverRain'), rain).mul(body) as any;
   /** Sunlight on the top of a cloud, and the light of the sky on it. */
-  const beam = mix(vec3(8.4, 7.5, 6.2), vec3(4.6, 4.2, 3.7), rain), shine = mix(vec3(0.62, 0.74, 0.95), vec3(0.4, 0.44, 0.5), rain);
+  const beam = mix(vec3(8.4, 7.5, 6.2), vec3(2.9, 2.65, 2.4), rain), shine = mix(vec3(0.62, 0.74, 0.95), vec3(0.2, 0.23, 0.28), rain);
 
   /** The air without a cloud: deep above, pale at the horizon, warm around the sun. Before the clouds come it is one flat blue. */
   const air: any = Fn(([d]: any) => {
     const up = d.y.max(0), near = d.dot(sun).max(0);
-    const clear = mix(vec3(0.66, 0.82, 1.02), vec3(0.09, 0.24, 0.62), up.pow(0.42)), dull = mix(vec3(0.62, 0.66, 0.7), vec3(0.26, 0.3, 0.36), up.pow(0.5));
+    const clear = mix(vec3(0.66, 0.82, 1.02), vec3(0.09, 0.24, 0.62), up.pow(0.42)), dull = mix(vec3(0.44, 0.46, 0.48), vec3(0.12, 0.15, 0.2), up.pow(0.5));
     const glow = vec3(1, 0.86, 0.66).mul(near.pow(5).mul(0.35).add(near.pow(60).mul(1.1)));
     return mix(vec3(0.24, 0.5, 0.92), mix(clear, dull, rain).add(glow.mul(mix(float(1), float(0.8), rain))), body);
   });
@@ -120,6 +120,7 @@ export function createSky(renderer: THREE.WebGPURenderer, patches: THREE.Texture
 
   let slice = 0, round = 0, front = 0, last = NaN;
   const paint = (quad: THREE.QuadMesh, to: THREE.RenderTarget) => { renderer.setRenderTarget(to); quad.render(renderer); };
+  let weather = NaN;
   const some = (first: number, count: number) => {
     const wide = SKY.width / SKY.slices;
     work.scissorTest = true; work.scissor.set(first * wide, 0, count * wide, SKY.height);
@@ -127,18 +128,20 @@ export function createSky(renderer: THREE.WebGPURenderer, patches: THREE.Texture
   };
   const join = (much: number) => { blend.value = round ? much : 1; front = 1 - front; paint(joined[front], kept[front]); round++; turn.value = round % 32; };
   /** Moves the clouds. `t` in seconds, `at once` marches the whole picture some times, for the start and for pictures that must repeat. */
-  const update = (t: number, atOnce = false): boolean => {
+  const update = (t: number, atOnce = false, passed = 1 / 60): boolean => {
     drift.value = t * SKY.wind;
     if (atOnce && t === last && round > 7) return false; // nothing moved
     if (atOnce || !round || t < last) { const before = renderer.getRenderTarget(), clear = renderer.autoClear; renderer.autoClear = false; round = 0; for (let i = 0; i < 8; i++) { some(0, SKY.slices); join(1 / (i + 1)); } share.value = front; renderer.setRenderTarget(before); renderer.autoClear = clear; last = t; return true; }
     last = t;
     const before = renderer.getRenderTarget(), clear = renderer.autoClear;
     renderer.autoClear = false;
-    some(slice, 1);
-    slice = (slice + 1) % SKY.slices;
+    const count = Math.min(SKY.slices - slice, Math.max(1, Math.round(passed * 60))); // as fast on a slow screen as on a quick one
+    some(slice, count);
+    slice = (slice + count) % SKY.slices;
     // From the older picture to the newer one, over as many frames as the next one takes.
     share.value = front ? (slice || SKY.slices) / SKY.slices : 1 - (slice || SKY.slices) / SKY.slices;
-    if (!slice) join(0.22);
+    // While the weather changes, the old picture is worth nothing.
+    if (!slice) { const is = rain.value + body.value * 2; join(is === weather ? 0.22 : 0.85); weather = is; }
     renderer.setRenderTarget(before); renderer.autoClear = clear;
     return !slice;
   };
@@ -146,7 +149,7 @@ export function createSky(renderer: THREE.WebGPURenderer, patches: THREE.Texture
   const eye = positionWorld.sub(cameraPosition).normalize();
   const direct = new URLSearchParams(location.search).get('clouds') === 'screen';
   const disc = (d: any, open: any) => vec3(1, 0.9, 0.72).mul(d.dot(sun).smoothstep(0.99994, 0.99998).mul(open.pow(3)).mul(300)).mul(body);
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(4500, 48, 24), new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false }));
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(4500, 48, 24), new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, lights: false })); // without `lights: false` the light of light.ts would shade the sky too
   (dome.material as THREE.MeshBasicNodeMaterial).colorNode = Fn(() => {
     const s: any = direct ? whole(eye, march(eye, interleavedGradientNoise(screenCoordinate.xy.add(turn.mul(5.588)) as any))).toVar() : seen(eye).toVar();
     return vec4(s.rgb.add(disc(eye, s.a)), 1);
@@ -155,5 +158,5 @@ export function createSky(renderer: THREE.WebGPURenderer, patches: THREE.Texture
 
   /** 1 in the sun, less under a cloud: the same clouds, asked at one height along the way to the sun. */
   const shadow = (p: any) => { const q = p.add(sun.mul(float(500).add(low).sub(p.y).div(sun.y.max(0.1)))); return mix(float(1), density(vec3(q.x, 480, q.z), float(0.33), float(0)).mul(-9).exp().mul(0.82).add(0.18), body); };
-  return { dome, seen, air, shadow, update: (t: number, now = false) => { if (direct) turn.value = (turn.value + 1) % 32; return update(t, now); }, sun, rain, body, screenUV };
+  return { dome, seen, air, shadow, update: (t: number, now = false, passed?: number) => { if (direct) turn.value = (turn.value + 1) % 32; return update(t, now, passed); }, sun, rain, body, screenUV };
 }

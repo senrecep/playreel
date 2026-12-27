@@ -16,10 +16,12 @@ import { built, level, off } from './words.ts';
 
 export { off };
 export const LOOK = {
-  sunElevation: 21, sunAzimuth: 219, // degrees; azimuth 180 = straight ahead along -Z
-  sunColor: 0xffe2bd, sunIntensity: 7.2, sunRain: 0.42, skyLight: 1, exposure: 0.62, exposureRain: 0.8, shadowDistance: 170, brightest: 40,
-  blur: 0.5, bloom: 0.07, grain: 0.035, vignette: 0.3,
+  sunElevation: 33, sunAzimuth: 222, // degrees; azimuth 180 = straight ahead along -Z
+  sunColor: 0xffe2bd, sunIntensity: 7.2, sunRain: 0.42, skyLight: 1, exposure: 0.44, exposureRain: 0.86, shadowDistance: 170, brightest: 40,
+  blur: 0.5, bloom: 0.09, lamps: 7, grain: 0.035, vignette: 0.3,
 };
+/** world.ts writes the evening light of its lake into LOOK when it is loaded. main.ts puts this back. */
+export const DAY = { ...LOOK };
 const live = (key: keyof typeof LOOK) => uniform(LOOK[key]).onRenderUpdate(() => LOOK[key]) as any;
 
 /** `?gi=screen` finds the bounced light in the picture, `?gi=both` adds it to the light that is known beforehand. See light.ts. */
@@ -45,10 +47,11 @@ export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: T
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05;
   scene.add(sun);
+  const dull = new THREE.Color(0xdde6f0);
   const relight = () => {
     renderer.toneMappingExposure = THREE.MathUtils.lerp(LOOK.exposure, LOOK.exposureRain, rain.value);
     scene.environmentIntensity = LOOK.skyLight;
-    sun.color.set(LOOK.sunColor); sun.intensity = LOOK.sunIntensity * THREE.MathUtils.lerp(1, LOOK.sunRain, rain.value);
+    sun.color.set(LOOK.sunColor).lerp(dull, rain.value); sun.intensity = LOOK.sunIntensity * THREE.MathUtils.lerp(1, LOOK.sunRain, rain.value);
     sun.shadow.camera.far = LOOK.shadowDistance;
     sun.shadow.intensity = (level('shadow') as { value: number }).value;
     sunDirection.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - LOOK.sunElevation), THREE.MathUtils.degToRad(LOOK.sunAzimuth));
@@ -77,9 +80,9 @@ export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: T
   if (built('ssr')) {
     const wet = world.getTextureNode('shine');
     traced = ssr(convertToTexture(image), depth as any, world.getTextureNode('normal') as any, { metalnessNode: wet.r, roughnessNode: wet.g, camera } as any);
-    traced.resolutionScale = 0.5; traced.maxDistance.value = 24; traced.thickness.value = 0.5; traced.quality.value = 0.5;
+    traced.resolutionScale = 0.5; traced.maxDistance.value = 60; traced.thickness.value = 0.5; traced.quality.value = 0.5;
     const seen = traced.getTextureNode(), much = level('ssr');
-    image = vec4(image.rgb.mul(float(1).sub(wet.r.mul(seen.a.min(1)).mul(much))).add(seen.rgb.mul(much)), 1);
+    image = vec4(image.rgb.mul(float(1).sub(wet.r.mul(seen.a.min(1)).mul(much))).add(seen.rgb.mul(wet.r.step(0.002).oneMinus()).mul(much)), 1);
   }
   if (!off.has('traa')) image = traa(image, depth, motion, camera);
   if (!off.has('blur')) image = shutter(convertToTexture(image), motion, live('blur'));
@@ -90,8 +93,8 @@ export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: T
     image = vec4(image.rgb.mul(float(1).sub(thin.a)).add(thin.rgb), 1);
   }
   image = vec4(image.rgb.min(live('brightest')), 1);
-  // Mixed in and not added: a lens scatters a share of all light.
-  if (built('bloom')) image = vec4(mix(image.rgb, (bloom(image, 1, 0.72, 0) as any).rgb.div(3), live('bloom').mul(level('bloom'))) as any, 1);
+  // Mixed in and not added: a lens scatters a share of all light. A lamp counts for more than the screen can show of it, or a grey sky would glow as much as a red light in the spray.
+  if (built('bloom')) image = vec4(mix(image.rgb, (bloom(vec4(image.rgb.mul(image.r.max(image.g).max(image.b).smoothstep(2, 6).mul(live('lamps')).add(1)), 1) as any, 1, 0.68, 0) as any).rgb.div(3), live('bloom').mul(level('bloom'))) as any, 1);
   image = renderOutput(image);
   if (!off.has('grain')) image = vec4(image.rgb.add((rand(uv().add(uniform(0).onRenderUpdate(({ frameId }: any) => (frameId % 61) / 61)) as any) as any).sub(0.5).mul(live('grain')).mul(luminance(image.rgb).sqrt().mul(0.8).add(0.2))), 1);
   if (!off.has('vignette')) image = vec4(image.rgb.mul(screenUV.sub(0.5).length().smoothstep(0.38, 0.85).mul(live('vignette')).oneMinus()), 1);

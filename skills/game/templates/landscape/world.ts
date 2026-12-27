@@ -243,7 +243,7 @@ function plant(): Trees {
   for (let i = 0; i < (100 * (LENGTH + 1100)) / 3; i++) {
     const s = -300 + random() * (LENGTH + 1100), d = (random() < 0.5 ? -1 : 1) * random() ** 1.5 * 1300, x = roadX(s) + d, z = -s;
     const shore = inland(x, z);
-    if (shore < 5 || shore > 900 || Math.abs(d) < 7.5 || Math.hypot(s - HUT.s, d - HUT.d) < 9 || (d < 0 && d > -45 && s < 160)) continue;
+    if (shore < 5 || shore > 900 || Math.abs(d) < HALF + 4.9 || Math.hypot(s - HUT.s, d - HUT.d) < 9 || (d < 0 && d > -45 && s < 160)) continue;
     // Close to the road, clearings let the view through.
     const crowd = noise(x / 60, z / 60) + 0.5 * noise(x / 19, z / 19) + smoothstep(shore, 15, 90) * 0.55 - 0.12;
     if (crowd < random() * 0.4) continue;

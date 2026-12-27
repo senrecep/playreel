@@ -14,8 +14,8 @@ import { heading, roadHeight } from './track.ts';
 import { level, shows } from './words.ts';
 
 /** `rate` puffs per car and second, seconds they live, metres they grow to, how thick one is, and how many drops of rain. */
-export const SPRAY = { rate: 66, life: 1.5, size: 2.3, thick: 0.5, own: 0.55, rain: 4200, rainWidth: 1 };
-const MOST = 700, { lerp } = THREE.MathUtils;
+export const SPRAY = { rate: 120, life: 1.5, size: 2.6, thick: 0.24, own: 0.55, rain: 4200, rainWidth: 1 };
+const MOST = 1200, { lerp } = THREE.MathUtils;
 const live = (key: keyof typeof SPRAY) => uniform(SPRAY[key]).onRenderUpdate(() => SPRAY[key]) as any;
 /** A number between 0 and 1 for a whole number. The same puffs fly in every run. */
 const dice = (n: number, k: number) => { const v = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
@@ -36,12 +36,12 @@ export function createSpray(air: THREE.Scene, sky: ReturnType<typeof createSky>,
   const veil = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false, premultipliedAlpha: true, side: THREE.DoubleSide });
   veil.positionNode = here.add(axis(0).mul(positionLocal.x).add(axis(1).mul(positionLocal.y)).mul(size).mul(part.lessThan(1).select(float(1), float(0)))) as any;
   // Light on a puff, found once at each corner: the sky from above, the sun that shines through it from behind, and the lamps of the cars that stand in it.
-  const sun = uniform(new THREE.Color()).onRenderUpdate((_: any, self: any) => self.value.set(LOOK.sunColor).multiplyScalar(LOOK.sunIntensity * LOOK.sunRain) as any) as any;
+  const sun = uniform(new THREE.Color()).onRenderUpdate((_: any, self: any) => self.value.set(0xe8ecf0).multiplyScalar(LOOK.sunIntensity * LOOK.sunRain) as any) as any;
   const shine = varying(Fn(() => {
     const look_ = here.sub(cameraPosition).normalize(), toward = look_.dot(sky.sun).max(0), sum = sky.seen(vec3(look_.x, 0.35, look_.z).normalize(), 5).rgb.mul(0.62).add(sun.mul(toward.pow(6).mul(0.22).add(0.035))).toVar();
     Loop(CARS, ({ i }: any) => {
       const car = field.where.element(i), brake = field.paint.element(i).w, s = car.w.sin(), c = car.w.cos(), lamp = car.xyz.add(vec3(s.mul(-2.3), 0.62, c.mul(2.3))), d = here.sub(lamp), near = d.dot(d).add(0.35);
-      sum.addAssign(vec3(1, 0.05, 0.025).mul(brake.mul(3.2).add(0.42)).div(near));
+      sum.addAssign(vec3(1, 0.05, 0.025).mul(brake.mul(1.5).add(0.07)).div(near));
       const white = car.xyz.add(vec3(s.mul(2.4), 0.5, c.mul(-2.4))), e = here.sub(white), far = e.length().add(0.4), beam = e.x.mul(s).sub(e.z.mul(c)).div(far).smoothstep(0.86, 1);
       sum.addAssign(vec3(1, 0.93, 0.8).mul(beam).mul(5).div(far.mul(far).add(3)));
     });
@@ -51,7 +51,7 @@ export function createSpray(air: THREE.Scene, sky: ReturnType<typeof createSky>,
   const turn = seed.mul(6.283), q = c.x.mul(turn.cos()).sub(c.y.mul(turn.sin())), r = c.x.mul(turn.sin()).add(c.y.mul(turn.cos())), spot = vec3(q, r, 0).xy.mul(0.7).add(seed.mul(13));
   const torn = at(spot, 1.1).a.mul(0.55).add(at(spot.add(old.mul(0.12)), 0.43).r.mul(0.5));
   const round = c.length().mul(2).oneMinus().clamp(0, 1), shape = round.mul(round).mul(3).sub(torn.mul(0.9)).add(0.12).clamp(0, 1);
-  const alpha = shape.mul(old.oneMinus().max(0).pow(1.6)).mul(old.smoothstep(0, 0.04)).mul(live('thick')).mul(dense).mul(room.smoothstep(0, 0.9)).mul(positionView.z.negate().smoothstep(0.6, 3.4)).mul(much);
+  const alpha = shape.mul(old.oneMinus().max(0).pow(1.6)).mul(old.smoothstep(0, 0.04)).mul(live('thick')).mul(dense).mul(room.smoothstep(0, 0.9)).mul(positionView.z.negate().smoothstep(1.2, 6)).mul(much);
   veil.colorNode = vec4(shine.mul(torn.mul(0.5).add(0.72)), alpha) as any;
   const mesh = new THREE.Mesh(g, veil); mesh.frustumCulled = false; mesh.renderOrder = 1; air.add(mesh);
 
