@@ -43,12 +43,12 @@ from beside a puddle without him.
 
 Grain `grain`, shutter blur `blur`, dark corners `vignette`, smoothing `traa`, `rain` and `spray` have switches too. Behind the sled spray costs 0.7 ms, smoothing 0.5, blur 0.3, and rain nothing that could be measured.
 
-**The whole frame:** 11 ms behind the sled and 9.9 beside the puddle, at 2560x1440 on an RTX 4060 with WebGPU. With all thirteen off it is 2.6 ms, and at 1920x1080 the full picture takes 6.5. The light in the fog is the first thing to save on: fewer looks in `wetAir`.
+**The whole frame:** 11 ms behind the sled and 9.9 beside the puddle, at 2560x1440 on an RTX 4060 with WebGPU. With all thirteen off it is 2.6 ms, and at 1920x1080 the full picture takes 6.4. The light in the fog is the first thing to save on: fewer looks in `wetAir`.
 
 **How far to trust the table.** Each line stood between two pictures of the full scene and is compared with their mean, three times on another turn, and the middle one is written here. Three turns of one line lay 0.1 to 0.4 ms apart behind the sled and
 less than 0.1 beside the puddle, except mirror and contact shadows. So 0 means "less than 0.2". Two equal pictures differ in up to 1.4 % of their pixels: a share below 2 says little, look at the place itself.
 
-**WebGL 2** (`?off=webgpu`) draws the same picture: 1.2 % of the pixels differ, as many as between two equal pictures. It took 12 to 14 ms behind the sled, while other work was using the card, so do not compare that with the numbers above.
+**WebGL 2** (`?off=webgpu`) draws the same picture: 1.2 % of the pixels differ, as many as between two equal pictures. It took 12.0 ms behind the sled in a quiet moment and 18 while other work was using the card.
 
 ## Four that were new here
 
