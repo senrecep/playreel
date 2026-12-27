@@ -120,10 +120,11 @@ node "<this skill>/scripts/trial.mjs" start http://localhost:4181 -o trial/1/pla
 ```
 
 - Give the stranger `trial/1/player/task.txt` and nothing else: no code, no plan, no hint where the way is. Take three or four, and new ones after each repair.
-- **The limit is time of play, not a number of commands.** 90 commands were only two minutes of one game, and nobody could have arrived.
+- **The limit is time of play, not a number of commands.** 90 commands were only two minutes of one game, too short to arrive.
 - **Read from the track whether he arrived, not from his report.** It holds a second and a place for every 50 ms. `--where` names the part of the state, at first `player`. All tracks on one map show where everybody goes first.
 - Ask what he saw, where he wanted to go and why. That is the use of it: the first four strangers all failed on a way that 195 of 200 imitated players had climbed.
-- A visible window locks the mouse only while it is in front. For a WebGL game that needs the lock take `--headless`. It needs the hook of the web template. Tried on Linux with the 2D and the 3D starter.
+- A visible window locks the mouse only while it is in front. For a WebGL game that needs the lock take `--headless`. It needs the hook of the web template. The script was tried by hand on
+  Linux with the 2D and the 3D starter. The strangers of these numbers used an earlier one.
 - It is cheaper to ask with pictures first: "Can it be found" in `levels.md` of `playreel:game`. A person who has never seen the game still tells you more.
 
 ## 6. Report

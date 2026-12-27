@@ -68,7 +68,7 @@ if (new URLSearchParams(location.search).has('cave')) (await import('./cave.ts')
 
 - **Without the switch nothing of it is loaded, not one file.** Test it: collect `page.on('request')` in a run without the switch and look for its files. A model once came down for everybody, because its name was not
   in the list. So decide by a rule, one folder or one beginning of the name, and not by a list of names.
-- **What was made for the part must stay in it.** An effect for its narrow rooms also ran outside in the sun, and nobody was told. Play the old places with the switch on and off, and compare the pictures.
+- **What was made for the part must stay in it.** An effect for its narrow rooms also ran outside in the sun, until a reviewer saw it. Play the old places with the switch on and off, and compare the pictures.
 - **Open it in the release build too,** in every test round. There a late file can wait for ever for the one that waits for it: "Separate files" in `ship.md` of `playreel:game`.
 - **It opens for all when strangers find their way.** "Can it be found, not only reached" in `levels.md` of `playreel:game` has the steps: a checklist, imitated players, pictures, people who do not know the place.
 - **Before each release** measure the new build against the one online by turns (`photoreal.md` there), open saves of the online version (`story.md` there), and compare changed rules over the whole map (`levels.md`).
