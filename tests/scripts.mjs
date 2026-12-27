@@ -419,6 +419,10 @@ const tests = {
       assert.match(wrong({}, 5), /6 ms, the limit is 5/);
       assert.match(wrong({ card: 'google swiftshader' }), /software/);
       assert.match(wrong({ gpu: [] }), /only 0 times/);
+      const slow = judge([{ ...seen, gpu: [9, 9, 9], frame: [800, 800, 800, 800] }], { blank: 16.7 });
+      assert.deepEqual(slow.problems, [], 'a slow game is no broken measurement');
+      assert.match(slow.notes.join(), /only 1.3 pictures a second.*3 times/);
+      assert.match(wrong({ gpu: [9, 9, 9], frame: Array(100).fill(16) }), /only 3 times/);
       assert.match(judge([{ ...seen, mhz: 900, most: 3000 }], { blank: 37 }).notes.join(), /900 of 3000 MHz.*27 pictures/);
     } finally {
       for (const [name, old] of Object.entries(kept)) if (old) Object.defineProperty(globalThis, name, old); else delete globalThis[name];
@@ -642,6 +646,11 @@ save("walker.glb")
     const left = [];
     pool.each((thing) => left.push(thing.id));
     assert.deepEqual([made, new Set(used).size, left], [3, 3, [0, 2]]);
+    const few = createPool(4, (id) => ({ id })), [first, second, third] = [few.take(), few.take(), few.take()];
+    few.give(second.id); few.give(third.id);
+    const free = [few.take().id, few.take().id, few.take().id];
+    assert.deepEqual([new Set(free).size, free.includes(first.id)], [3, false], 'nothing in use is given out while others are free');
+    assert.equal(few.take(), first, 'a full pool takes back the oldest');
   },
   'the Cloudflare server keeps saves and refuses impossible moves, without an account'() {
     const server = join(work, 'server');

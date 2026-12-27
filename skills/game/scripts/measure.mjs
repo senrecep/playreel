@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // What one picture of the game costs the graphics card and the processor, view by view. Run it in the folder of the game. It opens a visible window.
 // node measure.mjs [view,view@2000 ...] [--keys KeyW,ShiftLeft] [--size 2560x1440] [--limit 11] [--query off=grain] [--out shots/measure] [--url http://...]
-//   [--run 10] plays on for 10 s after each view: garbage in a minute and the longest gap between two pictures. [--slow 6] makes the processor six times slower.
+//   [--run 10] plays on for 10 s after each view: garbage for each picture and in a minute, and the longest gap between two pictures. [--slow 6] makes the processor six times slower.
 // A view is `start` or a scenario() of the game; `@2000` plays on for 2000 ms with the --keys held. Then the world stands still.
 // Works without a change to the game: it times every pass from outside, with WebGPU and with WebGL 2.
 import { execFile } from 'node:child_process';
@@ -13,6 +13,8 @@ import { parseArgs } from 'node:util';
 
 /** Below this share of its highest clock the card saves power, and the same picture takes longer. */
 const AWAKE = 0.7, TRIES = 3;
+/** So many times of the card make a middle value. A slow game gets up to PATIENCE ms to show them. */
+const ENOUGH = 10, PATIENCE = 30_000;
 
 /** Runs in the page before the game does. Collects into window.__measure while `on` is true. */
 export function probe() {
@@ -139,15 +141,15 @@ export function probe() {
 /** Runs in the page: lets the game go on in real time. Memory that grows is garbage to come, and memory that falls is the collector at work. */
 async function playOn(ms) {
   const heap = () => performance.memory?.usedJSHeapSize ?? 0, next = () => new Promise(requestAnimationFrame);
-  let last = await next(), before = heap(), made = 0, longest = 0;
+  let last = await next(), before = heap(), made = 0, longest = 0, pictures = 0;
   const from = last;
   while (last - from < ms) {
     void __GAME__.advance(Math.min(100, Math.max(0, performance.now() - last)));
     const time = await next(), now = heap();
     made += Math.max(0, now - before); before = now;
-    longest = Math.max(longest, time - last); last = time;
+    longest = Math.max(longest, time - last); last = time; pictures++;
   }
-  return { garbage: performance.memory ? +((made / 1e6) * (60_000 / (last - from))).toFixed(1) : null, longest: +longest.toFixed(1) };
+  return { garbage: performance.memory ? +((made / 1e6) * (60_000 / (last - from))).toFixed(1) : null, each: performance.memory ? +(made / 1e3 / pictures).toFixed(1) : null, longest: +longest.toFixed(1) };
 }
 const at = (list, q) => (list.length ? +[...list].sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * q))].toFixed(2) : null);
 
@@ -155,10 +157,11 @@ const at = (list, q) => (list.length ? +[...list].sort((a, b) => a - b)[Math.min
 export function judge(views, { blank, limit = Infinity }) {
   const rows = [], problems = [], notes = [];
   for (const v of views) {
-    const row = { view: v.view, gpuMs: at(v.gpu, 0.5), p10: at(v.gpu, 0.1), p90: at(v.gpu, 0.9), cpuMs: at(v.cpu, 0.5), frameMs: at(v.frame, 0.5), longestMs: v.run?.longest ?? null, 'garbage MB/min': v.run?.garbage ?? null, draws: v.draws, triangles: v.triangles ?? null, passes: v.passes || null, MHz: v.mhz ?? null, 'load %': v.load ?? null };
+    const row = { view: v.view, gpuMs: at(v.gpu, 0.5), p10: at(v.gpu, 0.1), p90: at(v.gpu, 0.9), cpuMs: at(v.cpu, 0.5), frameMs: at(v.frame, 0.5), longestMs: v.run?.longest ?? null, 'garbage kB/picture': v.run?.each ?? null, 'garbage MB/min': v.run?.garbage ?? null, draws: v.draws, triangles: v.triangles ?? null, passes: v.passes || null, MHz: v.mhz ?? null, 'load %': v.load ?? null };
     rows.push(row);
     if (/swiftshader|llvmpipe|software|basic render/i.test(v.card)) problems.push(`${v.view}: drawn in software (${v.card}), so the times say nothing about a graphics card`);
-    else if (v.gpu.length < 10) problems.push(`${v.view}: only ${v.gpu.length} times came from the card. Does the browser have timer queries, and does the game draw in requestAnimationFrame?`);
+    else if (v.gpu.length < ENOUGH && v.gpu.length && v.frame.length < ENOUGH * 3) notes.push(`${v.view}: the game shows only ${+(1000 / row.frameMs).toFixed(1)} pictures a second, so the card was timed only ${v.gpu.length} times`);
+    else if (v.gpu.length < ENOUGH) problems.push(`${v.view}: only ${v.gpu.length} times came from the card. Does the browser have timer queries, and does the game draw in requestAnimationFrame?`);
     else if (row.gpuMs > limit) problems.push(`${v.view}: ${row.gpuMs} ms, the limit is ${limit}`);
     if (v.missed) problems.push(`${v.view}: ${v.missed} passes were not timed`);
     if (v.mhz < v.most * AWAKE) notes.push(`${v.view}: the card ran at ${v.mhz} of ${v.most} MHz, so the real time is shorter`);
@@ -240,6 +243,7 @@ async function main() {
         await wait(2000); // the card wakes up
         await page.evaluate(() => { __measure.gpu = []; __measure.cpu = []; __measure.frame = []; __measure.missed = 0; });
         const c = await watch(3000);
+        await page.waitForFunction((n) => __measure.gpu.length >= n || (!__measure.gpu.length && __measure.frame.length > 20), ENOUGH, { timeout: PATIENCE, polling: 200 }).catch(() => {}); // a slow game needs longer than that
         const got = await page.evaluate(() => { __measure.on = false; return structuredClone(__measure); });
         if (!best || c.mhz > best.mhz) best = { view: ms ? `${name}@${ms}` : name, ...got, ...c };
         if (!c.mhz || c.mhz >= c.most * AWAKE) break;
