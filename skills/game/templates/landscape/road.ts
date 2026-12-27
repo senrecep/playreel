@@ -1,10 +1,15 @@
 // The shape of the land and the line of the road. No imports, so the rules and the bot can ask it in plain Node as well as the view.
 
 /** Metres of road, and half its width. The lake lies at height 0. */
-export const LENGTH = 1600, HALF = 2.6;
+export let LENGTH = 1600, HALF = 2.6;
+/** Another length and width. Call it in a module that main.ts imports before world.ts, which lays its mesh by these numbers. */
+export const lay = (length: number, half: number) => { LENGTH = length; HALF = half; };
+/** For another game on the same land. Set it before anything asks for a height: `bend` in metres to the side, `rise` in metres up, `bank` in metres that lake and mountains
+ *  stay further away, `relief` in metres on top of the road, `bare` where no grass grows. templates/offroad/src/track.ts uses all of them. */
+export const ROUTE = { bend: (_s: number) => 0, rise: (_s: number) => 0, bank: (_s: number) => 0, relief: (_s: number, _d: number) => 0, bare: (_s: number, _d: number) => false };
 /** Middle of the road after s metres. The road runs along -Z, with the lake on its left. */
-export const roadX = (s: number) => 24 * Math.sin(s * 0.0063) + 7 * Math.sin(s * 0.019);
-export const roadY = (s: number) => 1.9 + 0.7 * Math.sin(s * 0.011 + 0.4);
+export const roadX = (s: number) => 24 * Math.sin(s * 0.0063) + 7 * Math.sin(s * 0.019) + ROUTE.bend(s);
+export const roadY = (s: number) => 1.9 + 0.7 * Math.sin(s * 0.011 + 0.4) + ROUTE.rise(s);
 /** Where the hut stands: metres along the road, and metres to its side. */
 export const HUT = { s: 70, d: -16 };
 
@@ -28,9 +33,9 @@ export function noise(x: number, y: number): number {
 /** Metres from the shore: above 0 on land, below 0 in the lake. */
 export function inland(x: number, z: number): number {
   const s = -z;
-  const east = roadX(s) - 6.5 - 21 * bell(s, HUT.s + 3, 17) - 9 * (1 + noise(s / 70, 3)) * ease(100, 190, s) - x;
+  const east = roadX(s) - 6.5 - ROUTE.bank(s) - 21 * bell(s, HUT.s + 3, 17) - 9 * (1 + noise(s / 70, 3)) * ease(100, 190, s) - x;
   const west = x + 430 + 150 * noise(s / 330, 9) - 90 * bell(s, 900, 260);
-  return -least(least(east, west, 40), least(s + 150, 1780 - s, 60), 90);
+  return -least(least(east, west, 40), least(s + 150, LENGTH + 180 - s, 60), 90);
 }
 
 /** Ridges: noise folded at zero, and each finer layer only where the coarser one is high, so valleys stay calm. */
@@ -71,19 +76,19 @@ function furrows(x: number, z: number, dx: number, dz: number): number {
 
 /** Height of the ground in metres. `rough = false` gives the same land as smooth hills. */
 export function height(x: number, z: number, rough = true): number {
-  const shore = inland(x, z), s = -z, d = x - roadX(s);
-  let y = shore < 0 ? -9 * (1 - Math.exp(shore / 16)) + shore * 0.012 : 1.7 * (1 - Math.exp(-shore / 5)) + shore * 0.07 * ease(0, 60, shore);
-  y += 0.55 * noise(x / 13, z / 13) * ease(1, 9, shore);
-  if (shore > 20) {
+  const shore = inland(x, z), s = -z, d = x - roadX(s), bank = ROUTE.bank(s), foot = shore - bank; // the mountains begin behind the bank
+  let y = shore < 0 ? -9 * (1 - Math.exp(shore / 16)) + shore * 0.012 : 1.7 * (1 - Math.exp(-shore / 5)) + foot * 0.07 * ease(0, 60, foot);
+  y += 0.55 * noise(x / 13, z / 13) * ease(1, 9, shore) + ROUTE.rise(s) * ease(1, 6 + bank, shore);
+  if (foot > 20) {
     if (rough) {
-      const h = massif(x, z, shore), e = 4;
+      const h = massif(x, z, foot), e = 4;
       y += h;
-      if (h > 6) y += furrows(x, z, (massif(x + e, z, inland(x + e, z)) - h) / e, (massif(x, z + e, inland(x, z + e)) - h) / e) * ease(6, 90, h) * ease(720, 400, h);
-    } else y += 330 * ease(20, 1100, shore) * (0.8 + 0.5 * noise(x / 900, z / 900));
+      if (h > 6) y += furrows(x, z, (massif(x + e, z, inland(x + e, z) - bank) - h) / e, (massif(x, z + e, inland(x, z + e) - bank) - h) / e) * ease(6, 90, h) * ease(720, 400, h);
+    } else y += 330 * ease(20, 1100, foot) * (0.8 + 0.5 * noise(x / 900, z / 900));
   }
   // The road is cut into the slope, and the hut has level ground.
   if (s > -120 && s < LENGTH + 120) y += (roadY(s) - 0.05 - y) * ease(HALF + 6, HALF + 0.4, Math.abs(d));
   return y + (2.1 - y) * ease(11, 6.5, Math.hypot(s - HUT.s, d - HUT.d));
 }
 /** The same, asked by metres along the road and metres to its side. */
-export const groundY = (s: number, d: number) => height(roadX(s) + d, -s);
+export const groundY = (s: number, d: number) => height(roadX(s) + d, -s) + ROUTE.relief(s, d);

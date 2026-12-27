@@ -1,0 +1,56 @@
+// Drives many seeded races in plain Node and prints the balance. Run: node tests/bot.ts [races]
+import assert from 'node:assert/strict';
+import { drive, EVENTS, Sim, STEP, type Input, type State } from '../src/sim.ts';
+import { FINISH, onRoad, RAIL, spot, START } from '../src/track.ts';
+import { TUNING as T } from '../src/tuning.ts';
+
+/** A good driver, a little unsure of the grip. `late` is a reaction time in steps. */
+const good = (nerve: number, late = 0) => {
+  const seen: Input[] = [];
+  return (s: State): Input => { seen.push({ ...drive(s.cars[0], s.cars, nerve), start: s.phase === 'ready' }); return seen[Math.max(0, seen.length - 1 - late)]; };
+};
+const happened: Record<string, number> = Object.fromEntries(EVENTS.map((name) => [name, 0]));
+function race(seed: number, policy: (s: State) => Input, count = false) {
+  const sim = new Sim(seed);
+  let changes = 0, near = 0, steps = 0, top = 0;
+  for (let i = 0; i < 260 / STEP && sim.state.phase !== 'won' && sim.state.phase !== 'lost'; i++) {
+    const was = sim.state.place;
+    sim.step(policy(sim.state));
+    const [me, ...others] = sim.state.cars;
+    if (sim.state.race > 1) { steps++; if (sim.state.place !== was) changes++; if (others.some((o) => Math.abs(o.s - me.s) < 30)) near++; }
+    top = Math.max(top, me.u);
+    for (const c of sim.state.cars) assert(Math.abs(c.d) <= RAIL && Number.isFinite(c.x + c.z + c.turn + c.u), `seed ${seed}: a car left the road`);
+  }
+  if (count) for (const event of sim.events) happened[event]++;
+  return { state: sim.state, changes, near: near / Math.max(1, steps), top };
+}
+
+const races = Number(process.argv[2] ?? 40), seeds = Array.from({ length: races }, (_, i) => i + 1);
+const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
+const tell = (name: string, runs: ReturnType<typeof race>[]) => ({ name, wins: runs.filter((r) => r.state.phase === 'won').length, place: +mean(runs.map((r) => r.state.place)).toFixed(1), seconds: +mean(runs.map((r) => r.state.race)).toFixed(1), changes: +mean(runs.map((r) => r.changes)).toFixed(1), nearOthers: +mean(runs.map((r) => r.near)).toFixed(2), kmh: Math.round(mean(runs.map((r) => r.top)) * 3.6) });
+const fair = seeds.map((n) => race(n, good(0.9), true)), late = seeds.map((n) => race(n, good(0.9, 6), true)), shy = seeds.map((n) => race(n, good(0.72), true));
+const flat = seeds.map((n) => race(n, (s) => ({ x: drive(s.cars[0], s.cars, 0.9).x, go: 1, start: true }), true)), idle = seeds.slice(0, 5).map((n) => race(n, () => ({ x: 0, go: 0, start: true }), true));
+console.table([tell('good', fair), tell('100 ms late', late), tell('careful', shy), tell('never brakes', flat), tell('idle', idle)]);
+console.log(JSON.stringify(happened));
+
+for (const [s, d] of [[200, 3], [900, -4], [1700, 5], [2500, 0]]) { const [a, b] = onRoad(...spot(s, d)); assert(Math.hypot(a - s, b - d) < 0.02, `${s} ${d} came back as ${a} ${b}`); }
+assert.deepEqual(race(7, good(0.9)), race(7, good(0.9)), 'the same seed must replay the same race');
+assert([...fair, ...late, ...shy, ...idle].every((r) => r.state.phase !== 'playing'), 'every race must end');
+const wins = fair.filter((r) => r.state.phase === 'won').length;
+assert(wins > 0 && wins < races, `the good driver wins ${wins} of ${races}`);
+assert(idle.every((r) => r.state.phase === 'lost'), 'doing nothing must not win');
+assert(shy.filter((r) => r.state.phase === 'won').length <= wins / 2, 'nerve must pay');
+assert(flat.filter((r) => r.state.phase === 'won').length <= wins / 2, 'who never brakes must not win');
+{ // The air behind a car makes a faster car.
+  const alone = new Sim(3), behind = new Sim(3);
+  for (const [sim, gap] of [[alone, 400], [behind, 12]] as const) {
+    sim.scenario('at-300'); sim.state.cars.length = 2;
+    const [me, other] = sim.state.cars; me.u = other.u = 50; other.s = me.s + gap; other.d = me.d; [other.x, other.z] = spot(other.s, other.d);
+    sim.step({ x: 0, go: 1, start: false });
+  }
+  assert(behind.state.cars[0].draft > 0.5 && behind.state.cars[0].u > alone.state.cars[0].u, 'the slipstream pulls');
+}
+const seconds = mean(fair.map((r) => r.state.race));
+assert(seconds > 60 && seconds < 110 && FINISH > START, `a race takes ${seconds} s`);
+const never = EVENTS.filter((name) => !happened[name]);
+assert(!never.length, `never happened: ${never.join(', ')}. Players will not see it either`);

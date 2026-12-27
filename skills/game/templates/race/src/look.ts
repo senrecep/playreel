@@ -1,0 +1,113 @@
+// The picture of the race: one pass over the scene, reflections in the wet road, smoothing, the air with rain and spray, and the lens.
+// It takes the place of look.ts of the cinematic template and keeps its names, so the land and the harness work with it.
+import * as THREE from 'three/webgpu';
+import {
+  cameraPosition, convertToTexture, diffuseColor, float, Fn, int, Loop, luminance, metalness, mix, mrt, normalView, output, pass, positionView, positionViewDirection, positionWorld, rand,
+  renderOutput, roughness, screenUV, uniform, uv, vec2, vec3, vec4, velocity,
+} from 'three/tsl';
+import { SunLight } from 'three/addons/lights/SunLight.js';
+import { SunLightNode } from 'three/addons/lights/SunLightNode.js';
+import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
+import { ssr } from 'three/addons/tsl/display/SSRNode.js';
+import { traa } from 'three/addons/tsl/display/TRAANode.js';
+import type { Settings } from './settings.ts';
+import { built, level, off } from './words.ts';
+
+export { off };
+export const LOOK = {
+  sunElevation: 21, sunAzimuth: 219, // degrees; azimuth 180 = straight ahead along -Z
+  sunColor: 0xffe2bd, sunIntensity: 7.2, sunRain: 0.42, skyLight: 1, exposure: 0.62, exposureRain: 0.8, shadowDistance: 170, brightest: 40,
+  blur: 0.5, bloom: 0.07, grain: 0.035, vignette: 0.3,
+};
+const live = (key: keyof typeof LOOK) => uniform(LOOK[key]).onRenderUpdate(() => LOOK[key]) as any;
+
+/** `?gi=screen` finds the bounced light in the picture, `?gi=both` adds it to the light that is known beforehand. See light.ts. */
+export const GI = new URLSearchParams(location.search).get('gi') ?? 'known';
+
+/** As in the cinematic look: the shutter is open for `open` of each frame. Velocity counts up the screen and from -1 to 1, hence (0.5, -0.5). */
+const shutter = (sharp: any, motion: any, open: any) => Fn(() => {
+  const at = uv(), move = motion.sample(at).xy.mul(vec2(0.5, -0.5)).mul(open).toVar(), sum: any = vec3(0).toVar();
+  Loop({ start: int(0), end: int(9), type: 'int', condition: '<' }, ({ i }) => { sum.addAssign(sharp.sample(at.add(move.mul(float(i).div(8).sub(0.5)))).rgb); });
+  return vec4(sum.div(9), 1);
+})();
+
+/** `air` is a scene of its own for all that is thin: rain, spray, sparks. It is drawn after the smoothing, which would wipe out a drop that is somewhere else in each picture. */
+export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: THREE.PerspectiveCamera) {
+  const renderer = new THREE.WebGPURenderer({ antialias: false, forceWebGL: off.has('webgpu') });
+  await renderer.init();
+  renderer.shadowMap.enabled = true;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+  SunLight.registerNode(SunLightNode);
+  const sun = new SunLight(), sunDirection = new THREE.Vector3(), rain = level('ssr') as { value: number };
+  sun.castShadow = built('shadow');
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05;
+  scene.add(sun);
+  const relight = () => {
+    renderer.toneMappingExposure = THREE.MathUtils.lerp(LOOK.exposure, LOOK.exposureRain, rain.value);
+    scene.environmentIntensity = LOOK.skyLight;
+    sun.color.set(LOOK.sunColor); sun.intensity = LOOK.sunIntensity * THREE.MathUtils.lerp(1, LOOK.sunRain, rain.value);
+    sun.shadow.camera.far = LOOK.shadowDistance;
+    sun.shadow.intensity = (level('shadow') as { value: number }).value;
+    sunDirection.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - LOOK.sunElevation), THREE.MathUtils.degToRad(LOOK.sunAzimuth));
+    sun.position.copy(sunDirection);
+  };
+  relight();
+
+  const world = pass(scene, camera, { samples: 0 }), bounce = built('gi') && GI !== 'known';
+  // How much a point mirrors: metal all of it, everything else by the angle, rough things nothing, and far things less, because there one step of the ray is a car long.
+  const slant = float(1).sub(normalView.dot(positionViewDirection).saturate()).pow(5);
+  const shine = metalness.max(slant.mul(0.96).add(0.04)).mul(roughness.smoothstep(0.2, 0.62).oneMinus()).mul(positionView.z.negate().smoothstep(60, 170).oneMinus()).mul(positionWorld.y.smoothstep(0.3, 0.5));
+  const needs: Record<string, any> = { output, velocity };
+  if (built('ssr') || bounce) needs.normal = vec4(normalView, 1);
+  if (built('ssr')) needs.shine = vec4(shine, roughness, 0, 1);
+  if (bounce) needs.paint = vec4(diffuseColor.rgb, 1);
+  world.setMRT(mrt(needs));
+  const motion = world.getTextureNode('velocity'), depth = world.getTextureNode('depth');
+  let image: any = world.getTextureNode('output'), traced: any;
+
+  if (bounce) {
+    const found = ssgi(image, depth, world.getTextureNode('normal'), camera) as any;
+    found.sliceCount.value = 2; found.stepCount.value = 8; found.radius.value = 5; found.thickness.value = 1.2; found.giIntensity.value = 10; found.aoIntensity.value = 1; found.resolutionScale = 0.5;
+    const light = found.getGINode(), dark = found.getAONode();
+    image = vec4(image.rgb.mul(mix(float(1), dark.r, level('gi'))).add(world.getTextureNode('paint').rgb.mul(light.rgb).mul(level('gi'))), 1);
+  }
+  if (built('ssr')) {
+    const wet = world.getTextureNode('shine');
+    traced = ssr(convertToTexture(image), depth as any, world.getTextureNode('normal') as any, { metalnessNode: wet.r, roughnessNode: wet.g, camera } as any);
+    traced.resolutionScale = 0.5; traced.maxDistance.value = 24; traced.thickness.value = 0.5; traced.quality.value = 0.5;
+    const seen = traced.getTextureNode(), much = level('ssr');
+    image = vec4(image.rgb.mul(float(1).sub(wet.r.mul(seen.a.min(1)).mul(much))).add(seen.rgb.mul(much)), 1);
+  }
+  if (!off.has('traa')) image = traa(image, depth, motion, camera);
+  if (!off.has('blur')) image = shutter(convertToTexture(image), motion, live('blur'));
+  if (built('particles')) {
+    // Spray hides what is behind it: in a stands how much of the picture is left.
+    const thin = pass(air, camera, { samples: 0, depthBuffer: false } as any);
+    air.background = null;
+    image = vec4(image.rgb.mul(float(1).sub(thin.a)).add(thin.rgb), 1);
+  }
+  image = vec4(image.rgb.min(live('brightest')), 1);
+  // Mixed in and not added: a lens scatters a share of all light.
+  if (built('bloom')) image = vec4(mix(image.rgb, (bloom(image, 1, 0.72, 0) as any).rgb.div(3), live('bloom').mul(level('bloom'))) as any, 1);
+  image = renderOutput(image);
+  if (!off.has('grain')) image = vec4(image.rgb.add((rand(uv().add(uniform(0).onRenderUpdate(({ frameId }: any) => (frameId % 61) / 61)) as any) as any).sub(0.5).mul(live('grain')).mul(luminance(image.rgb).sqrt().mul(0.8).add(0.2))), 1);
+  if (!off.has('vignette')) image = vec4(image.rgb.mul(screenUV.sub(0.5).length().smoothstep(0.38, 0.85).mul(live('vignette')).oneMinus()), 1);
+  const pipeline = new THREE.RenderPipeline(renderer, image);
+  pipeline.outputColorTransform = false;
+
+  // Slow machines get fewer pixels instead of fewer frames. It starts below zero, because shaders compile in the first seconds.
+  let ratio = Math.min(devicePixelRatio, 1.5), slow = -3;
+  const resize = () => { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); };
+  const setQuality = (quality: Settings['quality']) => { ratio = Math.min(devicePixelRatio, { low: 0.75, medium: 1.5, high: 2 }[quality]); slow = -3; resize(); };
+  const keepUp = (dt: number) => {
+    slow = dt > 1 / 45 ? slow + dt : slow > 0 ? Math.max(0, slow - dt) : slow;
+    if (slow < 1.5 || ratio <= 0.6) return;
+    slow = 0;
+    ratio = Math.max(0.6, ratio * 0.8);
+    resize();
+  };
+  return { renderer, sun, sunDirection, depth, eye: cameraPosition, traced, relight, resize, setQuality, keepUp, render: () => pipeline.render() };
+}
