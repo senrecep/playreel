@@ -1,6 +1,7 @@
 # Levels that can be finished
 
 Read this for platforms, rooms with keys, and maps made of tiles. A level is data, and a script proves that it has a way to the exit.
+**For a place in 3D, a climb or open ground** go to "Can it be found" and "Tests of the ground" below, before you build the way.
 
 ```bash
 R="<this skill>/templates/rules"
@@ -69,7 +70,7 @@ it went through a spot of 40 by 20 cm, and of 150 imitated players 1 got up.
 | **Pictures only.** Show a few views of the draft in the real light to somebody who knows nothing of the game: "Where would you walk?" Put the old version among them, so you see the scale | Old version: nobody saw the way. Draft: 3 of 3 |
 | **Strangers who play,** before the models are finished: `trial.mjs` in `playreel:playtest` | None of the first four finished the way that 195 of 200 imitated players had climbed. After the draft above 4 of 4 did, at the first start |
 
-- **Put the way where people look first.** Plot the first ten seconds of all strangers on one map. Four rounds of light, signs and closed side ways did not pull them away from one large bright
+- **Put the way where people look first.** Plot the first ten seconds of all strangers on one map. Four rounds of light, closed side ways and removed plates did not pull them away from one large bright
   plate, and it was no way. Making that plate the ramp worked at once. What is no way must not look like one.
 - **Aim the imitated players at the thing that draws the eye,** not at the first metre of your way. Aimed at the ramp they said 100 percent, while people walked to the plate beside it.
 

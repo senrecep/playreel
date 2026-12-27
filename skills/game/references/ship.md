@@ -33,7 +33,7 @@ npm run update      # builds two versions, updates from one to the other and che
 
 - **A part that waits for the file that waits for it never starts, and there is no error.** `main.ts` says `await import('./late.ts')` at its top level, and `late.ts` takes a value from `main.ts`. In a large game the bundler
   had put a shared file into the waiting one, so only the release build stood still and the dev server ran. Let a late file take only types from the game, or put what both need into a third file, and open every late part in the release build too.
-- **After publishing ask for every file, more than once.** New files can answer 404 for a short time. Ask again for a minute before you call it broken or go back, and never leave the question out.
+- **After publishing ask for every file, more than once.** New files can answer 404 for a minute, so do not go back after one error, and never leave the question out. How to ask without getting the stored 404 again: "Traps" in `cloudflare.md`.
 
 How to publish on Cloudflare: `cloudflare.md`. The update test ran against a small server with these headers. `wrangler dev` sent them too.
 The template itself was not deployed to Cloudflare or Netlify.

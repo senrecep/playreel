@@ -29,19 +29,27 @@ distance where they change.
 | `greenSkyPercent`, green as the highest channel in the upper fifth | 0.5 | 15.8 | 0 |
 
 **Is there a hole, does the outside show?** Do not search pictures for it, count. Paint the outside green and all else black, look from each room in six directions, and count the green points. Run with WebGL, not with
-`WebGPURenderer`: a closed room gave 0, a gap of 20 cm under its ceiling 1,736 of 393,216. Take several places in each room, and 1024 for thin slits.
+`WebGPURenderer`: a closed room gave 0, a gap of 20 cm under its ceiling 1,736 of 393,216. Take several places in each room, and 1024 for thin slits. **Hide a sky that is a mesh first,** a dome or a box: it is
+painted black too and closes every hole. Count once in the open: 0 there means that something still hides the outside.
 
 ```ts
 function holes(from: THREE.Vector3): number {
   const seen = new THREE.WebGLCubeRenderTarget(256), eye = new THREE.CubeCamera(0.05, 500, seen), side = new Uint8Array(256 * 256 * 4), sky = scene.background;
   scene.background = new THREE.Color(0, 1, 0);
-  scene.overrideMaterial = new THREE.MeshBasicMaterial({ color: 0, fog: false });
+  // Not scene.overrideMaterial: it has one side for all, and walls that are drawn from inside or from both sides would count as open.
+  const black = [THREE.FrontSide, THREE.BackSide, THREE.DoubleSide].map((s) => new THREE.MeshBasicMaterial({ color: 0, fog: false, side: s })), none = new THREE.MeshBasicMaterial({ visible: false });
+  const worn: [THREE.Mesh, THREE.Material | THREE.Material[]][] = [];
+  scene.traverse((o) => {
+    const m = o as THREE.Mesh, dress = (was: THREE.Material) => (m.isMesh && was.visible ? black[was.side] : none); // Smoke, lines and sprites are no walls.
+    if (m.material) { worn.push([m, m.material]); m.material = Array.isArray(m.material) ? m.material.map(dress) : dress(m.material); }
+  });
   eye.position.copy(from);
   eye.update(renderer, scene);
-  scene.background = sky; scene.overrideMaterial = null;
+  scene.background = sky;
+  for (const [m, was] of worn) m.material = was;
   let green = 0;
   for (let i = 0; i < 6; i++) { renderer.readRenderTargetPixels(seen, 0, 0, 256, 256, side, i); for (let k = 1; k < side.length; k += 4) if (side[k] > 128) green++; }
-  seen.dispose();
+  for (const thing of [seen, none, ...black]) thing.dispose();
   return green;
 }
 ```
