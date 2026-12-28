@@ -1,6 +1,6 @@
 # playreel
 
-**Tell Claude Code "it looks like plastic" or "it is slow".** You need not know what the cure is called. playreel gives Claude the techniques, a way to play your game by script, and the rule to show you a picture from before and after.
+**Your game works, but it looks like plastic. Tell Claude Code exactly that.** You need not know what the cure is called. playreel gives Claude the techniques, a way to play your game by script, and the rule to show you the picture before and after.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/race.jpg">
@@ -19,7 +19,8 @@ Type these in Claude Code, one line at a time:
 /plugin install playreel@playreel
 ```
 
-It is free, and covers browser games, Godot games, videos and 3D assets.
+playreel is free and works inside [Claude Code](https://claude.com/product/claude-code), which you need. It also makes 2D games with Phaser, Godot games, videos and 3D assets.
+The cures for "plastic" and "slow" are written for three.js. For Phaser and Godot they say what to look for, but bring no code.
 
 ## Put it into the game you already have
 
@@ -29,10 +30,14 @@ Open Claude Code in the folder of your game and say one of these:
 - "It looks like plastic. Add one technique at a time and show me before and after."
 - "Add rain and a wet floor."
 
-![A test game of plain boxes at night, twice. Before: a dull, dry floor. After: rain falls, and the floor mirrors a lamp, the boxes and the robot.](docs/yard.jpg)
+![The same second of a small delivery game, twice. Before: a red box van on a flat grey road between plain houses and cone trees. After: tyre-worn asphalt, brick and tiled roofs, fir trees with needles, high grass, long shadows, and hills under a cloudy sky.](docs/van.jpg)
 
-For this trial we wrote a small game of plain boxes without playreel, then added the rain and the floor. The game kept its loop and its boxes. The rain runs with the usual `WebGLRenderer` of three.js. The mirroring floor needs `WebGPURenderer`, so the game changed to that.
-No large game by somebody else was tried yet, so start on a branch. [What each part needs](skills/game/references/existing-game.md) is on its own page.
+A plain weekend game, written for this trial. "It looks like plastic" brought fourteen techniques, from a tone curve to grass and hills on the horizon, while the rules, the van and the village stayed where they were.
+It took six changed lines in the game and one new file, with nothing downloaded, on the usual `WebGLRenderer` of three.js.
+The card now needs 12 ms a frame instead of about 2, on an RTX 4060 at 2560x1440. Each technique has a switch, so you can drop what is too dear.
+
+[Both versions are here to run](docs/van), and [this page](skills/game/references/existing-game.md) says what each part needs.
+**No large game by somebody else was tried yet,** so start on a branch.
 
 ## What the techniques do
 
@@ -40,7 +45,8 @@ No large game by somebody else was tried yet, so start on a branch. [What each p
 
 These are three of the scenes that come with playreel, at the same moment of the game. On the left their techniques are switched off. That shows what the techniques add, not what Claude makes without playreel.
 
-You can check it yourself: put `?off=mist,grass` behind the address of the lake, and both are gone. [One list](skills/game/references/words.md) leads from everyday words to the technique, and [these pictures](docs/techniques.jpg) show twelve of them one by one.
+You can check it yourself. Tell Claude "Make the mountain lake from `landscape.md` and start it", then put `?off=mist,grass` behind its address, and both are gone. [That page](skills/game/references/landscape.md) names all its switches.
+[One list](skills/game/references/words.md) leads from everyday words to the technique, and [these pictures](docs/techniques.jpg) show twelve of them one by one.
 
 ## When it is slow
 
@@ -85,10 +91,10 @@ flowchart TD
   you --> say
 ```
 
-Two mistakes that this found in the race above:
+Two mistakes in the race above, and the tests that watch for them now:
 
-- **Holding the gas was enough to win.** A bot plays the rules without a picture. After the repair it loses all ten races that way.
-- **The forest flashed.** In 12 seconds of film the test counted 16 flashes. After the repair it counted none.
+- **Holding the gas was enough to win,** because the rails led the car round every bend. Now a hard hit costs speed. A bot holds only the gas for ten races, and the test fails if it wins one.
+- **The forest flashed, and the script did not see it.** It stopped the world for each picture. So a new test films 12 seconds of the running race: 16 flashes without the repair, none with it.
 
 ## The skills
 
@@ -97,9 +103,9 @@ Claude picks the skill by itself. If it does not, start your message with `/play
 | Skill | What you get |
 |---|---|
 | `playreel` | The right tool for the job, and a check of your machine |
-| `game` | A browser game in 2D (Phaser) or 3D (three.js) |
+| `game` | A browser game in 2D (Phaser) or 3D (three.js): one HTML file that you can send, or separate files with a notice when there is an update |
 | `godot` | A Godot game for desktop, web or mobile |
-| `video` | A video file made from code, or filmed from your web game |
+| `video` | An MP4, WebM or GIF made from code, or filmed from your web game |
 | `assets` | Free models, textures, fonts and sounds, with their licences written down |
 | `playtest` | Your game played by a script, with pictures to look at |
 

@@ -42,9 +42,12 @@ Models and people:
 
 These are the techniques that the front page switches off on the left:
 
-- **Lake:** displacement, rock and moss textures, cut-out needles, grass, soft shadows, light through leaves, a mirror, waves, mist and lit windows.
-- **Street:** light from signs, houses that differ, brick, a wet road, rings in the puddles, rooms behind the windows, cones of light, two kinds of shadow, darker doorways, glow, people, drops on the lens and colour grading. The rain is off too.
-- **Dungeon:** displaced stones, torch shadows, light from the walls, moonlight, darker joints, noise, moss, cracks, puddles, glass, mist, halos and grading. Its army has 420 skeletons.
+- **Lake, 11:** displacement, rock and moss textures, cut-out needles, grass, soft shadows, light through leaves, a mirror, waves, mist, lit windows and glow. Its page counts windows and glow as one.
+- **Street, 15:** light from signs, houses that differ, brick, a wet road, rings in the puddles, rooms behind the windows, cones of light, two kinds of shadow, darker doorways, glow, people, drops on the lens, colour grading and rain. The two shadows are two switches.
+- **Dungeon, 14:** displaced stones, torch shadows, light from the walls, moonlight, darker joints, noise, moss, cracks, puddles, glass, mist, halos, glow and grading. Its army has 420 skeletons.
+
+The small delivery game got fourteen: tone curve, light from the sky, clouds, haze, soft shadows, textures, normal maps, roughness maps, dusty paint with round edges, cut-out needles, grass, hills with a forest, ambient occlusion and colour grading.
+Glow was tried as well. It changed nothing here, so it went out again.
 
 There is also [a hero seen from behind](../skills/game/references/third-person.md), with a camera that gives way to your hand, and [a wide world](../skills/game/references/open-world.md) with far places that you see and walk to.
 
@@ -107,8 +110,16 @@ Where Blender is installed, it tests the model check too. `tools/pictures.mjs` t
 
 ## The pictures
 
-The pictures of the front page come from the templates, with their interface hidden and nothing painted in but the captions. `tools/pictures.mjs` plays the games, takes the pictures and lays them out.
-The film grain is off in the moving one, because grain doubles the size of the file. `ride.jpg` is from a game that an agent made from the cinematic template, without downloaded models or pictures.
-`yard.jpg` is from the trial in [the page for existing games](../skills/game/references/existing-game.md). That test game is not in this repository. The two pictures show the same moment, the second with the floor wet all over.
+Most pictures of the front page come from the templates, with their interface hidden. Nothing is painted in but the captions. `tools/pictures.mjs` plays the games, takes the pictures and lays them out.
+The film grain is off in the moving one, because grain doubles the size of the file. `ride.jpg` is from a game that an agent made from the cinematic template, without downloaded models or pictures. It shows the interface of that game.
+`van.jpg` is [the delivery game in this folder](van), 3.7 seconds after the start, with the up arrow held down. `main.js` is the game, `look.js` all that was added. Copy the folder, then:
+
+```
+npm install
+npm run dev
+```
+
+Put `?plain` behind the address for the game as it was, or `?off=grass,clouds` to take techniques away. The switches are `tone`, `sky`, `clouds`, `haze`, `shadow`, `textures`, `normal`, `rough`, `paint`, `needles`, `grass`, `hills`, `ao` and `grade`.
+
 `techniques.jpg` is the scene of "Twelve for the scene" in [the techniques](../skills/game/references/techniques.md).
 `preview.jpg` is the picture for links to the repository.

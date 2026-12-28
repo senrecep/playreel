@@ -1,6 +1,6 @@
 {
   "name": "playreel",
-  "description": "Say \"it looks like plastic\" or \"it is slow\", and Claude finds the technique, adds it, plays the game and shows the change as a picture and a number. For browser games (Phaser, three.js), Godot games, videos and 3D assets, with templates that run.",
+  "description": "Say \"it looks like plastic\" or \"it is slow\", and Claude finds the technique, adds it, plays the game and shows the change as a picture and a number. The cures are written for three.js. Also makes 2D games with Phaser, Godot games, videos and 3D assets, with templates that run.",
   "author": { "name": "senrecep" },
   "license": "MIT",
   "keywords": ["game", "game-development", "webgpu", "rendering", "performance", "playtest", "video", "animation", "phaser", "three.js", "godot", "hyperframes", "blender", "playwright"]

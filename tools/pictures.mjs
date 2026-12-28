@@ -1,6 +1,6 @@
 // Maintainers only. Takes the pictures of the README from running templates and lays them out. Nothing in them is painted by hand.
 // Make the games race, landscape, street, dungeon, offroad and slow in one folder, each as its page in skills/game/references says. In slow also run
-// `node tests/files.mjs`. In each: npx vite build --mode playtest --outDir dist-playtest
+// `node tests/files.mjs`. In each: npx vite build --mode playtest --outDir dist-playtest. Copy docs/van there too: npm install && npm run build
 //   node tools/pictures.mjs GAMES shoot    plays them and saves GAMES/shots, needs a graphics card
 //   node tools/pictures.mjs GAMES lay      lays the shots out and writes docs/, needs ffmpeg and the font Open Sans
 import { execFileSync } from 'node:child_process';
@@ -20,11 +20,13 @@ const WORDS = [['This is what I got', 'Boxes'], ['The boxes must be cars', 'Blen
   ['I want to feel the speed', 'Particles'], ['The lights are dull', 'Bloom']];
 const LAKE = 'displace,textures,needles,grass,shadow,sss,mirror,waves,mist,windows,bloom', STREET = 'spill,vary,textures,mirror,rings,rooms,cones,shadow,contact,ao,bloom,people,lens,grade,rain',
   DUNGEON = 'displace,shadow,bounce,moon,ao,noise,moss,cracks,wet,crystal,mist,air,bloom,grade';
+// The van starts by itself and has no menu. `plain` is the game before anything was added.
 /** Name, game, address, scenario, milliseconds to play, key held down, size. */
 const STILLS = [
   ['lake-off', 'landscape', `off=${LAKE}`, '', 1200], ['lake', 'landscape', '', '', 1200], ['street-off', 'street', `off=${STREET}`, '', 6000], ['street', 'street', '', '', 6000],
   ['dungeon-off', 'dungeon', `off=${DUNGEON}`, '', 8000], ['dungeon', 'dungeon', '', '', 8000], ['slow', 'slow', 'words=0', '', 1500], ['fast', 'slow', 'words=12', '', 1500],
   ['tunnel', 'slow', 'at=600', '', 500], ['mud', 'offroad', '', 'at-300', 2500, 'KeyW'], ['evening', 'landscape', 'hour=20.05', '', 1200],
+  ['van-off', 'van', 'plain', '', 3700, 'ArrowUp', [960, 720]], ['van', 'van', '', '', 3700, 'ArrowUp', [960, 720]],
   ['race-0', 'race', 'words=0&cam=three', 'at-1200', 1500, 'KeyW', [1280, 548]], ['race-10', 'race', 'cam=three', 'at-1200', 1500, 'KeyW', [1280, 548]],
 ];
 
@@ -89,13 +91,21 @@ const number = (picture, big, rows, red) => `<div>${src(picture)}<div style="pad
 const SHEETS = {
   // 7 and 150, and the rows below: the table in fast.md
   'speed.jpg': [1280, `<div class="two">${number('slow', '7', ['CPU 134 ms', '10,662 draw calls'], 'red')}${number('fast', '150+', ['CPU 5 ms', '479 draw calls'], '')}</div>`],
-  'before-after.jpg': [1280, `<div class="two large">${pair('lake', '10 techniques off', 'All on')}${pair('street', '14 and rain off', 'All on')}${pair('dungeon', '13 techniques off', 'All on')}</div>`],
-  // The trial in existing-game.md. Its game is not in this repository, so without its two shots the old picture stays.
-  ...(existsSync(join(shots, 'yard.png')) && { 'yard.jpg': [1280, `<div class="two large">${pair('yard', 'Before', 'Rain, a mirroring floor')}</div>`] }),
+  'before-after.jpg': [1280, `<div class="two large">${pair('lake', '11 techniques off', 'All on')}${pair('street', '15 techniques off', 'All on')}${pair('dungeon', '14 techniques off', 'All on')}</div>`],
+  'van.jpg': [1280, `<div class="two large">${pair('van', 'Before', '14 techniques later')}</div>`],
   'race.jpg': [1280, cut + bar('“This is what I got”', 'Ten techniques later')],
   'preview.jpg': [1280, `<div style="height:640px;overflow:hidden"><div style="height:480px;overflow:hidden">${cut}</div><div style="padding:14px 36px;display:flex;align-items:center;gap:56px"><b style="font-size:112px;font-weight:800">playreel</b>
     <span style="font-size:47px;line-height:1.2">Claude Code builds your game,<br>plays it and looks at the pictures.</span></div></div>`],
 };
+
+/** Still WebP pictures in a row as one moving WebP. The encoder of ffmpeg leaves out whatever looks almost like the picture before, and that stood as squares in the sky. */
+function film(stills, ms) {
+  const chunk = (name, ...parts) => { const body = Buffer.concat(parts), head = Buffer.alloc(8); head.write(name); head.writeUInt32LE(body.length, 4); return Buffer.concat([head, body, Buffer.alloc(body.length % 2)]); };
+  const three = (...numbers) => Buffer.concat(numbers.map((n) => Buffer.from([n, n >> 8, n >> 16])));
+  const at = stills.map((b) => b.indexOf('VP8 ', 12, 'latin1')), wide = stills[0].readUInt16LE(at[0] + 14) - 1, high = stills[0].readUInt16LE(at[0] + 16) - 1;
+  const frames = stills.map((b, i) => chunk('ANMF', three(0, 0, wide, high, ms), Buffer.from([2]), chunk('VP8 ', b.subarray(at[i] + 8, at[i] + 8 + b.readUInt32LE(at[i] + 4)))));
+  return chunk('RIFF', Buffer.from('WEBP'), chunk('VP8X', Buffer.from([2, 0, 0, 0]), three(wide, high)), chunk('ANIM', Buffer.alloc(6)), ...frames);
+}
 
 async function lay(browser) {
   const ffmpeg = (...args) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args]), work = join(shots, 'laid');
@@ -112,7 +122,8 @@ async function lay(browser) {
     const word = Number(file.match(/-(\d+)/)[1]), [said, name] = WORDS[word];
     await show(960, src(`loop/${file.slice(0, -4)}`) + bar(`“${said}”`, word ? `${word}&ensp;${name}` : ''), join(work, `${file.slice(0, 3)}.png`));
   }
-  ffmpeg('-framerate', '8', '-i', join(work, '%03d.png'), '-vf', 'scale=832:-2:flags=lanczos', '-c:v', 'libwebp_anim', '-quality', '52', '-compression_level', '6', '-loop', '0', join(docs, 'race.webp'));
+  ffmpeg('-i', join(work, '%03d.png'), '-vf', 'scale=800:-2:flags=lanczos', '-c:v', 'libwebp', '-quality', '45', '-compression_level', '6', '-f', 'image2', join(work, '%03d.webp'));
+  writeFileSync(join(docs, 'race.webp'), film(readdirSync(work).filter((f) => f.endsWith('.webp')).sort().map((f) => readFileSync(join(work, f))), 125));
   for (const f of readdirSync(docs)) if (/jpg|webp/.test(f)) console.log(f, Math.round(statSync(join(docs, f)).size / 1000), 'kB');
 }
 
