@@ -3,6 +3,7 @@
 // node measure.mjs [view,view@2000 ...] [--keys KeyW,ShiftLeft] [--size 2560x1440] [--limit 11] [--query off=grain] [--out shots/measure] [--url http://...] [--against http://...] [--rounds 4]
 //   [--run 10] plays on for 10 s after each view: garbage for each picture and in a minute, and the longest gap between two pictures. [--slow 6] makes the processor six times slower.
 // --against is the old build and --url the new one: both are opened by turns, old, new, old, new, so heat and other programs hit both alike.
+//   To time one switch give the same address twice: --url 'http://localhost:5173/?off=ao' --against http://localhost:5173
 // A view is `start` or a scenario() of the game; `@2000` plays on for 2000 ms with the --keys held. Then the world stands still.
 // Works without a change to the game: it times every pass from outside, with WebGPU and with WebGL 2.
 import { execFile } from 'node:child_process';
@@ -245,7 +246,7 @@ async function main() {
       const tools = await page.context().newCDPSession(page), brake = (rate) => tools.send('Emulation.setCPUThrottlingRate', { rate });
       await page.addInitScript(probe);
       const address = new URL(home);
-      address.search = new URLSearchParams([['test', '1'], ...new URLSearchParams(o.query)]).toString();
+      address.search = new URLSearchParams([['test', '1'], ...address.searchParams, ...new URLSearchParams(o.query)]).toString();
       const from = performance.now();
       await page.goto(address.href);
       const hook = await page.waitForFunction(() => window.__GAME__?.ready, null, { timeout: 90_000 }).then(() => true, () => false);

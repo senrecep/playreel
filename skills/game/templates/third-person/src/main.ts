@@ -12,7 +12,7 @@ import { settings, use } from './settings.ts';
 import { between, Sim, type GameEvent } from './sim.ts';
 import { playEvent, playMusic } from './sound.ts';
 
-const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: new URLSearchParams(location.search).get('off') === 'webgpu' });
+const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: (new URLSearchParams(location.search).get('off') ?? '').split(',').includes('webgpu') });
 await renderer.init();
 // WebGL tells the page about a lost graphics card by itself, WebGPU does not. index.html shows the message.
 const lost = renderer.onDeviceLost;
