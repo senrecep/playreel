@@ -5,6 +5,7 @@ export interface Settings {
   volume: number; effects: number; music: number;
   quality: 'low' | 'medium' | 'high';
   shake: boolean; frameRate: boolean;
+  look: number; follow: boolean; // For third-person.md. Without a camera behind a figure nobody listens, and the menu leaves them out.
 }
 type Key = keyof Settings;
 
@@ -14,6 +15,8 @@ export const SETTINGS: { [K in Key]: { label: string; value: Settings[K]; of?: r
   effects: { label: 'Effects', value: 1 },
   music: { label: 'Music', value: 0.6 },
   quality: { label: 'Picture', value: 'medium', of: ['low', 'medium', 'high'], more: true },
+  look: { label: 'Camera speed', value: 0.5 },
+  follow: { label: 'Camera turns by itself', value: true, more: true },
   shake: { label: 'Shake and flashes', value: !matchMedia('(prefers-reduced-motion: reduce)').matches, more: true },
   frameRate: { label: 'Show frame rate', value: false, more: true },
 };
