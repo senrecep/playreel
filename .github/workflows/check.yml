@@ -88,6 +88,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run typecheck
       - run: npm run play ${{ matrix.play }}
+      - if: matrix.view == 'three' # the figure with a camera behind it: rules and types. tests/shell.spec.ts belongs to the starter
+        run: cp -R . ../walk && cd ../walk && cp ../skills/game/templates/parts/{follow,walk,stick}.ts src/ && cp -R ../skills/game/templates/third-person/. . && rm tests/shell.spec.ts && npm run bot && npm run typecheck
       - if: matrix.view == 'cinematic' # another world for the same view, only its types
         run: cp ../skills/game/templates/landscape/*.ts src/ && npm run typecheck
       - if: matrix.view == 'cinematic' # the race stands on that land, with rules of its own

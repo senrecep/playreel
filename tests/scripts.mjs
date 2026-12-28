@@ -749,6 +749,26 @@ save("walker.glb")
     const lacking = run(process.execPath, ['tests/bot.ts'], game);
     assert.ok(lacking.status === 1 && lacking.err.includes('never happened in 100 games: thirst'), lacking.err);
   },
+  'the camera behind a figure stays out of walls and leaves the hand alone, and its bot notices when it does not'() {
+    const game = join(work, 'walk');
+    cpSync(script('game/templates/web'), game, { recursive: true, filter: (f) => !/node_modules|dist|test-results|shots/.test(basename(f)) });
+    for (const file of ['follow', 'walk', 'stick']) cpSync(script(`game/templates/parts/${file}.ts`), join(game, `src/${file}.ts`));
+    cpSync(script('game/templates/third-person'), game, { recursive: true });
+    const bot = () => run(process.execPath, ['tests/bot.ts', '10'], game), good = bot();
+    assert.equal(good.status, 0, good.err);
+    for (const [file, right, wrong, says] of [
+      ['follow', 'const free = full * sweep(place, at, behind(full), look);', 'const free = full;', /does not see him/],
+      ['follow', 'eye.rest = hand.hand || dx || dy ? 0 :', 'eye.rest =', /after the hand/],
+      ['walk', 'body.air <= w.late + 1e-9', 'body.ground', /after the edge/],
+    ]) {
+      const path = join(game, `src/${file}.ts`), text = readFileSync(path, 'utf8');
+      assert.ok(text.includes(right), right);
+      writeFileSync(path, text.replace(right, wrong));
+      const bad = bot();
+      assert.ok(bad.status === 1 && says.test(bad.err), `${wrong}: ${bad.err.slice(0, 400)}`);
+      writeFileSync(path, text);
+    }
+  },
   async 'the client of a room leaves a line that went silent, and calls again'() {
     const { joinRoom } = await import(pathToFileURL(script('game/templates/cloudflare/client/online.ts')));
     const lines = [], before = globalThis.WebSocket;
