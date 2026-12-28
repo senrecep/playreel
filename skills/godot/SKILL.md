@@ -11,10 +11,10 @@ Work with text files and the command line. The person can open the same project 
 
 ```
 cp -R "<this skill>/template/." my-game
-node "<this skill>/scripts/godot-check.mjs" my-game --script res://test/balance.gd --capture res://test/capture.gd
+node "<this skill>/scripts/godot-check.mjs" my-game --script res://test/balance.gd --script res://test/pace.gd --capture res://test/capture.gd
 ```
 
-The check imports the project, runs it, plays 100 seeded games without a window, then plays the real game and saves a contact
+The check imports the project, runs it, plays 100 seeded games without a window, measures how evenly the picture moves at 144 pictures a second, then plays the real game and saves a contact
 sheet to `my-game/shots/sheet.png`. Open that picture. On a Linux server without a display, put `xvfb-run` in front.
 
 | File | Holds |
@@ -23,6 +23,7 @@ sheet to `my-game/shots/sheet.png`. Open that picture. On a Linux server without
 | `main.gd`, `main.tscn` | The view and the input |
 | `test/bot.gd` | A fair player |
 | `test/balance.gd` | 100 games with the bot, and the checks on them |
+| `test/pace.gd` | Whether the picture trembles on a fast screen |
 | `test/capture.gd` | Plays through real input actions while frames are saved. `_jump()` skips to the end of a won and of a lost game |
 | `default_bus_layout.tres` | A limiter on the master bus, so that many sounds at once do not clip |
 
@@ -63,6 +64,16 @@ Three results from Godot 4.8 on macOS:
   person has the hardware and needs its effects.
 - For 3D physics the template uses Jolt, which is part of Godot since 4.4.
 - Use `Input` actions, never key codes, in game code. The capture script presses the same actions.
+
+## Even on every screen
+
+The rules go in 60 steps a second. Drawn as they are, the player and the rocks changed their speed by 200 percent from one picture to the next at 144 pictures a second. `shown()` in `main.gd`
+draws each thing between its last two places, by `Engine.get_physics_interpolation_fraction()`, and then it was below 0.1 percent. The price is a picture that is one step, 17 ms, behind.
+
+- `shown()` needs a key for each thing: here the x of a body, which never changes. Give yours a number, or a rock takes the place of the one before it when that one is gone.
+- Once the player, the enemies and the camera are nodes, set `physics/common/physics_interpolation=true` and move them in `_physics_process`. Then Godot does it, and `shown()` can go. Call
+  `reset_physics_interpolation()` after a jump. This way was not tried here.
+- `physics_jitter_fix` is 0 in `project.godot`. It bends the clock of the physics, and that makes the share of a step wrong.
 
 ## Finished means
 

@@ -15,6 +15,7 @@ window/stretch/aspect="keep"
 
 [physics]
 
+common/physics_jitter_fix=0.0
 3d/physics_engine="Jolt Physics"
 
 [rendering]
