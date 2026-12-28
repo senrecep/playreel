@@ -208,7 +208,7 @@ export function createPerson(wear: Wear, paint: THREE.Material) {
   const bones: Record<string, THREE.Bone> = {};
   for (const name of NAMES) { const b = bones[name] = new THREE.Bone(), [parent, at] = JOINTS[name]; b.position.set(...at); if (parent) { b.position.sub(C.set(...JOINTS[parent][1])); bones[parent].add(b); } }
   const mesh = new THREE.SkinnedMesh(g, paint);
-  mesh.add(bones.hips); mesh.bind(new THREE.Skeleton(NAMES.map((n) => bones[n]))); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; // its sphere knows nothing of the pose
+  mesh.add(bones.hips); mesh.bind(new THREE.Skeleton(NAMES.map((n) => bones[n]))); mesh.castShadow = mesh.receiveShadow = true; mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.7); // for every pose, so that nobody behind the camera is drawn and three.js need not ask each vertex
 
   const world: Record<string, { p: THREE.Vector3; q: THREE.Quaternion }> = Object.fromEntries(NAMES.map((n) => [n, { p: new THREE.Vector3(), q: new THREE.Quaternion() }]));
   const e = new THREE.Euler(), q = new THREE.Quaternion(), r = new THREE.Quaternion(), dir = new THREE.Vector3(), pole = new THREE.Vector3(), axis = new THREE.Vector3(), mid = new THREE.Vector3(), goal = new THREE.Vector3();
