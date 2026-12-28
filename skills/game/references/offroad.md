@@ -89,9 +89,10 @@ its body leans, that braking dips the nose, that it slips more and sinks deeper 
 - **The clock stood still for 20 s after a slow start.** While shaders compiled, the time that the browser gives to a frame fell behind the clock, and one step backwards had to be made up first. `harness.ts` now takes no time below 0.
 - **Mist that was paid for in every puff.** The mist is worked out in each material, so 900 thin veils of spray over each other cost 3 ms more. `veil.fog = false`.
 - **A mirror that built every shader anew.** To save the mist, `scene.fogNode` was set to null while the mirror drew. The game then made one picture a second: a change of the fog makes all materials compile again. Count the pictures as well as the time.
+- **Pools like spilled green paint.** Far pools mirror the small picture of the surroundings (`createSkyline`), and its trees were one height and one green. Now each piece has its own, and the green is darker and greyer.
 
 **Still weak:** nobody sits in the car, and its body has plain faces: a camera nearer than 3 m wants a real model. The people have bones but simple faces and hands. From a camera
-at 30 cm you see that a blade of grass ends in a straight edge.
+at 30 cm you see that a blade of grass ends in a straight edge. In a far pool the true mirror and that small picture meet in a line.
 
 ## Where the code is
 

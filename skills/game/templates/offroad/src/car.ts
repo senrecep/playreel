@@ -86,7 +86,7 @@ export function createCar(scene: THREE.Scene, at: (p: any, size: number) => any)
   })() as any;
   const chrome = make(0xb9bcc0, 0.22, 1), rubber = make(0x1a1a1a, 0.92), can = muddy(make(0x5c6438, 0.6));
   const lamp = make(0x111111, 0.1, 0, { clearcoat: 1 }), red = make(0x5a0906, 0.18, 0, { clearcoat: 1 }), amber = make(0x8a3c04, 0.2, 0, { clearcoat: 1 });
-  lamp.emissiveNode = vec3(1, 0.93, 0.8).mul(g.x.mul(170).sin().mul(0.35).add(0.65)).mul(2.6) as any; 
+  lamp.emissiveNode = vec3(1, 0.93, 0.8).mul(g.x.mul(170).sin().mul(0.35).add(0.65)).mul(2.6) as any;
   // Red glass is ribbed, and the bulb behind it makes one place brighter than the rest.
   red.emissiveNode = vec3(1, 0.05, 0.02).mul(stop.mul(5).add(0.35)).mul(g.x.mul(260).sin().mul(0.3).add(0.7)).mul(vec2(g.x.abs().sub(0.8), g.y.sub(0.24)).length().mul(-14).exp().mul(1.6).add(0.35)) as any;
 

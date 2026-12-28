@@ -2,6 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { attribute, cameraPosition, exp, float, mix, output, pmremTexture, positionWorld, uniform, vec3, vec4 } from 'three/tsl';
 import { LOOK, off } from './look.ts';
+import { makeRng } from './rng.ts';
 import { height, roadX, roadY } from './road.ts';
 
 /** `clear` is how many times thicker the air is than on a clean day, so that hills 1 km away look like mountains 10 km away. `layer` is the height in metres in which
@@ -26,12 +27,12 @@ export function createAir(scene: THREE.Scene): void {
 /** What shiny things mirror. The light of the sky knows no mountains, so wet mud and paint would glow with a horizon that is behind a rock. This is the same sky with the
  *  true skyline of the place in front of it, measured in the height map. `at(s)` makes it new every 150 m. ?off=skyline takes it away. */
 export function createSkyline(renderer: THREE.WebGPURenderer, scene: THREE.Scene, materials: THREE.MeshStandardNodeMaterial[]) {
-  const sky = scene.children.find((o: any) => o.isSkyMesh || o.showSunDisc) as any, room = new THREE.Scene(), pmrem = new THREE.PMREMGenerator(renderer), TURNS = 90, R = 200;
-  // Four rings: the ground under the car, the foot of the trees, their tops, the ridge.
+  const sky = scene.children.find((o: any) => o.isSkyMesh || o.showSunDisc) as any, room = new THREE.Scene(), pmrem = new THREE.PMREMGenerator(renderer), TURNS = 360, R = 200, random = makeRng(5);
+  // Four rings: the ground under the car, the foot of the trees, their tops, the ridge. Trees of one height and one green make a pool look like spilled paint.
   const ring = new THREE.BufferGeometry(), pos = new Float32Array(TURNS * 4 * 3), paint = new Float32Array(TURNS * 4 * 3), index: number[] = [];
-  const colors = [0x2c2a1a, 0x2a3018, 0x1c2a1a, 0x46536a].map((c, i) => new THREE.Color(c).multiplyScalar([7, 6, 5.5, 4][i]));
+  const tone = new THREE.Color(), crown = Array.from({ length: TURNS }, () => 0.45 + random() * 0.9), colors = [0x2c2a1a, 0x2a2c1e, 0x1d2620, 0x46536a].map((c, i) => new THREE.Color(c).multiplyScalar([7, 6, 5.5, 4][i]));
   for (let i = 0; i < TURNS; i++) for (let r = 0; r < 4; r++) {
-    colors[r].toArray(paint, (r * TURNS + i) * 3);
+    tone.copy(colors[r]).multiplyScalar(r === 1 || r === 2 ? 0.35 + random() * 0.75 : 1).toArray(paint, (r * TURNS + i) * 3);
     if (r) { const a = (r - 1) * TURNS + i, b = (r - 1) * TURNS + ((i + 1) % TURNS); index.push(a, a + TURNS, b, b, a + TURNS, b + TURNS); }
   }
   ring.setAttribute('position', new THREE.BufferAttribute(pos, 3)); ring.setAttribute('tone', new THREE.BufferAttribute(paint, 3)); ring.setIndex(index);
@@ -46,7 +47,7 @@ export function createSkyline(renderer: THREE.WebGPURenderer, scene: THREE.Scene
       const a = (i / TURNS) * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a);
       let steep = 0;
       for (let t = 30; t < 2200; t *= 1.09) steep = Math.max(steep, (height(x + dx * t, z + dz * t) - y) / t);
-      const trees = Math.max(0.03, Math.min(steep * 0.5, 0.16));
+      const trees = Math.max(0.03, Math.min(steep * 0.5, 0.16)) * crown[i];
       [[2, -20], [R, -2], [R, trees * R], [R, Math.max(steep, trees) * R]].forEach(([far, up], r) => pos.set([dx * far, up, dz * far], (r * TURNS + i) * 3));
     }
     ring.attributes.position.needsUpdate = true;
