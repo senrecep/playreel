@@ -11,7 +11,7 @@ import { use } from './settings.ts';
 import { wetLens } from './wet.ts';
 
 export const LOOK = {
-  exposure: 1, lamps: 190, shops: 34, sky: 0.7, fog: 0.0085, cones: 0.3, ambient: 1.25,
+  exposure: 1, lamps: 190, shops: 34, sky: 0.7, fog: 0.0085, cones: 0.3, ambient: 4,
   brightest: 14, bloom: 0.09, blur: 0.5, drops: 0.45, grade: 1, grain: 0.05, vignette: 0.35,
 };
 const live = (key: keyof typeof LOOK) => uniform(LOOK[key]).onRenderUpdate(() => LOOK[key]) as any;

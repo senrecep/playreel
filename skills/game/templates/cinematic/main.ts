@@ -8,6 +8,7 @@ import { createInput } from './input.ts';
 import { createLook, LOOK } from './look.ts';
 import { still } from './picture.ts';
 import { HALF, LENGTH, roadX, roadY } from './road.ts';
+import { createRider } from './rider.ts';
 import { use } from './settings.ts';
 import { between, Sim, type Body, type State } from './sim.ts';
 import { playEvent, playMusic } from './sound.ts';
@@ -34,30 +35,7 @@ const lane = (x: number) => (x / T.width - 0.5) * 2 * (HALF - 0.4);
 const travelled = (t: number) => 20 + (T.rockSpeed * t + (T.rockSpeedPerSecond * t * t) / 2) / ALONG;
 
 const paint = (color: number, roughness = 0.8) => new THREE.MeshStandardNodeMaterial({ color, roughness });
-// A stand-in rider in the right size and pose. Replace it with a GLB model.
-const rider = new THREE.Group();
-{
-  const add = (geometry: THREE.BufferGeometry, material: THREE.Material, [x, y, z]: number[], [rx, rz]: number[] = [0, 0]) => {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(x, y, z);
-    mesh.rotation.set(rx, 0, rz);
-    mesh.castShadow = mesh.receiveShadow = true;
-    rider.add(mesh);
-  };
-  const limb = (radius: number, length: number) => new THREE.CapsuleGeometry(radius, length, 6, 14);
-  const jeans = paint(0x34465e), shirt = paint(0xb5442f), skin = paint(0xb98363), shoe = paint(0xe6e0d2);
-  add(new THREE.BoxGeometry(0.25, 0.025, 1.05), paint(0x6b4526, 0.5), [0, 0.115, 0]);
-  for (const z of [-0.42, 0.42]) for (const x of [-0.11, 0.11]) add(new THREE.CylinderGeometry(0.036, 0.036, 0.05, 14).rotateZ(Math.PI / 2), paint(0xd9a441), [x, 0.036, z]);
-  for (const side of [-1, 1]) {
-    add(new THREE.BoxGeometry(0.27, 0.08, 0.1), shoe, [0, 0.165, side * 0.27]);
-    add(limb(0.055, 0.3), jeans, [0.05, 0.37, side * 0.25], [side * 0.1, 0.25]);
-    add(limb(0.075, 0.28), jeans, [0.04, 0.68, side * 0.16], [side * -0.45, -0.35]);
-    add(limb(0.042, 0.42), skin, [-0.02, 1.2, side * 0.42], [side * -1.05, 0]);
-  }
-  add(limb(0.145, 0.32), shirt, [-0.02, 1.07, 0], [0, -0.16]);
-  add(new THREE.SphereGeometry(0.105, 24, 16), skin, [0.03, 1.49, -0.02]);
-  add(new THREE.SphereGeometry(0.128, 24, 12, 0, Math.PI * 2, 0, 1.75), paint(0x20262b, 0.35), [0.03, 1.52, -0.02]);
-}
+const { group: rider, ride } = createRider((world as any).at, (world as any).rim); // the land has a noise picture and an edge light for the night, this road has neither
 scene.add(rider);
 
 function pool(geometry: THREE.BufferGeometry, material: THREE.Material): THREE.InstancedMesh {
@@ -122,6 +100,7 @@ look.renderer.setAnimationLoop((now) => {
 
   rider.position.set(roadX(s) + x, roadY(s), -s);
   rider.rotation.set(0, -Math.atan2(roadX(s + 1) - roadX(s - 1), 2), lean);
+  ride(s, harness.clock, lean);
   world(s, harness.clock);
   place(rocks, state, state.rocks, s, 0.32, 0.08, 0);
   place(coins, state, state.coins, s, 1, 0.55, 3);

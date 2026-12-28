@@ -5,65 +5,10 @@ import { attribute, color, float, Fn, mix, normalLocal, normalView, positionGeom
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clock, hero, inAir, lightAt } from './lights.ts';
 import { off } from './look.ts';
+import { createPerson, personPaint } from './person.ts';
 import { makeRng } from './rng.ts';
+import { blend, block, egg, limb, melt, mirrored, sculpt, type V } from './sculpt.ts';
 import { metalTile, noiseTile } from './surfaces.ts';
-
-type V = [number, number, number];
-type Distance = (x: number, y: number, z: number) => number;
-/** Math.hypot takes ten times as long, and this runs millions of times at the start. */
-const long = (x: number, y: number, z: number) => Math.sqrt(x * x + y * y + z * z);
-/** Two shapes grow together over `k` metres. */
-const blend = (a: number, b: number, k: number) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
-export const limb = ([ax, ay, az]: V, [bx, by, bz]: V, ra: number, rb: number): Distance => {
-  const dx = bx - ax, dy = by - ay, dz = bz - az, l = dx * dx + dy * dy + dz * dz;
-  return (x, y, z) => { const t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / l)); return long(x - ax - dx * t, y - ay - dy * t, z - az - dz * t) - ra - (rb - ra) * t; };
-};
-export const egg = ([cx, cy, cz]: V, [a, b, c]: V): Distance => (x, y, z) => { const k = long((x - cx) / a, (y - cy) / b, (z - cz) / c); return (k - 1) * Math.min(a, b, c) * (k > 1 ? 1 : 0.9); };
-const block = ([cx, cy, cz]: V, [a, b, c]: V, r: number): Distance => (x, y, z) => {
-  const p = Math.abs(x - cx) - a + r, q = Math.abs(y - cy) - b + r, s = Math.abs(z - cz) - c + r;
-  return long(Math.max(p, 0), Math.max(q, 0), Math.max(s, 0)) + Math.min(Math.max(p, q, s), 0) - r;
-};
-export const melt = (k: number, ...list: Distance[]): Distance => (x, y, z) => { let d = list[0](x, y, z); for (let i = 1; i < list.length; i++) d = blend(d, list[i](x, y, z), k); return d; };
-export const mirrored = (f: Distance): Distance => (x, y, z) => f(Math.abs(x), y, z);
-
-/** The surface where the distance is 0, as triangles: one point in each cell that the surface crosses, and the normal from the slope of the distance. */
-export function sculpt(f: Distance, low: V, high: V, cell: number): THREE.BufferGeometry {
-  const n = low.map((v, i) => Math.ceil((high[i] - v) / cell) + 1), [nx, ny, nz] = n, field = new Float32Array(nx * ny * nz), id = new Int32Array(nx * ny * nz).fill(-1), pos: number[] = [], normal: number[] = [], index: number[] = [];
-  const at = (i: number, j: number, k: number) => (k * ny + j) * nx + i;
-  // First one look per box of 5 cells. A box that is far from the surface keeps that one number, and most boxes are.
-  const B = 5, far = B * cell * 1.4;
-  for (let c = 0; c < nz; c += B) for (let b = 0; b < ny; b += B) for (let a = 0; a < nx; a += B) {
-    const middle = f(low[0] + (a + 2) * cell, low[1] + (b + 2) * cell, low[2] + (c + 2) * cell), empty = Math.abs(middle) > far;
-    for (let k = c; k < Math.min(c + B, nz); k++) for (let j = b; j < Math.min(b + B, ny); j++) for (let i = a; i < Math.min(a + B, nx); i++)
-      field[at(i, j, k)] = empty ? middle : f(low[0] + i * cell, low[1] + j * cell, low[2] + k * cell);
-  }
-  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
-    if (Math.abs(field[at(i, j, k)]) > cell * 3) continue; // no corner of this cell can be on the other side
-    let count = 0, x = 0, y = 0, z = 0;
-    for (const [a, b] of EDGES) {
-      const [ai, aj, ak] = CORNERS[a], [bi, bj, bk] = CORNERS[b], p = field[at(i + ai, j + aj, k + ak)], q = field[at(i + bi, j + bj, k + bk)];
-      if (p < 0 === q < 0) continue;
-      const t = p / (p - q); x += ai + (bi - ai) * t; y += aj + (bj - aj) * t; z += ak + (bk - ak) * t; count++;
-    }
-    if (!count) continue;
-    id[at(i, j, k)] = pos.length / 3;
-    const px = low[0] + (i + x / count) * cell, py = low[1] + (j + y / count) * cell, pz = low[2] + (k + z / count) * cell, e = cell * 0.5;
-    const gx = f(px + e, py, pz) - f(px - e, py, pz), gy = f(px, py + e, pz) - f(px, py - e, pz), gz = f(px, py, pz + e) - f(px, py, pz - e), l = Math.hypot(gx, gy, gz) || 1;
-    pos.push(px, py, pz); normal.push(gx / l, gy / l, gz / l);
-  }
-  const quad = (a: number, b: number, c: number, d: number, turn: boolean) => { if (turn) index.push(a, c, b, a, d, c); else index.push(a, b, c, a, c, d); };
-  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
-    const here = field[at(i, j, k)] < 0;
-    if (here !== field[at(i + 1, j, k)] < 0) quad(id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)], id[at(i, j, k)], id[at(i, j - 1, k)], !here);
-    if (here !== field[at(i, j + 1, k)] < 0) quad(id[at(i - 1, j, k - 1)], id[at(i - 1, j, k)], id[at(i, j, k)], id[at(i, j, k - 1)], !here);
-    if (here !== field[at(i, j, k + 1)] < 0) quad(id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)], !here);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3)); g.setIndex(index);
-  return g;
-}
-const CORNERS = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]];
-const EDGES = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
 
 /** Jets: place, radius, and how far they lean back. Two small ones in front, two large ones behind. */
 const JETS: { at: V; r: number; lean: number }[] = [-1, 1].flatMap((k) => [{ at: [k * 0.4, 0.55, -0.78] as V, r: 0.105, lean: 0.2 }, { at: [k * 0.43, 0.6, 0.72] as V, r: 0.17, lean: 0.95 }]);
@@ -81,32 +26,28 @@ export function createHero(scene: THREE.Scene, air: THREE.Scene, surroundings: T
   const band = p.z.add(p.y.mul(0.5)).sub(0.34).abs().smoothstep(0.07, 0.075).oneMinus().max(p.z.add(p.y.mul(0.5)).sub(0.16).abs().smoothstep(0.018, 0.022).oneMinus());
   shell.colorNode = mix(mix(color(0xe08a12), color(0x15171a), band.max(p.y.smoothstep(0.768, 0.775).oneMinus().mul(p.x.abs().smoothstep(0.29, 0.3).oneMinus()))), color(0x9a9c9a), bare) as any;
   shell.metalnessNode = bare; shell.roughnessNode = mix(float(0.3), float(0.12), beads) as any;
-  const coat = make({ roughness: 0.42, envMapIntensity: 0.6 }, 0.3), folds = onto(noise, 1.1);
-  coat.colorNode = mix(color(0x141a22), color(0x2c3844), folds.r) as any; coat.normalNode = wet(folds, 0.22); coat.roughnessNode = mix(float(0.72), float(0.4), beads) as any;
+  const folds = onto(noise, 1.1);
   const leather = make({ color: 0x17120e, roughness: 0.4 }), helmet = make({ roughness: 0.16 }, 0.12), box = make({ roughness: 0.5 }, 0.2), glass = make({ color: 0x050608, roughness: 0.06 }, 0.06);
   helmet.colorNode = select3(p.x.abs().smoothstep(0.02, 0.024).oneMinus(), color(0xe08a12), color(0xd8d4c8));
   // Bands that throw the light of a lamp back where it came from: simply bright, a little by themselves.
   const reflecting = (m: THREE.MeshStandardNodeMaterial, where: any, base: any) => { m.colorNode = mix(base, color(0xd8dde0), where) as any; m.emissiveNode = vec3(0.32, 0.36, 0.4).mul(where).mul(0.35); };
-  reflecting(coat, p.y.sub(1.36).add(p.z.mul(0.45)).abs().smoothstep(0.011, 0.013).oneMinus(), coat.colorNode);
   reflecting(box, p.y.sub(1.24).abs().smoothstep(0.01, 0.012).oneMinus().max(p.x.abs().sub(0.13).abs().smoothstep(0.007, 0.009).oneMinus().mul(0.4)), mix(color(0x2f4a4a), color(0x1d2d30), folds.r));
 
   const add = (g: THREE.BufferGeometry, m: THREE.Material) => { const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = false; group.add(mesh); return mesh; }; // false: it does not ask for its own shadow, see lights.ts
   const seat = melt(0.16, limb([0, 0.8, -1.32], [0, 0.86, -0.55], 0.035, 0.17), egg([0, 0.97, -0.3], [0.19, 0.17, 0.36]), limb([0, 0.86, -0.1], [0, 0.88, 0.75], 0.15, 0.12), limb([0, 0.86, 0.7], [0, 0.88, 1.04], 0.1, 0.035), mirrored(limb([0.1, 0.8, -0.6], [0.2, 0.74, 0.35], 0.05, 0.09)));
   add(sculpt((x, y, z) => Math.max(seat(x, y, z), 0.67 + 0.05 * Math.cos(z * 2) - y), [-0.4, 0.55, -1.45], [0.4, 1.22, 1.2], 0.018), shell);
   add(sculpt(melt(0.05, block([0, 0.98, 0.3], [0.13, 0.05, 0.34], 0.04), egg([0, 1.02, 0.56], [0.13, 0.05, 0.1])), [-0.2, 0.88, -0.1], [0.2, 1.12, 0.75], 0.016), leather);
-  // The rider: a wide coat over a bent back, arms to the grips, and a tail that hangs over the seat.
-  const hips: V = [0, 1.1, 0.3], neck: V = [0, 1.55, -0.12];
-  const cloth = melt(0.11, limb(hips, [0, 1.36, 0.03], 0.2, 0.185), mirrored(limb([0.06, 1.47, -0.05], [0.17, 1.46, -0.08], 0.13, 0.085)), limb([0, 1.45, -0.06], neck, 0.13, 0.07), mirrored(limb([0.2, 1.45, -0.09], [0.35, 1.22, -0.27], 0.08, 0.066)), mirrored(limb([0.35, 1.22, -0.27], [0.335, 1.17, -0.56], 0.066, 0.05)), limb([0, 1.08, 0.36], [0, 0.98, 0.56], 0.16, 0.1), mirrored(limb([0.12, 1.06, 0.3], [0.22, 0.96, 0.18], 0.13, 0.1)));
-  // Creases of cloth: sharp valleys between soft folds, deep where the coat bends. A sine alone looks like muscles.
-  const crease = (x: number, y: number, z: number) => { const v = Math.abs(Math.sin(y * 19 + 2.2 * Math.sin(x * 8 + z * 6) + z * 9)); return -0.011 * (1 - v) ** 3 * (0.4 + 0.6 * Math.abs(Math.sin(x * 6 + z * 4 + 1))); };
-  add(sculpt((x, y, z) => cloth(x, y, z) - crease(x, y, z), [-0.5, 0.78, -0.72], [0.5, 1.72, 0.76], 0.016), coat);
-  add(sculpt(mirrored(melt(0.06, limb([0.13, 1.03, 0.22], [0.27, 0.97, -0.2], 0.095, 0.07), limb([0.27, 0.97, -0.2], [0.275, 0.68, 0.12], 0.068, 0.05), limb([0.275, 0.66, 0.13], [0.275, 0.6, -0.08], 0.052, 0.042))), [-0.45, 0.5, -0.4], [0.45, 1.2, 0.4], 0.016), leather);
-  add(sculpt(mirrored(melt(0.03, limb([0.335, 1.16, -0.58], [0.3, 1.14, -0.62], 0.048, 0.04))), [-0.45, 1.05, -0.75], [0.45, 1.25, -0.48], 0.012), dark);
+  // The rider: a person from person.ts on the seat, hands on the grips. The helmet hangs on the bone of the head and turns with it.
+  const rider = createPerson({ top: 'jacket', head: 'bare', gloves: true, colors: { top: 0x2b3a4a, trim: 0xb9c0c4, trousers: 0x1b1d22, shoe: 0x141210, sole: 0x2a2622 } }, personPaint((q, size) => texture(noise, q.div(size)))), wear = rider.mesh.material as THREE.MeshStandardNodeMaterial;
+  wear.envMap = surroundings; wear.roughnessNode = (wear.roughnessNode as any).mul(0.6);
+  rider.mesh.rotation.y = Math.PI; rider.mesh.receiveShadow = false; group.add(rider.mesh);
+  const inside = rider.mesh.skeleton.boneInverses[rider.mesh.skeleton.bones.indexOf(rider.bones.head)].clone().multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(new THREE.Matrix4().makeTranslation(0, -0.05, 0.2));
   const head = melt(0.05, egg([0, 1.74, -0.2], [0.128, 0.142, 0.155]), egg([0, 1.665, -0.275], [0.098, 0.082, 0.12]), limb([0, 1.86, -0.24], [0, 1.8, -0.05], 0.03, 0.022)), visor = egg([0, 1.735, -0.3], [0.135, 0.062, 0.15]), rim = limb([-0.075, 1.63, -0.16], [0.075, 1.63, -0.16], 0.035, 0.035);
   // The edge of the opening is rounded over 1.5 cm. A sharp one becomes a row of steps, however small the cells are.
   const shellOf = melt(0.03, head, rim);
-  add(sculpt((x, y, z) => -blend(-shellOf(x, y, z), visor(x, y, z) + 0.004, 0.015), [-0.2, 1.5, -0.5], [0.2, 1.97, 0.05], 0.007), helmet);
-  add(sculpt((x, y, z) => Math.max(visor(x, y, z), head(x, y, z) + 0.006), [-0.2, 1.62, -0.5], [0.2, 1.85, -0.1], 0.0095), glass);
+  const hull = add(sculpt((x, y, z) => -blend(-shellOf(x, y, z), visor(x, y, z) + 0.004, 0.015), [-0.2, 1.5, -0.5], [0.2, 1.97, 0.05], 0.007), helmet);
+  const screen = add(sculpt((x, y, z) => Math.max(visor(x, y, z), head(x, y, z) + 0.006), [-0.2, 1.62, -0.5], [0.2, 1.85, -0.1], 0.0095), glass);
+  for (const m of [hull, screen]) { m.applyMatrix4(inside); rider.bones.head.add(m); }
   add(sculpt(block([0, 1.14, 0.84], [0.2, 0.165, 0.18], 0.03), [-0.3, 0.92, 0.58], [0.3, 1.4, 1.08], 0.014), box);
 
   const hard: THREE.BufferGeometry[] = [], black: THREE.BufferGeometry[] = [], paint: THREE.BufferGeometry[] = [], plain = (g: THREE.BufferGeometry) => { const h = g.index ? g.toNonIndexed() : g; h.deleteAttribute('uv'); return h; };
@@ -161,8 +102,12 @@ export function createHero(scene: THREE.Scene, air: THREE.Scene, surroundings: T
   const spheres: [V, number][] = [[[0, 0.78, -0.75], 0.2], [[0, 0.8, 0.45], 0.36], [[0, 1.42, 0], 0.27]];
   return {
     group,
-    /** After the group is placed. `metres` per second, and `push` from 0 to 1 for the jets. */
-    update(metres: number, push: number): void {
+    /** After the group is placed. `metres` per second, `push` from 0 to 1 for the jets, `lean` as the sled leans, `time` in seconds. */
+    update(metres: number, push: number, lean: number, time: number): void {
+      const low = metres / 90, sway = 0.006 * Math.sin(time * 2.1 + 0.6), grip = (k: number) => ({ at: [k * 0.338, 1.165, 0.5] as V, bend: [k, -0.55, -0.35] as V, fingers: [k * 0.1, -0.12, 1] as V, palm: [-k * 0.25, -1, 0] as V, grip: 0.9 });
+      const foot = (k: number) => ({ at: [k * 0.275, 0.655, -0.03] as V, bend: [k * 0.35, 0.3, 1] as V, turn: k * 0.05 });
+      // He hangs into the curve with the hips and keeps the head upright: the sled turns under him.
+      rider.pose({ hips: [lean * 0.16, 1.09 + sway, -0.31], lean: [0.3 + low * 0.4, 0, -lean * 0.12], back: [0.24 + low * 0.5 + sway, 0, -lean * 0.3], look: [lean * 0.5, -0.3 - low * 0.6], hands: { L: grip(1), R: grip(-1) }, feet: { L: foot(1), R: foot(-1) } });
       group.updateMatrixWorld();
       fire.matrixAutoUpdate = false; fire.matrix.copy(group.matrixWorld); fire.matrixWorldNeedsUpdate = true;
       speed.value = metres; power.value = 0.55 + push * 0.6;

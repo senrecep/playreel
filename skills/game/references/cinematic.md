@@ -8,7 +8,7 @@ downhill ride on a coast road at golden hour.
 After the 3D step in `SKILL.md`, which also copies `effects.ts` and `hud.ts`:
 
 ```
-cp "<this skill>/templates/cinematic/"*.ts "<this skill>/templates/parts/picture.ts" src/
+cp "<this skill>/templates/cinematic/"*.ts "<this skill>/templates/parts/"{picture,sculpt,person}.ts src/
 npm run typecheck && npm run play
 ```
 

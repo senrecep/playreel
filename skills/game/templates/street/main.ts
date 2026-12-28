@@ -10,6 +10,7 @@ import { clock, lightAt } from './lights.ts';
 import { createLook, LOOK, off } from './look.ts';
 import { still } from './picture.ts';
 import { HALF, KERB, LENGTH, roadX } from './road.ts';
+import { createPeople } from './people.ts';
 import { use } from './settings.ts';
 import { between, Sim, type Body, type State } from './sim.ts';
 import { createSoftRain } from './soft-rain.ts';
@@ -33,6 +34,7 @@ document.querySelector('#game')!.append(look.renderer.domElement);
 const world = buildWorld(scene, look.renderer), surroundings = world.reflect();
 world.paints.metal.envMap = world.paints.wood.envMap = world.paints.glass.envMap = surroundings;
 world.paints.glass.envMapIntensity = 4; // a dark window shows the street and not the room
+const people = createPeople(scene, surroundings);
 const rider = createHero(scene, air, surroundings, look.depth);
 
 // The rules use pixels. Across the road 960 of them are the lanes, along the road 10 of them are one metre.
@@ -114,9 +116,9 @@ look.renderer.setAnimationLoop((now) => {
   const t = harness.clock;
   rider.group.position.set(roadX(s) + x, 0.05 + 0.035 * Math.sin(t * 2.1) + 0.012 * Math.sin(t * 5.3), -s);
   rider.group.rotation.set(0.02 * Math.sin(t * 1.7) + speed * 0.0012, -bend, -lean + 0.015 * Math.sin(t * 1.3), 'YXZ');
-  rider.update(speed, Math.min(1, speed / 26) * 0.7 + Math.min(0.3, Math.abs(x - before) * 2));
+  rider.update(speed, Math.min(1, speed / 26) * 0.7 + Math.min(0.3, Math.abs(x - before) * 2), lean, t);
   before = x;
-  world.update(s, camera.position);
+  world.update(s, camera.position); people(s, t);
   place(drums, state, state.rocks, s, 0, 0); place(blinkers, state, state.rocks, s, 0, 0);
   place(rings, state, state.coins, s, 0.95, 3);
 

@@ -8,7 +8,6 @@ import {
   select, sin, texture, transformNormalToView, uniform, uv, vec2, vec3, vec4,
 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { egg, limb, melt, mirrored, sculpt } from './hero.ts';
 import { clock, hero, StreetLight, tellLights, wetAir } from './lights.ts';
 import { LOOK, off } from './look.ts';
 import { BAY, beside, fit, FLOOR, GROUND, HALF, KERB, LENGTH, plan, WALK, type Kind } from './road.ts';
@@ -41,7 +40,7 @@ const holed = (box: (paint: Paint, w: number, h: number, d: number, x: number, y
 };
 const pane = (w: number, h: number, y: number, z: number) => new THREE.PlaneGeometry(w, h).translate(0, y, z);
 
-function parts(): Record<Kind | 'cornice' | 'edge' | 'pipe' | 'cooler' | 'lamp' | 'bin' | 'post' | 'crates' | 'awning' | 'blade' | 'person', Part> {
+function parts(): Record<Kind | 'cornice' | 'edge' | 'pipe' | 'cooler' | 'lamp' | 'bin' | 'post' | 'crates' | 'awning' | 'blade', Part> {
   const random = makeRng(4);
   const ground = (box: any) => { box('stone', BAY, 0.2, 0.42, 0, GROUND - 0.12, -0.09); box('stone', BAY, 0.42, 0.36, 0, 0.21, -0.13); };
   return {
@@ -126,7 +125,7 @@ function parts(): Record<Kind | 'cornice' | 'edge' | 'pipe' | 'cooler' | 'lamp' 
       };
       crate(0, 0, 0, 0.05); crate(0.02, 0.36, 0.01, -0.08); crate(0.72, 0, 0.06, 0.3); if (random() < 2) crate(0, 0.72, 0, 0.14);
       for (const [x, y, z, r] of [[-0.66, 0.24, 0.05, 0.3], [-0.95, 0.2, 0.2, 0.25]]) { // rubbish bags
-        const g = new THREE.IcosahedronGeometry(1, 3), p = g.attributes.position;
+        const g = new THREE.SphereGeometry(1, 28, 18), p = g.attributes.position;
         for (let i = 0; i < p.count; i++) { const [a, b, c] = [p.getX(i), p.getY(i), p.getZ(i)], k = 1 + 0.09 * Math.sin(a * 9 + b * 5) * Math.sin(c * 8 - b * 3), top = Math.max(0, b - 0.55); p.setXYZ(i, a * k * r * (1 - top * 1.5), b * k * r * 0.85 + top * 0.16, c * k * r * (1 - top * 1.5)); }
         g.computeVertexNormals(); add('cloth', g.translate(x, y, z));
       }
@@ -141,15 +140,6 @@ function parts(): Record<Kind | 'cornice' | 'edge' | 'pipe' | 'cooler' | 'lamp' 
     blade: build((add, box) => { // stands out from the wall, readable from both ends of the street
       for (const s of [-1, 1]) add('sign', new THREE.PlaneGeometry(0.78, 1.56).rotateY((s * Math.PI) / 2).translate(s * 0.085, 0, 0.72));
       box('metal', 0.15, 1.62, 0.05, 0, 0, 0.32); box('metal', 0.15, 1.62, 0.05, 0, 0, 1.12); for (const y of [-0.8, 0.8]) { box('metal', 0.15, 0.05, 0.84, 0, y, 0.72); box('metal', 0.04, 0.04, 0.4, 0, y * 0.7, 0.15); }
-    }),
-    person: build((add) => { // somebody in a coat under an umbrella, 1.75 m
-      const bare = (g: THREE.BufferGeometry) => { g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g; };
-      const coat = melt(0.09, limb([0, 0.62, 0], [0, 1.3, 0], 0.2, 0.15), mirrored(limb([0.07, 1.4, 0], [0.17, 1.37, 0], 0.09, 0.075)), limb([-0.2, 1.34, 0], [-0.24, 0.95, 0.04], 0.07, 0.05), limb([0.2, 1.34, 0], [0.24, 1.1, 0.1], 0.07, 0.055), limb([0.24, 1.1, 0.1], [0.16, 1.2, 0.27], 0.055, 0.042), limb([0, 1.42, 0], [0, 1.52, 0.01], 0.09, 0.06));
-      add('cloth', bare(sculpt((x, y, z) => coat(x, y, z * 1.25) + 0.006 * Math.sin(x * 40 + y * 6), [-0.36, 0.38, -0.28], [0.36, 1.6, 0.4], 0.03)));
-      add('metal', bare(sculpt(mirrored(melt(0.03, limb([0.085, 0.08, -0.02], [0.08, 0.6, 0], 0.052, 0.075), limb([0.09, 0.045, -0.04], [0.095, 0.04, 0.12], 0.042, 0.036))), [-0.2, -0.01, -0.12], [0.2, 0.7, 0.2], 0.025)));
-      add('cloth', bare(sculpt(egg([0, 1.64, 0.02], [0.082, 0.115, 0.1]), [-0.12, 1.5, -0.12], [0.12, 1.8, 0.16], 0.025)));
-      const roof = new THREE.SphereGeometry(0.62, 8, 5, 0, 6.2832, 0, 1.05).toNonIndexed(); roof.computeVertexNormals();
-      add('cloth', roof.scale(1, 0.72, 1).translate(0.12, 1.56, 0.2)); add('metal', new THREE.CylinderGeometry(0.008, 0.008, 0.95, 6).translate(0.12, 1.55, 0.25));
     }),
   };
 }
@@ -219,7 +209,7 @@ export function buildWorld(scene: THREE.Scene, renderer: THREE.WebGPURenderer) {
   const city = plan(on('vary'));
   tellLights(city.lamps, city.shops);
   scene.add(new StreetLight());
-  const ambient = new THREE.HemisphereLight(0x4c6796, 0x2e2a2c, 1);
+  const ambient = new THREE.HemisphereLight(0x55647e, 0x2e2a2c, 1);
   scene.add(ambient);
   scene.fogNode = wetAir(noise);
 
@@ -294,10 +284,6 @@ export function buildWorld(scene: THREE.Scene, renderer: THREE.WebGPURenderer) {
     const pick = random(), stand = beside(s + random() * 2, side * (pick < 0.7 ? HALF + 0.35 : HALF + WALK - 0.5)), turn = side < 0 ? Math.PI / 2 : -Math.PI / 2;
     const place = { x: stand.x, y: KERB, z: stand.z, turn: turn + (random() - 0.5) * 0.3, cell: [random() * 9, random(), 0, random()], look: [0, 0, 0, 0] };
     if (pick < 0.5) push('post', place); else if (pick < 0.6) push('bin', place); else if (pick > 0.9) push('crates', place);
-  }
-  for (const s of city.shops) if (random() < 0.45) {
-    const out = 0.7 + random() * 1.1, along = (random() - 0.5) * 2.4; // looking at the window, or waiting with the back to it
-    push('person', { x: s.x + Math.sin(s.turn) * out + Math.cos(s.turn) * along, y: KERB, z: s.z + Math.cos(s.turn) * out - Math.sin(s.turn) * along, turn: s.turn + (random() < 0.5 ? Math.PI : 0) + (random() - 0.5) * 1.6, cell: [random() * 9, random(), 0, random()], look: [0, 0, 0, 0] });
   }
   // A sign over a shop takes its picture from the number of the shop, and is dark when the shop is closed.
   for (const place of gathered.shop) {

@@ -9,7 +9,7 @@ wall or a cloth close by: `techniques.md`.
 Run both commands of "Start" in `SKILL.md`, the 2D one and the one for 3D. Then:
 
 ```bash
-cp "<skill>/templates/parts/"{picture,mirror,wet,rain,soft-rain}.ts "<skill>/templates/street/"*.ts src/
+cp "<skill>/templates/parts/"{picture,mirror,wet,rain,soft-rain,sculpt,person}.ts "<skill>/templates/street/"*.ts src/
 npm run typecheck && npm run bot && npm run play
 ```
 
