@@ -1,40 +1,29 @@
-# Parts: what the template has, a falling body, cloth, a recorder, rain, a walking figure
+# Parts: a scene of your own, and single files to copy
 
-## What the template already has
+## A scene of your own
 
-A menu, a saved round, separate volumes and a way to send feedback are there from the first version, for 2D and 3D. When you write
-your own rules, change these places:
+For a place that no template holds, such as a harbour, a snow field or a station. The race and the muddy track were made this way: both stand on the land of the lake, with parts and rules of their own.
 
-- **The saved round.** `sim.save()` returns everything the rules need to go on: the state, the private counters and the number inside the
-  random generator. `sim.load()` takes it back, and `isSaved` in `sim.ts` refuses a wrong shape. The harness saves every 5 seconds, when the
-  tab is hidden and when the page closes, but only a round that was played in this tab since the last save. When another tab went on with
-  the round, this one takes it over and waits in the menu. After a reload the round waits in the open menu. Forget a counter in `save()`, and the test "the
-  same future" fails. After the first players, a change of `Saved` needs a higher `version` and an upgrade in `harness.ts`, see `story.md`.
-- **Settings.** Add a line to `Settings` and `SETTINGS`, then listen: `use('quality', (q) => ...)` runs now and after every change. The menu shows only
-  settings that somebody listens to, so no slider does nothing. `more: true` puts it under "More settings".
-- **Sound.** Call `playEvent(event)` in `feedback()`, and `playMusic(harness.clock)` each frame. That also brings the three volumes into the menu.
-  A new channel, such as wind or steps, is one setting and one `channel('wind', master)`. All of it goes through `limiter`: 30 hits in one second had a peak of 1.1 without it and 0.4 with it, and 1 is the most a loudspeaker plays.
-- **Feedback.** The entry in the menu copies what the player wrote, with version, settings, screen and browser. The player pastes it into a
-  message to you. For a public game add a form that sends it: `cloudflare.md`.
-- **Fingers.** `touch.ts` presses buttons by itself, so give yours a normal `onclick`. A button in play acts at once, one in the menu when the finger leaves without a
-  swipe. Zoom with two fingers is off everywhere: "Phones" in `feel.md`.
-- **A hidden player.** `audit()` asks the page what lies at the place of the player, with `hidden(x, y)` from `harness.ts`. Give it the place of your hero.
-- **Keys and words.** `ACTIONS` in `input.ts` is the one table of keys: the game reads it and the menu lists it. What an action is called, and every other word on the screen, stands in `text.ts`, and TypeScript names what
-  is missing. For another language translate that file, and in `index.html` the title, the description, "Loading", "Try again" and the two messages, because those must be there when no module loads. `offroad`, `race`
-  and `third-person` bring a `text.ts` of their own.
-- **Help for players.** "Game speed" (100, 75, 50 %) makes the same steps come slower, so rules, bot and replays do not change. With shared scores or several players take out its row in `settings.ts` and its line in `harness.ts`.
-  "Pictures per second" is in 3D only.
-- **Loading.** The name and the look are in `index.html`. Report real steps, `await progress(0.4)` before each heavy one. It waits for one picture. Move
-  only `transform` and `opacity`, because anything else stands still while the page is busy. `harness.ready()` takes the screen away.
-- **A failed start** and **a lost graphics card** show a message. The listeners stand in `index.html` before the modules, because a module that fails to load
-  never runs its own. The first error stands under the message, because a picture of the screen is often all a player can send. WebGL reports a lost card to the page. `WebGPURenderer` does not, so the cinematic `main.ts` passes it on from `onDeviceLost`.
+1. **Take one base by its light.** Its `look.ts` stays the only one, and brings the renderer, the lens and the switches.
 
-The page tests ran with Phaser and with the plain 3D view in Chromium on Linux, without a graphics card and with an RTX 4060. A lost WebGL card was real, by
-`WEBGL_lose_context`. For WebGPU only the call was tried. Screen readers, Safari, Firefox and a real phone were not tried, and nobody has listened to the tones.
+   | The light | Base | Start as in |
+   |---|---|---|
+   | One sun, outside | `templates/cinematic`, with `templates/landscape` over it when it has land or a lake | `cinematic.md`, `landscape.md` |
+   | Night, many lamps, wet | `templates/street` | `night-street.md` |
+   | Inside, a few lamps with shadows | `templates/dungeon` | `dungeon.md` |
+   | Plain, or for a phone | `templates/three` | `SKILL.md` |
+
+2. **Keep the rules** of the starter and let its tests pass on boxes. Then write your own `world.ts` with one `buildWorld`, and a file without three.js for the shape of the place, as `road.ts` and `plan.ts` are, so that the bot can ask it.
+3. **Say the picture in words** and look each one up in `words.md`. The page it names says in which file and function it stands. Copy that function, not the whole file, and a file from `templates/parts/` whole.
+4. **Add them in this order,** one at a time by the rule in `techniques.md`, each with `off.has('name')`: shape, light and shadow, surfaces, water and mirrors, things that move, air, lens. Look from three places after each.
+5. **Write `budget.ts`** anew: the one of the base is for its own scene.
+
+What is known to collide: two suns (`hour.ts` moves the one of `look.ts`), a `scene.fogNode` that a mirror switches off (everything compiles again), rain and spray in the scene that is smoothed (`traa` wipes them away: a scene of their own, as in the street and the race),
+and a material that moves without `still`. Another pair may collide in a way that nobody has seen yet: run it with `?off=webgpu` too.
 
 ## Files to copy
 
-Files in `templates/parts/` that work in any three.js game. Copy the one you need into `src/`. The body, the cloth and the recorder were measured with
+Files in `templates/parts/`. Copy the one you need into `src/`. What each needs in a game without the starter: `existing-game.md`. The body, the cloth and the recorder were measured with
 three 0.187.0 and Rapier 0.21.0 in Chromium on macOS, the rain in Chromium on Linux. The WebM path of the recorder, Firefox, Safari and phones were not tested.
 
 Six are for speed and size, `pool`, `levels`, `impostor`, `occlusion`, `bake-light` and `engine`: see `fast.md`.
@@ -98,7 +87,7 @@ Use it for anything from a drizzle to a downpour. `createRain(scene, options)` o
 
 ## `picture.ts`, `mirror.ts`, `wet.ts`, `soft-rain.ts`: shared by the large scenes
 
-For `WebGPURenderer` only. They need the starter around them (`settings.ts`, `rng.ts`).
+For `WebGPURenderer` only.
 
 | File | Holds | Used by |
 |---|---|---|

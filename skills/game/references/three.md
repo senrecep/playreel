@@ -63,7 +63,7 @@ Met in one large game with three 0.187.0. None of them shows an error on the scr
   back, and only then wait for the promise.
 - **The library reads the name of the browser.** With "Android" in it, shadows take another path. Copy the user agent too when you test: `devices.md` in `playreel:playtest`.
 - **Errors before the first frame stay silent** if the listener sits in the game itself, and a lost graphics card comes only through `renderer.onDeviceLost`.
-  The template handles both: "What the template already has" in `parts.md`.
+  The template handles both: `starter.md`.
 
 What a view costs: `scripts/measure.mjs`, described in `photoreal.md`. It works with both renderers.
 
@@ -120,8 +120,8 @@ For a release with separate files (`ship.md`) take `?url` without `&inline`, or 
 Do not `fetch` an inlined address, because the rules of some frames forbid it. `?inline` without `url` gives an error for a GLB.
 Text is a third bigger than the file, so shrink the pictures inside a model with `shrink_glb.py` from `playreel:assets` first.
 
-A budget that runs on phones: under 100 draw calls, under 200,000 triangles in view, textures of 1024 pixels.
-Read `renderer.info.render` for the real numbers.
+What a picture may cost stands in `src/budget.ts`, and `tests/budget.spec.ts` counts it: "The budget" in `SKILL.md`. Its 100 draws and 200,000 triangles, and textures of 1024 pixels, are where to start for a phone. No phone was measured.
+In the running game `renderer.info.render` has the numbers.
 
 Count megabytes too. On the card a picture without compression takes width x height x 4 x 1.33 bytes, however small its file is: 2048 squared 22 MB, 1024 squared 5.6. Add them up with the shadow maps and the
 screen buffers, and write the sum into the plan. Too much closes the tab of a phone without an error. No limit was measured here.

@@ -9,8 +9,8 @@ template. All else is made by code at the start, and nothing is downloaded.
 Make the cinematic game as in `cinematic.md`, then copy the land, the rain and the race over it. The `perl` line takes out two shell tests that ask for a player who moves in pixels:
 
 ```bash
-cp "<skill>/templates/landscape/"*.ts "<skill>/templates/parts/"{mirror,wet,rain,soft-rain}.ts "<skill>/templates/offroad/src/input.ts" src/
-cp -R "<skill>/templates/race/." .             # its own rules, view, car and tests
+cp "<this skill>/templates/landscape/"*.ts "<this skill>/templates/parts/"{mirror,wet,rain,soft-rain}.ts "<this skill>/templates/offroad/src/input.ts" src/
+cp -R "<this skill>/templates/race/." .             # its own rules, view, car and tests
 perl -0pi -e "s/  test\('a second finger works.*?(?=  test\('two fingers)//s; s/test\('two tabs that change.*?(?=^test\()//ms" tests/shell.spec.ts
 npm run bot && npm run typecheck && npm run play
 ```
@@ -22,9 +22,9 @@ npm run bot && npm run typecheck && npm run play
 
 ## The ten words
 
-**ms** is the time of the graphics card for the whole picture up to this word. **%** is the share of pixels that changed against the word before.
+The rule for each is in `techniques.md`, with what the columns mean. Here **ms** is the whole picture up to this word, and **%** the change against the word before.
 
-| Word, switch | What a person says | What it adds | Usual failure | It works when | ms | % |
+| Word, switch | Without it a person says | What it adds | Usual failure | It works when | ms | % |
 |---|---|---|---|---|---|---|
 | 0, `boxes` | "This is what I got" | Boxes, a flat field, a blue wall | | | 1.6 | |
 | 1, `blender` | "The boxes must be cars" | A shape: car, land, rails | Every edge is sharp, so no edge catches light. Bevel them | You know the car by its outline alone | 2.5 | 58 |
@@ -40,9 +40,9 @@ npm run bot && npm run typecheck && npm run play
 
 Small numbers are not small words. The third changes 8 % from behind the car and 15 % from a low camera, 5 % and 17 % on the road alone. In the rain the shadow of the sixth is gone, because the cloud is closed. The dark under the cars is from the seventh.
 
-**How far to trust the table.** RTX 4060, 2560x1440, WebGPU, at 1200 m with the field close by. Each time is the fastest tenth of the frames in 1.3 s, the better of two rounds. The card was shared, and the rounds differed by up to 1.5 ms (once 3), so a difference below 0.5 says little.
+**How far to trust the table.** At 1200 m with the field close by, the better of two rounds. They differed by up to 1.5 ms (once 3), so a difference below 0.5 says little.
 The full picture (10.1) without one word: `ssr` with all its rain gives back 3.6, `instancing` 2.6, `particles` 1.7, `pbr` 1.5, every other word 0.7 or less. The mirror alone (`trace`) costs 2.3.
-A pixel counts when a channel moved by more than 10 of 255, at 1920x1080. Two equal runs differ in 0.4 to 1.5 %, in the rain up to 3 %. The processor was not measured. With the new drops and trees the whole picture took 10.6 to 10.9, and 10.5 to 10.7 before in the same hour. **WebGL 2** (`?off=webgpu`): the same picture (2.0 %), 11.4 ms, no error.
+The shares are at 1920x1080. Two equal runs differ in 0.4 to 1.5 %, in the rain up to 3 %. The processor was not measured. **WebGL 2** (`?off=webgpu`): the same picture (2.0 %), 11.4 ms, no error.
 
 ## Clouds with a body
 
@@ -56,9 +56,13 @@ A pixel counts when a channel moved by more than 10 of 255, at 1920x1080. Two eq
 | `screen`: every pixel, in every frame | 14.9 | 1.8 % |
 
 So steps and size hardly matter here, because only a sixteenth is drawn per frame. Marching the screen costs 5 ms more for the same picture.
+Against bands each ray starts at a shifted place. It cannot fly through a cloud, and a change of weather takes 16 frames to arrive.
 
-- **Banding:** each ray starts at a shifted place, another one in each round. No bands were seen, also with 22 steps.
-- **What it cannot do:** fly through a cloud. And a change of weather takes 16 frames to arrive.
+## Paint and carbon
+
+Both are layers, in `cars.ts`. **Paint** is a colour that hardly mirrors (`specularIntensity` 0.12) under a smooth clear coat that does (`clearcoat`, roughness 0.04). Flakes are a noise in the normal of the colour alone, so weak that nobody sees single
+grains, and gone at 16 m. **Carbon** is threads over and under each other in cells of 6 mm. Each tilts the normal its own way, so half of them are bright while the others are dark, and that changes as you walk around. They lie under
+a coat that stays flat (`clearcoatNormalNode`), and fade between 3 and 13 m, where they would flicker.
 
 ## Light that bounces, two ways
 
@@ -83,11 +87,11 @@ Five rivals drive by the same rules as the player: grip, brakes, slipstream, rai
 | Only the gas held down (10 races) | 0 | 6 |
 
 The bot also checks that nobody leaves the road, that a seed ends the same and that the slipstream pulls. **No person has raced it yet.**
-**Somebody gets sick?** "Shake and flashes" in the menu, off by itself where the system asks for less motion, takes away the blur, the shake, the swing of the camera and the spray of your own wheels.
+**Somebody gets sick?** "Shake and flashes" in the menu takes away the blur, the shake, the swing of the camera and the spray of your own wheels.
 
 ## What went wrong here, and why
 
-- **The forest flashed.** For the smoothing three.js keeps the last place of each copy by its number in the list. The list of near trees is sorted anew as you drive, so a tree got the way of another one. `still()` now says that it stands. Watched live: 36 bad pictures in 511 before, 5 weak ones in 945 after (two of them looked at: spray). Test mode hid it, because it draws one moment many times. So a play test films 12 s of the running race: 16 flashes without the line, 0 with it. On a busy machine it counts up to 6 in 549, so it fails from 2 % on.
+- **The forest flashed.** For the smoothing three.js keeps the last place of each copy by its number in the list. The list of near trees is sorted anew as you drive, so a tree got the way of another one. `still()` now says that it stands. Test mode hid it, because it draws one moment many times. So a play test films 12 s of the running race: 16 flashes without the line, 0 with it. On a busy machine it counts up to 6 in 549, so it fails from 2 % on.
 - **Holding the gas won.** Rails led the car round every bend. A hard hit now takes speed and stops the engine for 2 s.
 - **White patches on the wet road.** Puddles mirrored a sun that stands behind a closed cloud. In the rain it now gives no beam (`sunRain`).
 - **Dotted rain, then scratches.** A streak thinner than a pixel breaks into dots. It is now never thinner than 1.6 pixels, and fainter instead. Long bright ones look like scratches on the lens: the longer, the fainter.
@@ -98,7 +102,6 @@ The bot also checks that nobody leaves the road, that a seed ends the same and t
 - **Pink paint.** A clear coat over red mirrors a white sky. Less coat (0.42 dry, 0.9 wet) and less `specularIntensity` brought it back.
 - **Cream-coloured brake lights.** The film curve turns very bright red into yellow. The lamp is only 3 to 9 times white, and the bloom gets its own strength (`lamps` in `LOOK`).
 - **All of the grey sky glowed.** It is as bright as a lamp. The bloom now asks for bright and coloured.
-- **Mountains like glass pyramids in the rain.** Haze must have the colour of the sky right behind it.
 - **Spray swallowed by the smoothing.** Rain and spray are a scene of their own, laid over the smoothed picture.
 - **"Too many bytes per sample."** WebGPU promises 32 bytes for one pass. Velocity and roughness need two numbers, not four.
 

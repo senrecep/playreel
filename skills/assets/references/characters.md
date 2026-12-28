@@ -133,7 +133,7 @@ scene.add(holder); right.attach(holder);
 ```
 
 In Godot add a `BoneAttachment3D` under the `Skeleton3D`, set its `bone_name`, place the prop with `look_at_from_position`, then
-`prop.reparent(attachment)`. For the hands that the player sees from inside, read `first-person.md` in `playreel:game`.
+`prop.reparent(attachment)`. For the hands that the player sees from inside, read `gun-in-view.md` in `playreel:game`.
 
 ## Using a thing in the world
 

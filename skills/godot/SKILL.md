@@ -89,7 +89,7 @@ draws each thing between its last two places, by `Engine.get_physics_interpolati
 | Exporting for desktop, web or phones | `references/export.md` |
 | A large project wants a real test framework | `references/testing.md` |
 | People, dwarfs, animals: anything with a skeleton | `../assets/references/characters.md` |
-| The player sees through the eyes of the character | `../game/references/first-person.md`, and copy `first-person/viewmodel.gd` |
+| The player sees through the eyes of the character | `../game/references/first-person.md`, and copy `first-person/viewmodel.gd` (`../game/references/gun-in-view.md`) |
 | A 3D scene that should look like a film, weather, time of day | `../game/references/cinematic.md` |
 | Puzzles, waves of enemies, enemy behaviour, levels, story | `puzzle.md`, `waves.md`, `enemies.md`, `levels.md`, `story.md` in `../game/references/` |
 | None of these covers it: an add-on, a level editor, a large landscape | `../playreel/references/more-tools.md` |

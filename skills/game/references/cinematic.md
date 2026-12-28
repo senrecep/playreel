@@ -56,8 +56,7 @@ Say which of these the person will get, before you start.
    reference picture, or describe one in a sentence.
 2. **Finish one stretch first.** Bring 100 metres to the final quality before you build the second kilometre.
 3. **Light, then shapes, then surfaces, then the lens.** Bloom cannot save a scene that is badly lit.
-4. **Compare one change at a time**, with the look loop in section 4 of `playreel:playtest`. `?off=bloom,blur,grain,vignette,traa`
-   turns effects off, and `?off=webgpu` shows what a browser without WebGPU gets.
+4. **One change at a time:** "The rule for every technique" in `techniques.md`. The switches here are `?off=bloom,blur,grain,vignette,traa`.
 5. **Judge it in motion.** Play for ten seconds and record the burst. A still hides flicker, popping and a camera
    that shakes. `flicker.mjs` in `playreel:playtest` finds the places that flicker in a film of a slow, steady camera with
    the grain off. It misses light that stays on or off for several frames.
@@ -67,7 +66,7 @@ Say which of these the person will get, before you start.
 
 ## From words to techniques
 
-A mood is in this table. For one technique at a time, such as a normal map or caustics, read `techniques.md`.
+A mood is in this table. A single word, such as normal map or caustics: `words.md` says where it is explained.
 
 | The person says | Do this |
 |---|---|
@@ -120,5 +119,5 @@ Sky, ground textures and baked light were not run while this page was written. E
 
 - The play tests pass, and the picture of live play has blur, shadow and sun where the reference has them.
 - You compared the reference with your picture and named three differences. The person knows them. `compare.mjs` in `playreel:playtest` measures both.
-- The cost was measured on the machine you have, with `scripts/measure.mjs` as `photoreal.md` shows. Say which machine, and say that others were not measured.
+- The scene keeps its budget (`src/budget.ts`), in time too: `scripts/measure.mjs`, see `photoreal.md`. Say on which machine, and that others were not measured.
 - It also runs with `?off=webgpu`.

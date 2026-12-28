@@ -1,7 +1,7 @@
 # Twelve words that make a game fast
 
 Read this when somebody says "it is slow", "it stutters", "it takes long to open" or "my laptop gets hot". "Fix the lag" names no change. A word does, and it can be measured.
-The first seven are for the time of a picture, the last five for the size of the download. How it should look: `techniques.md`.
+The first seven are for the time of a picture, the last five for the size of the download. What to lay out from the first day, and what to leave until a number asks for it: "The budget" in `SKILL.md`.
 
 `templates/slow/` is a night drive through a town with a tunnel, built as a beginner would build it and slow for real reasons. Each word is a switch. All numbers below come from it: three 0.187.0,
 WebGPU, an RTX 4060 on Linux at 2560x1440. **No phone and no laptop was measured.** Two runs of the same step gave 5 and 8 ms for the processor, so trust the large steps only.
@@ -9,9 +9,9 @@ WebGPU, an RTX 4060 on Linux at 2560x1440. **No phone and no laptop was measured
 ## First find out what is slow
 
 ```bash
-node "<skill>/scripts/measure.mjs" start --run 10            # card, processor, draws, triangles, garbage, longest pause
-node "<skill>/scripts/measure.mjs" start --run 10 --slow 6   # the same with the processor slowed six times
-node "<skill>/scripts/measure.mjs" start --size 1792x1008    # half the pixels
+node "<this skill>/scripts/measure.mjs" start --run 10            # card, processor, draws, triangles, garbage, longest pause
+node "<this skill>/scripts/measure.mjs" start --run 10 --slow 6   # the same with the processor slowed six times
+node "<this skill>/scripts/measure.mjs" start --size 1792x1008    # half the pixels
 ```
 
 | What you see | What it is | Take |
@@ -29,7 +29,7 @@ A window that lies behind another gets fewer pictures from the browser. An empty
 
 ## The first seven: the time of a picture
 
-Each row has all the words above it. Street first, tunnel second. **%** is the share of pixels that this step changed: one channel by more than 10 of 255. With a threshold of 2 it is 13 % and not 5 in the last row, and 88 % and not 34 for baking.
+Each row has all the words above it. Street first, tunnel second. **%** is the share of pixels that this step changed, counted as in `techniques.md`.
 
 | Word | Usual failure | It works when | Card ms | Processor ms | Draws | Triangles, street | % |
 |---|---|---|---|---|---|---|---|
@@ -76,7 +76,7 @@ The slow town comes as files. Everything that has to load, in MB, and with gzip:
 - Opening took 9 s at step 0 and 3 to 4 s at step 12 **from a local disk**, at the end for painting pictures and not for loading.
 - **Trim sheets flatter their word.** The pictures fell from 110.6 to 13.8 MB because each surface had eight rows and kept one. The sheet itself gives one material, so fewer draws: 881 → 433 in the street.
 - Memory of the card went from 818 to 420 MB, nearly all by those seven rows. Quantized meshes saved none here, because the template turns them back into fractions to put them into one batch.
-- `meshopt` in place of `quantize` gives 37.7 MB and not 85.2. The loader then needs `setMeshoptDecoder`. This was weighed, not loaded.
+- `meshopt` in place of `quantize` gives 37.7 MB and not 85.2, and needs `setMeshoptDecoder`. Weighed, not loaded.
 - A maker's town in PNG is the worst case. WebP or KTX2 come long before a rewrite as code. KTX2 also stays small on the card. Its encoder is not on this machine, so it was not run.
 - A real model takes the place of one made by code through `playreel:assets`. Its licence goes into the ledger.
 
@@ -86,7 +86,7 @@ The slow town comes as files. Everything that has to load, in MB, and with gzip:
 |---|---|
 | **Fewer pixels**, `setPixelRatio` | 0.7 of each side: card 2.5 → 1.4 ms in the street, 2.0 → 1.3 in the tunnel. The first thing to try when the card is slow. `keepUp()` in `look.ts` does it while you play |
 | **Shadows only when needed**, `shadow.autoUpdate = false` | `?frozen` draws them again every 12 m: 479 → 348 draws, 762,000 → 356,000 triangles, card 0.1 ms less. What moves has then no true shadow |
-| **Compile before play** | `await look.warm(scene, look.render)` before `harness.ready()`, in `picture.ts`: one picture of everything, also what is behind the camera and the empty pools, then it waits for the card. The longest pause in the first 10 s of play, two runs each, WebGPU at 1920x1080 on a screen that gave a picture every 36 ms: track 2,459 and 2,225 → 37 and 37 ms, lake 879 and 861 → 37 and 38, dungeon 673 and 648 → 73 and 73, race 620 and 584 → 39 and 37. The loading screen stood 0.6 to 3.2 s longer. It passes over what is `visible = false`: the film of the race, which brings in one word after the other, still stopped for 0.9 s. The town draws three places instead: `?cold` leaves that out |
+| **Compile before play** | `await look.warm(scene, look.render)` before `harness.ready()`, in `picture.ts`: one picture of everything, also what is behind the camera and the empty pools, then it waits for the card. The longest pause in the first 10 s of play, on a screen that gave a picture every 36 ms: track 2,459 → 37 ms, lake 879 → 37, dungeon 673 → 73, race 620 → 39. The loading screen stood 0.6 to 3.2 s longer. It passes over what is `visible = false`. The town draws three places instead: `?cold` leaves that out |
 | **A cap on pictures** | `if (harness.skip(now)) return;` first in the loop brings "Pictures per second" into the menu: all, 60 or 30. It leaves out every second or third, always the same. Heat was not measured |
 | **Loading in steps** | First what the player sees in the first ten seconds, the rest while they play. Not built here |
 
@@ -95,8 +95,8 @@ The slow town comes as files. Everything that has to load, in MB, and with gzip:
 Make the 3D game as in `SKILL.md`, then:
 
 ```bash
-cp "<skill>/templates/slow/"*.ts "<skill>/templates/parts/"{effects,hud,picture,pool,levels,impostor,occlusion,bake-light,engine}.ts src/
-cp "<skill>/templates/slow/files.mjs" tests/ && mv src/slow.spec.ts tests/   # the second tries cards and baked light on your card
+cp "<this skill>/templates/slow/"*.ts "<this skill>/templates/parts/"{effects,hud,picture,pool,levels,impostor,occlusion,bake-light,engine}.ts src/
+cp "<this skill>/templates/slow/files.mjs" tests/ && mv src/slow.spec.ts tests/   # the second tries cards and baked light on your card
 npm run typecheck && npm run play
 node tests/files.mjs    # only for fewer than twelve words: writes 420 MB into public/slow/. Keep it out of git and out of a build
 ```

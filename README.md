@@ -11,10 +11,12 @@ An agent made this ride in a browser from the cinematic template. It uses no dow
 
 ![One courtyard twice, flat and finished, and twelve pairs that show what each technique adds](docs/techniques.jpg)
 
-"Make it realistic" tells Claude little, so it adds [twelve techniques by name](skills/game/references/techniques.md), one at a time from the same camera.
+"Make it realistic" tells Claude little, so it adds [techniques by name](skills/game/references/techniques.md), one at a time from the same camera, and keeps what a count of the pixels and a look at the pair can defend.
+[One list](skills/game/references/words.md) leads from each word a person may say, from normal map to suspension, to the place that explains it.
 Whole places to start from, all made by code: [a mountain lake](skills/game/references/landscape.md) where [the sun goes down](skills/game/references/evening.md), [an off-road car in the mud](skills/game/references/offroad.md),
 [a wet street at night](skills/game/references/night-street.md), [a dungeon by torchlight](skills/game/references/dungeon.md) with an army of 420, and [a car race](skills/game/references/race.md) that goes from plain boxes to rain, spray and bloom in ten words.
 "Fix the lag" tells it as little: for that there are [twelve words that make a game fast](skills/game/references/fast.md), from frustum culling to a town made from one number.
+And a new game starts with [a budget](skills/playreel/references/brief.md) for draws, triangles and download, held by a test.
 
 ## Install
 
@@ -53,6 +55,7 @@ Ask in your own words:
 - "Make a military shooting range in first person."
 - "Make a game where developers fight AI agents."
 - "Put my game online without a server of my own, and let two friends play in one room."
+- "Add rain and a wet floor to the three.js game in this folder."
 - "I need a dwarf with an axe who can walk, swing and fall over." It works the same way for people, animals and robots.
 - "Model a wooden crate for my game and export it as GLB."
 - "Model this chair from my front and side pictures, and measure how close it is."
@@ -101,7 +104,7 @@ read about.
 - The first version was tested by hand on macOS with Apple Silicon. The scripts, the web templates and the video tools also ran on Linux with
   an NVIDIA RTX 4060. What came later (menu, saves, touch, updates, the server) was run by hand on Linux only. `.github/workflows/check.yml` runs most of them again after each push: the scripts, the 2D game template and the Cloudflare server on
   Linux, macOS and Windows, the 3D and video templates on Linux. Godot and Blender are not installed there. Pages that describe something untested say so.
-- The newest parts were run by hand on Linux only. [The twelve techniques](skills/game/references/techniques.md) come from one small
+- The newest parts were run by hand on Linux only. The numbers of [the techniques](skills/game/references/techniques.md) come from one small
   scene on the RTX 4060. [Filming a running game](skills/video/references/film-a-game.md) was tried with the 2D template in a visible Chromium, not with the 3D
   templates. The checks for films and pictures have tests on made files; no real judges have judged blind yet.
 - The phone part of the templates was tested in Chromium with artificial fingers, not on a real phone. Safari and Firefox were not tried.

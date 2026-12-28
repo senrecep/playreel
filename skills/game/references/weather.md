@@ -1,7 +1,7 @@
 # Weather and the hour of the day
 
 Read this when the scene needs rain, snow, fog, night or another hour. The relations come from published tables and scenes in
-Blender. Only the rain was run in three.js here, so look at the result and adjust.
+Blender. Rain, wet ground, the evening and the night ran in three.js on the pages named here. Fog by its distance, snow and lightning were not checked there, so look at the result and adjust.
 
 ## The hour
 
@@ -66,7 +66,7 @@ rain.update(camera, harness.clock, 0.6);   // each frame, after the camera is pl
   | 1,000 | 0.13 ms | not measurable | 0.3 % |
   | 5,000 | 0.5 ms | 0.1 ms or less | 1.7 % |
 
-  Measured on the scene and the card of `techniques.md`, at 2560x1440. `update()` was timed in Node with flat ground. No phone was measured: begin there with a few hundred.
+  Measured in the scene of `techniques.md`. `update()` was timed in Node with flat ground. On a phone begin with a few hundred.
 - **A camera far above** needs a larger `size`, 26 for the plain 3D view. The larger box spreads the same drops thinner, here about ten times, so raise `most` with it.
   In pictures of that view at amount 0.6, `most: 3000` looked like scattered dashes and `most: 20000` like rain, by eye. With 20000 `update()` took 3 to 4 ms in the browser. The splashes are too small to see from there.
 - **Night:** give a darker `color`, such as 0x8a94a6, or the streaks glow. By day they show in front of walls and hardly in front of the sky.

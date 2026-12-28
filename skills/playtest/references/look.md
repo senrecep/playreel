@@ -63,9 +63,8 @@ function holes(from: THREE.Vector3): number {
 The last two columns of the table are the opening view at 1280x720. The limits do not fit night, fog, snow, a cartoon, or trees at the top of the picture. For another place measure
 three photographs of it first. A photograph can be the first picture of `compare.mjs`.
 
-| What does this effect buy? | How to find out |
-|---|---|
-| Glow, blur, far shadows, dust in the air: whatever costs time | Freeze one moment and take the picture twice. `compare.mjs one.png two.png --max-changed 0` must pass. If it does not, look at its `largest`. Up to about 10 of 255 is noise: go on with that number as `--threshold`. Above that something still moves, so find it: a threshold as high as one moving edge hides an effect that changes the whole picture. Then switch one effect off, take the same moment and compare again: `changed` gives the share of pixels and the box around them. `measure.mjs` in `playreel:game` gives the time. An effect that costs much and changes almost nothing goes first on weak machines. Tried on one small 3D scene: `techniques.md` in `playreel:game` |
+**What does this effect buy?** Switch it off, count and look: "The rule for every technique" in `techniques.md` of `playreel:game`. First prove that the moment stands still. Take it twice: `compare.mjs one.png two.png --max-changed 0` must pass.
+If it does not, look at its `largest`. Up to about 10 of 255 is noise: go on with that number as `--threshold`. Above that something still moves, so find it: a threshold as high as one moving edge hides an effect that changes the whole picture.
 
 ## From what you see to the cause
 

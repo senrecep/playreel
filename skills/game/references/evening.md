@@ -10,15 +10,15 @@ the exposure of noon is black. The first row is the light in `LOOK`, so change b
 
 ## The parts
 
-**%** is the share of pixels that change when only this one is missing: from the road, and from the water in front of the hut.
+The rule in `techniques.md` says how to switch, count and judge. The shares are from the road, and from the water in front of the hut. **ms:** each part was switched off and on by turns, four times, and none gave back a time that could be told from 0.
 
-| Part | Usual failure | It works when | % road, water |
-|---|---|---|---|
-| **Sky after the sun** `dusk` | A grey sky, or a pink one: glow added to blue. Take the blue away first | Red, gold and pale blue lie above each other where the sun went, and a rose band opposite | 100, 95 at 20.05 |
-| **Clouds** `clouds` | They stay white | They glow from below when the ground is already dark | 54, 17 at 20.05 |
-| **Stars, moon** `stars`, `moon` | Dots that flicker, and stars in front of a bright sky | They come one by one, and the crescent is lit from where the sun is | under 0.2 at 20.9: points are few pixels |
-| **Night colours** `grade` | A grey night | Dark things are blue, and the lamp keeps its orange | 24, 33 at 20.9 |
-| **Windows** `windows,bloom` | White holes | The brightest thing in the picture, and grass and water have their light | 1.3, 7 at 20.9 |
+| Technique, switch | Without it | Usual failure | It works when | ms | % road, water |
+|---|---|---|---|---|---|
+| **Sky after the sun** `dusk` | The sky is black behind red clouds, and the land goes dark with it | A grey sky, or a pink one: glow added to blue. Take the blue away first | Red, gold and pale blue lie above each other where the sun went, and a rose band opposite | 0 | 100, 95 at 20.05 |
+| **Clouds at sunset** `clouds` | An empty gradient | They stay white | They glow from below when the ground is already dark | 0 | 54, 17 at 20.05 |
+| **Stars, moon** `stars`, `moon` | A blank blue wall over the mountains | Dots that flicker, and stars in front of a bright sky | They come one by one, and the crescent is lit from where the sun is | 0 | under 0.2 at 20.9: points are few pixels |
+| **Night colours** `grade` | Grass as green as by day, under a night sky | A grey night | Dark things are blue, and the lamp keeps its orange | 0 | 24, 33 at 20.9 |
+| **Emissive bloom** `windows,bloom` | Nobody is at home | White holes | The brightest thing in the picture, and grass and water have their light | 0 | 1.3, 7 at 20.9 |
 
 **Cost.** The last hour (21.1) takes 9.2 ms, before the brighter night 9.0. The rest of this paragraph is from an earlier round. Time of the graphics card at 2560x1440 on an RTX 4060 with WebGPU, with a camera that moves: 8.3 ms without an hour, 8.7 with one that stands still, 8.7 with one that runs. So the evening costs 0.4 ms, and that the sun moves costs nothing on the card: both shadow maps near you are
 drawn for every picture anyway, because the camera moves. All shadows together are 1.3 ms. The processor pays for the map of the mountains: 64 ms for a whole one, in parts of 1.2 ms (one in twenty took more than 5.5, on a busy machine).

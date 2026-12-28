@@ -43,7 +43,7 @@ A player who runs and turns the mouse misses a scene that a tester, standing sti
 
 ## Saves
 
-`src/saves.ts` is in every web game. The harness keeps the running round with it, see "What the template already has" in `parts.md`. For a story
+`src/saves.ts` is in every web game. The harness keeps the running round with it, see `starter.md`. For a story
 of its own kind, or several slots:
 
 ```ts

@@ -1,0 +1,74 @@
+# One technique or part for a game that exists already
+
+Read this when the game was not made with these templates: "add rain", "make the floor wet", "it is slow". Keep its renderer, its loop and its way of building. Do not move it into the template.
+
+It was tried on a small game of plain JavaScript with three 0.187.0, `WebGLRenderer` and one loop on the clock of the page: a robot in a yard at night. It first got rain, then a wet floor that mirrors, with rings.
+
+## Before you copy
+
+1. **Which three, which renderer?** `npm ls three`, and search for `WebGLRenderer`, `WebGPURenderer`, `EffectComposer`. The files were written for 0.187.0. In an older version read each imported name first.
+2. **Can the world stand still?** Counting needs the same picture twice. Without a test hook, let the address set the clock: `?t=3` in place of `now`. Then one switch for each new thing, `?off=rain`.
+3. **Take the picture and the numbers of today:** draws and triangles from `renderer.info.render`, and the time if somebody says that it is slow. Follow `fast.md` from its first table, and write no cure before the number.
+4. **Look the word up** in `words.md`. If its place is a file in `templates/parts/`, copy that. If it is a function in a scene, copy the function, and find what it reads from its `LOOK` and its noise picture.
+
+## What each part needs
+
+| Part | Renderer | Copy with it |
+|---|---|---|
+| `rain.ts`, `effects.ts` | Both | `rng.ts` from `templates/web/src`, and `settings.ts` as below |
+| `cloth.ts` | Both | |
+| `ragdoll.ts` | Both | Rapier: `parts.md` |
+| `pool.ts`, `occlusion.ts`, `engine.ts`, `record.ts`, `follow.ts`, `stick.ts`. `walk.ts` needs `follow.ts` | None | |
+| `mirror.ts`, `wet.ts`, `levels.ts`, `bake-light.ts`, `sculpt.ts` | `WebGPURenderer` | |
+| `person.ts` | `WebGPURenderer` | `sculpt.ts` |
+| `picture.ts`. `impostor.ts` needs it | `WebGPURenderer` | `settings.ts` |
+| `soft-rain.ts` | `WebGPURenderer` | `rain.ts`, and a scene that is drawn after the smoothing |
+
+The starter's settings would be a second menu beside the one of the game. Three lines stand in for them:
+
+```ts
+export const use = (_key: string, run: (value: any) => void): void => run(true); // call run again when your own menu changes "shake"
+export const settings = { pictures: 'all' };
+export type Settings = { quality: 'low' | 'medium' | 'high' };
+```
+
+The compiler accepted all of them with these lines, except `ragdoll.ts`, which was not tried here. Vite takes the `.ts` files into a JavaScript game as they are. A page without a build step cannot: `npx esbuild rain.ts --outfile=rain.js` is one way, which was not tried.
+
+**A clock.** The parts take seconds and have no clock of their own. Hand over the one that stops when the game pauses, never `performance.now()`.
+
+```js
+const rain = createRain(scene, { size: 14, color: 0x8a94a6, stop: (x, z) => (underRoof(x, z) ? 3.1 : 0) });
+rain.update(camera, seconds, 0.8);   // in the loop, after the camera has its place
+```
+
+## From WebGLRenderer to WebGPURenderer
+
+Only for a part that asks for it, and a step of its own with a picture before and after. Commit it before the part comes.
+
+- Import from `three/webgpu` in every file, make the renderer, then `await renderer.init()` before the first frame. It draws with WebGL 2 by itself where there is no WebGPU, and `forceWebGL: true` shows that.
+- **`EffectComposer`, `onBeforeCompile` and `ShaderMaterial` do not come along.** A game that lives on them stays where it is: write the technique as a pass or a shader of its own way, or tell the person what the change would cost.
+- Plain materials go on working. A material that reads a part must be a node material, such as `MeshStandardNodeMaterial`.
+- **The sky got darker.** `WebGLRenderer` leaves the tone curve out for a colour in `scene.background`, `WebGPURenderer` does not: 11, 18, 32 became 1, 3, 13 here. Choose the colour again, and do not take this for the work of the part.
+- With `traa` or motion blur in the picture, whatever moves in a shader must write `positionPrevious`: `still` in `parts.md`.
+
+The wet floor, with the switch of each part:
+
+```js
+const p = positionWorld.xz, far = positionWorld.sub(cameraPosition).length(), clock = uniform(0);   // clock.value = seconds, in the loop
+const rings = rainRings(p, far, clock), low = yourHeight(p);   // 0 is dry, 1 a puddle: from a noise picture, or the height of the ground
+const mirror = planarMirror(scene, { out: (o) => o === floor || o === rain.splashes });   // for a floor at y = 0, else move mirror.target
+mirror.uvNode = mirror.uvNode.add(rings.xy.mul(0.02).mul(low));
+const slant = positionWorld.sub(cameraPosition).normalize().y.negate().oneMinus().pow(5).mul(0.96).add(0.04);
+floor.material.emissiveNode = mirror.rgb.mul(slant.mul(low));   // a MeshStandardNodeMaterial. Lower roughness and darker colour where low is 1
+```
+
+## What to check
+
+- Each switch changes what it should and nothing else. Here, at 1280x720: rain 1.2 % of the pixels, the mirror 1.9 %, the rings 0.1 %, and two equal pictures 0.
+- The mirrored lamp lies under the lamp, and things that touch the floor meet their image.
+- It also runs with `forceWebGL`: 0.9 % differed here, without an error.
+- The game still passes its own tests, a pause stops the rain, and nothing keeps growing after a restart: call `dispose()` where a part has it.
+- Draws and triangles again. A planar mirror draws the scene twice.
+- The parts are under the MIT licence of this plugin: its notice goes into the credits of the game.
+
+Time was not measured on that yard, and it had no effects of its own. A game with `EffectComposer` was not tried.
