@@ -10,7 +10,7 @@ import { auditHud, showHud } from './hud.ts';
 import { createInput } from './input.ts';
 import { createBounce, createField } from './light.ts';
 import { calm, createLook, DAY, LOOK, off } from './look.ts';
-import { drive, Sim, STEP } from './sim.ts';
+import { between, drive, Sim, type State } from './sim.ts';
 import { createSky, SKY } from './sky.ts';
 import { playCars, playEvent } from './sound.ts';
 import { createSpray, SPRAY } from './spray.ts';
@@ -26,7 +26,7 @@ const read = film ? () => { const { cars } = sim.state; return { ...drive(cars[0
 const harness = createHarness(sim, read, () => {
   const { x, y } = here.set(sim.state.cars[0].x, roadHeight(sim.state.cars[0].s, 0) + 0.5, sim.state.cars[0].z).project(camera);
   return [...auditHud(), ...hidden(((x + 1) / 2) * innerWidth, ((1 - y) / 2) * innerHeight)];
-});
+}, between);
 // The land brings a light of its own and techniques that this picture does not need: the wet road and the air are made here.
 Object.assign(LOOK, DAY);
 for (const name of ['mist', 'mirror']) off.add(name);
@@ -101,8 +101,8 @@ const CAMS: Record<string, [number[], number[]]> = {
 };
 const cam = ask.get('cam') ?? '', chase = new THREE.Vector3(), aim = new THREE.Vector3(), nose = new THREE.Vector3(), nearby = new THREE.Vector4();
 let turn = NaN, wide = 0;
-function follow(dt: number, lag: number, clock: number): void {
-  const car = sim.state.cars[0], { x, y, z } = cars.place(car, lag, nearby), h = heading(car.s);
+function follow({ cars: [car] }: State, dt: number, clock: number): void {
+  const { x, y, z } = cars.place(car, nearby), h = heading(car.s);
   const at = (v: THREE.Vector3, [right, up, back]: number[], a: number) => v.set(x + Math.cos(a) * right - Math.sin(a) * back, y + up, z + Math.sin(a) * right + Math.cos(a) * back);
   if (cam === 'road') { const [px, pz] = spot(car.s + 26, -4.2); camera.position.set(px, roadHeight(car.s + 26, 4) + 0.75, pz); camera.lookAt(x, y + 0.6, z); return; }
   if (CAMS[cam]) {
@@ -130,7 +130,7 @@ const tick = (now?: number) => {
   const dt = Math.max(0, timer.getDelta());
   harness.tick(dt * 1000);
   if (film && sim.state.phase === 'ready') sim.scenario('at-420'); // it begins in the middle of the field
-  const { state } = sim, passed = harness.clock - clock, running = passed > 0;
+  const state = harness.shown, passed = harness.clock - clock, running = passed > 0;
   clock = harness.clock;
   if (state.time < round || sim.seed !== seed) { spray?.clear(); turn = NaN; }
   seed = sim.seed; round = state.time;
@@ -139,17 +139,17 @@ const tick = (now?: number) => {
   look.relight();
   showHud(state, film);
   playCars(state, (level('ssr') as any).value, running && !testMode);
-  const lag = testMode || !running ? 0 : Math.min(STEP, clock % STEP), s = state.cars[0].s;
+  const { s } = state.cars[0];
   world(s, clock);
   for (const o of [...world.woods, ...world.meadow]) o.visible = shows('instancing');
   world.terrain.visible = world.water.visible = shows('blender');
-  field.set(state.cars, (car, to) => cars.place(car, lag, to));
-  follow(testMode ? passed : dt, lag, clock);
-  cars.update(state, lag, testMode ? passed : dt, clock, camera.position);
+  field.set(state.cars, cars.place);
+  follow(state, testMode ? passed : dt, clock);
+  cars.update(state, testMode ? passed : dt, clock, camera.position);
   sky.dome.position.copy(camera.position);
   if (sky.update(clock, testMode && !film && clock !== drawn, passed) || drawn < 0) mirror();
   drawn = clock;
-  road.update(state.lamps);
+  road.update(state.lamps, clock);
   spray?.update(state, clock, passed, camera);
   for (const event of sim.events.splice(0)) {
     playEvent(event);

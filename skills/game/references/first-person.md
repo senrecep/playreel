@@ -79,7 +79,7 @@ harness = createHarness(sim, read, auditHud, between);
 ```
 
 - **`between` goes with it, or the view trembles on a fast screen, and nothing reports it.** The one of the starter does not fit this state. Rewrite it in `sim.ts`, here for a `player` with `x, y, z, yaw, pitch`. Set the camera from
-  `harness.shown`, and let `trembles` in `tests/bot.ts` measure a steady walk and a steady turn. Why: "Even on every screen" in `feel.md`.
+  `harness.shown`, and let `trembles` of `tests/pace.ts` measure a steady walk and a steady turn. Why: "Even on every screen" in `feel.md`.
 
 ```ts
 const JUMP = 1; // Metres in one step. Further is another place and no way.

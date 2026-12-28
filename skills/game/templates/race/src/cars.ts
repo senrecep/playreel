@@ -133,20 +133,16 @@ export async function createCars(scene: THREE.Scene, field: ReturnType<typeof cr
   const o = new THREE.Object3D(), w = new THREE.Object3D(), lean = TEAMS.map(() => ({ pitch: 0, roll: 0 }));
   o.rotation.order = w.rotation.order = 'YXZ';
   const put = (set: Set, i: number, k: number, m: THREE.Matrix4) => { set.ids.setX(k, i); for (const { mesh } of set.meshes) mesh.setMatrixAt(k, m); };
-  /** `lag` is the part of a step that the rules have not played yet, so nothing stutters on a screen that is faster than they are. */
-  const place = (car: Car, lag: number, to: THREE.Vector4) => {
-    const sine = Math.sin(car.turn), cosine = Math.cos(car.turn);
-    return to.set(car.x + (sine * car.u + cosine * car.w) * lag, roadHeight(car.s + car.u * lag, car.d), car.z + (-cosine * car.u + sine * car.w) * lag, car.turn + car.spin * lag);
-  };
+  const place = (car: Car, to: THREE.Vector4) => to.set(car.x, roadHeight(car.s, car.d), car.z, car.turn);
   const spot = new THREE.Vector4(), none = new THREE.Matrix4(), nothing = new THREE.Vector3();
   return {
     place, body: o,
-    update({ cars }: State, lag: number, dt: number, clock: number, eye: THREE.Vector3): void {
+    update({ cars }: State, dt: number, clock: number, eye: THREE.Vector3): void {
       // Each car keeps its place in the lists, also while it is not drawn: another place would give it the past of another car, and the motion blur smears it for one picture.
       const real = shows('blender'), count = { close: 0, away: 0, wheels: 0 };
       cars.forEach((car, i) => {
         if (i >= TEAMS.length) return;
-        place(car, lag, spot);
+        place(car, spot);
         const soft = 1 - Math.exp(-dt * 7), at_ = lean[i], slope = (roadHeight(car.s + 1.4, 0) - roadHeight(car.s - 1.4, 0)) / 2.8, bumpy = Math.min(1, car.u / 40) * 0.0016;
         at_.pitch += ((car.go < 0 ? car.go * 0.017 : car.go * 0.008) - at_.pitch) * soft; at_.roll += (car.spin * car.u * 0.0022 - at_.roll) * soft;
         o.position.set(spot.x, spot.y + Math.sin(clock * 31 + i * 2) * bumpy * 2, spot.z);
@@ -160,7 +156,7 @@ export async function createCars(scene: THREE.Scene, field: ReturnType<typeof cr
         for (const [a, z] of AXLES.entries()) for (const x of [-1, 1]) {
           w.position.set(x * TRACK, CAR.radius, z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -spot.w); w.position.add(spot as unknown as THREE.Vector3); w.position.y += slope * -z;
           // The outside of the rim looks outwards on both sides.
-          w.rotation.set(0, -spot.w - (a ? 0 : car.steer) + (x > 0 ? Math.PI : 0), 0); w.rotateX((x > 0 ? 1 : -1) * (car.roll + (car.u * lag) / CAR.radius)); w.updateMatrix();
+          w.rotation.set(0, -spot.w - (a ? 0 : car.steer) + (x > 0 ? Math.PI : 0), 0); w.rotateX((x > 0 ? 1 : -1) * car.roll); w.updateMatrix();
           put(wheels, i, i * 4 + a * 2 + (x > 0 ? 1 : 0), full ? w.matrix : none); if (full) count.wheels = i * 4 + 4;
         }
       });

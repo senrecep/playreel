@@ -3,6 +3,7 @@
 import * as THREE from 'three/webgpu';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { atan, cameraPosition, dFdx, dFdy, floor, fract, instancedBufferAttribute, interleavedGradientNoise, positionGeometry, screenCoordinate, texture, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { still } from './picture.ts';
 
 export interface Impostor { picture: THREE.Texture; views: number; wide: number; low: number; tall: number }
 
@@ -51,7 +52,7 @@ export function createCards({ picture, views, wide, low, tall }: Impostor, place
   const place = instancedBufferAttribute(at) as any, size = instancedBufferAttribute(sizes) as any, corner = positionGeometry;
   const way = cameraPosition.xz.sub(place.xz).normalize(); // the card turns to the eye round its upright axis only
   const material = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
-  material.positionNode = place.xyz.add(vec3(way.y as any, 0, way.x.negate() as any).mul(corner.x.mul(size).mul(wide) as any)).add(vec3(0, corner.y.add(0.5).mul(tall).add(low).mul(size) as any, 0)) as any;
+  material.positionNode = still(place.xyz.add(vec3(way.y as any, 0, way.x.negate() as any).mul(corner.x.mul(size).mul(wide) as any)).add(vec3(0, corner.y.add(0.5).mul(tall).add(low).mul(size) as any, 0)));
   // Which picture: the side from which the eye sees the thing. Between two of them the pixels change over one by one.
   const side = varying((atan(way.x, way.y) as any).sub(place.w).div(Math.PI * 2).add(2).mul(views), 'v_side') as any;
   const between = (fract(side) as any).smoothstep(0.3, 0.7), chosen = (floor(side) as any).add((interleavedGradientNoise(screenCoordinate.xy) as any).lessThan(between).select(1, 0)).mod(views);
@@ -60,8 +61,8 @@ export function createCards({ picture, views, wide, low, tall }: Impostor, place
   const seen = (texture(picture, spot.add(vec2(chosen.div(views), 0))) as any).grad(dFdx(spot), dFdy(spot));
   material.colorNode = vec4(seen.rgb.div(seen.a.max(0.01)), 1) as any;
   material.maskNode = seen.a.greaterThan(0.5) as any;
-  const cards = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), material, places.length), still = new THREE.Matrix4();
-  for (let i = 0; i < places.length; i++) cards.setMatrixAt(i, still);
+  const cards = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), material, places.length), none = new THREE.Matrix4();
+  for (let i = 0; i < places.length; i++) cards.setMatrixAt(i, none);
   cards.frustumCulled = false; // three knows nothing of what positionNode moves. One draw is not worth a test
   return cards;
 }

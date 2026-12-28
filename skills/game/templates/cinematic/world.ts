@@ -5,6 +5,7 @@ import {
   attribute, bumpMap, cameraPosition, color, float, hash, instanceIndex, mix, mx_fractal_noise_float, mx_noise_float,
   normalWorld, positionLocal, positionWorld, sin, time, transformNormalToView, uniform, uv, vec2, vec3,
 } from 'three/tsl';
+import { still } from './picture.ts';
 import { makeRng } from './rng.ts';
 import { HALF, LENGTH, roadX, roadY } from './road.ts';
 
@@ -102,7 +103,7 @@ function grass(scene: THREE.Scene, random: () => number, sunDirection: THREE.Vec
   const up = attribute('tip', 'float') as any, vary = hash(instanceIndex);
   const root = positionWorld.xz;
   const gust = sin(root.dot(vec2(0.22, 0.31)).add(time.mul(1.7))).mul(0.5).add(sin(root.x.mul(0.9).add(time.mul(3.1))).mul(0.2));
-  m.positionNode = positionLocal.add(vec3(gust.mul(0.16), 0, gust.mul(0.1)).mul(up.mul(up)));
+  m.positionNode = still(positionLocal.add(vec3(gust.mul(0.16), 0, gust.mul(0.1)).mul(up.mul(up)))); // without it the whole sway counts as the way of one picture
   m.normalNode = transformNormalToView(vec3(0, 1, 0));
   const dry = mix(color(0x7d6a2c), color(0xc9a95a), vary);
   m.colorNode = mix(dry.mul(0.35), dry, up);

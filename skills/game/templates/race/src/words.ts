@@ -1,4 +1,5 @@
-// Ten words, one after the other, on one race. `?words=4` stops after the fourth, `?off=clouds,bloom` takes single ones away, N and B step through them.
+// Ten words, one after the other, on one race. `?words=4` stops after the fourth, `?on=pbr,bloom` takes only these,
+// `?off=clouds,bloom` all but these. N and B step through them. The same three as in slow/words.ts.
 import { uniform } from 'three/tsl';
 
 /** What a person says, in the order of the picture. The first entry is what stands there before the first word. */
@@ -10,11 +11,12 @@ export const SAID: Record<Word, string> = {
 };
 const ask = new URLSearchParams(location.search);
 export const off = new Set((ask.get('off') ?? '').split(','));
+const only = ask.get('on')?.split(',').filter(Boolean);
 const last = WORDS.length - 1, asked = Number(ask.get('words') ?? last);
 /** The highest step of this page. What lies above it is not built at all, so its time can be measured. */
 export const TOP = Number.isInteger(asked) && asked >= 0 && asked <= last ? asked : last;
 /** Is this word part of the page? */
-export const built = (word: Word) => WORDS.indexOf(word) <= TOP && !off.has(word);
+export const built = (word: Word) => (only ? word === 'boxes' || only.includes(word) : WORDS.indexOf(word) <= TOP) && !off.has(word);
 
 export let step = TOP;
 export const shows = (word: Word) => built(word) && WORDS.indexOf(word) <= step;

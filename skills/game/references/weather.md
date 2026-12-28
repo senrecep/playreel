@@ -70,6 +70,7 @@ rain.update(camera, harness.clock, 0.6);   // each frame, after the camera is pl
 - **A camera far above** needs a larger `size`, 26 for the plain 3D view. The larger box spreads the same drops thinner, here about ten times, so raise `most` with it.
   In pictures of that view at amount 0.6, `most: 3000` looked like scattered dashes and `most: 20000` like rain, by eye. With 20000 `update()` took 3 to 4 ms in the browser. The splashes are too small to see from there.
 - **Night:** give a darker `color`, such as 0x8a94a6, or the streaks glow. By day they show in front of walls and hardly in front of the sky.
+- **Streaks that break into dots:** `soft-rain.ts` draws the same drops as soft bands, never thinner than 1.6 pixels, and leans them against a fast camera. It needs `WebGPURenderer` and a scene of its own: `parts.md`.
 - **At the end of a level** call `rain.dispose()`. Taking only the meshes out of the scene keeps their memory.
 - The setting "Shake and flashes" halves streaks and splashes when it is off.
 - The wind stays the same from start to end. Rain does not make the ground wet: darken it as above, and let it mirror with "Two that come with rain" in `techniques.md`.

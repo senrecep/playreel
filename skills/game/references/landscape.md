@@ -5,10 +5,10 @@ model and no picture is downloaded. A real tree or hut takes the place of `treeS
 
 ## Start
 
-Make the cinematic game as in `cinematic.md`, then copy three files over it:
+Make the cinematic game as in `cinematic.md`, then copy four files over it:
 
 ```bash
-cp "<skill>/templates/landscape/"*.ts src/     # world.ts, road.ts and hour.ts. main.ts, look.ts and the rules stay
+cp "<skill>/templates/landscape/"*.ts "<skill>/templates/parts/mirror.ts" src/     # world.ts, road.ts, hour.ts and the mirror of the lake. main.ts, look.ts and the rules stay
 ```
 
 `road.ts` is the shape of the land, without a browser: the height at any place, the road, the shore, the place of the hut. `world.ts` is everything you see. It also sets the

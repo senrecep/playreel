@@ -1,8 +1,8 @@
 // Drives many seeded races in plain Node and prints the balance. Run: node tests/bot.ts [races]
 import assert from 'node:assert/strict';
-import { drive, EVENTS, hands, Sim, STEP, type Input, type State } from '../src/sim.ts';
+import { between, drive, EVENTS, hands, Sim, STEP, type Input, type State } from '../src/sim.ts';
 import { FINISH, onRoad, RAIL, spot, START } from '../src/track.ts';
-import { TUNING as T } from '../src/tuning.ts';
+import { trembles } from './pace.ts';
 
 /** A good driver, a little unsure of the grip. `late` is a reaction time in steps. */
 const good = (nerve: number, late = 0) => {
@@ -65,6 +65,19 @@ assert(flat.filter((r) => r.state.phase === 'won').length <= wins / 2, 'who neve
     sim.step({ x: 0, go: 1, start: false });
   }
   assert(behind.state.cars[0].draft > 0.5 && behind.state.cars[0].u > alone.state.cars[0].u, 'the slipstream pulls');
+}
+{ // The picture between two steps: the player, and a rival as seen from the player.
+  const field = () => { const sim = new Sim(3); sim.scenario('at-300'); return sim; }, step = (sim: Sim) => sim.step({ ...drive(sim.state.cars[0], sim.state.cars, 0.9), start: false, wheel: true });
+  for (const place of [({ cars }: State) => cars[0].s, ({ cars }: State) => -cars[2].z, ({ cars }: State) => cars[0].roll]) trembles(field, step, between, place);
+  const sim = field(), from = structuredClone(sim.state);
+  step(sim);
+  const to = sim.state, half = between(from, to, 0.5);
+  half.cars.forEach((c, i) => assert(Math.abs(c.x - (from.cars[i].x + to.cars[i].x) / 2) < 1e-9 && Math.abs(c.turn - (from.cars[i].turn + to.cars[i].turn) / 2) < 1e-9, 'half a step is half the way'));
+  const other = structuredClone(from); other.cars[0].roll = to.cars[0].roll - 0.2 + Math.PI * 2000;
+  assert(Math.abs(between(other, to, 0.5).cars[0].roll - to.cars[0].roll + 0.1) < 1e-6, 'the wheels must not spin back when their angle begins again');
+  other.cars[0].x -= 50;
+  assert.equal(between(other, to, 0.5), to, 'the field glides over a jump');
+  assert.equal(between({ ...from, time: 90 }, to, 0.5), to, 'a new round is a cut');
 }
 const seconds = mean(fair.map((r) => r.state.race));
 assert(seconds > 60 && seconds < 110 && FINISH > START, `a race takes ${seconds} s`);

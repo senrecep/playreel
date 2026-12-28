@@ -51,7 +51,8 @@ picture to the next, and by less than 0.1 when drawn between two steps. The pric
 - **Mix** places, times and turns. A turn goes the short way round, or a body spins once when its angle jumps from 180 to -180 degrees.
 - **Never mix** a pose, the time inside a pose that has just changed, a jump to another place, a cut in a film, or something born in this step. They come from the last step.
 - A jump shorter than a fast step is not seen by its distance. Count jumps in the state, and compare the count.
-- `tests/bot.ts` runs the real loop at 60 to 144 pictures a second, even and uneven, and fails above 1 percent. Add each thing that moves by itself: a door, the camera, the eye of a film.
+- `trembles` in `tests/pace.ts` runs the real loop at 60 to 144 pictures a second, even and uneven, and fails above 1 percent. Call it in `tests/bot.ts` for each thing that moves by itself: a door, the camera, the eye of a film.
+- Where a body leaves a list, those behind it move up. Find the last place of a body by its number and never by its place in the list, in `between()` and in the view: `still` in `parts.md`.
 - The camera reads `harness.shown` too, never `sim.state`. One follows the picture and the other the rules, so together they tremble again.
 
 **A follower stays behind.** A camera, a hip or a door on `x += (goal - x) * (1 - Math.exp(-k * dt))` is `speed / k` late while the goal moves: at 3 m/s and k = 6 half a metre. A stiffer

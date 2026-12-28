@@ -4,7 +4,7 @@
 // and ao, bloom, lens, grade, grain, blur, traa, vignette in look.ts. references/night-street.md says what each one is for and what it costs.
 import * as THREE from 'three/webgpu';
 import {
-  attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, color, context, float, Fn, hash, mix, normalGeometry, positionGeometry, positionPrevious, positionWorld, reflector, screenSize,
+  attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, color, float, Fn, hash, mix, normalGeometry, positionGeometry, positionPrevious, positionWorld, screenSize,
   select, sin, texture, transformNormalToView, uniform, uv, vec2, vec3, vec4,
 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -13,6 +13,8 @@ import { clock, hero, StreetLight, tellLights, wetAir } from './lights.ts';
 import { LOOK, off } from './look.ts';
 import { BAY, beside, fit, FLOOR, GROUND, HALF, KERB, LENGTH, plan, WALK, type Kind } from './road.ts';
 import { makeRng } from './rng.ts';
+import { planarMirror } from './mirror.ts';
+import { rainRings } from './wet.ts';
 import { asphaltTile, brickTile, furniturePicture, metalTile, noiseTile, signPicture } from './surfaces.ts';
 
 const on = (name: string) => !off.has(name);
@@ -417,7 +419,7 @@ function road(scene: THREE.Scene, at: any, slope: any, tar: THREE.Texture): THRE
     const paved = mix(color(0x4a4741), color(0x7d776b), slab.mul(0.6).add(mid.r.mul(0.4))).mul(stone.r.mul(0.5).add(0.72)).mul(joint.max(seam).mul(-0.7).add(1)).mul(kerb.mul(0.25).add(1));
     m.colorNode = mix(tarred, paved, walk).mul(mix(float(0.78), float(0.42), damp)).mul(pool.mul(-0.55).add(1));
   } else m.colorNode = mix(color(0x2c2b29), color(0x4f4b45), walk);
-  const rain = on('rings') ? rings(p.xz, far) : vec2(0), wash = vec2(p.xz.sub(uniform(hero.jets).xz)).toVar(), gap = wash.length();
+  const rain = on('rings') ? rainRings(p.xz, far, clock, LENGTH) : vec2(0), wash = vec2(p.xz.sub(uniform(hero.jets).xz)).toVar(), gap = wash.length();
   // Water that the jets push away runs outwards in small, fast waves.
   const pushed = wash.div(gap.max(0.05)).mul(sin(gap.mul(15).sub(clock.mul(24))).mul(gap.mul(1.1).negate().exp()).mul(0.4)).mul(on('rings') ? 1 : 0);
   const rough = on('textures') ? slope(stone).mul(0.8).mul(walk.mul(-0.5).add(1)).add(slope(mid).mul(0.25)) : vec2(0), water = rain.add(pushed).add(slope(at(p.xz.add(clock.mul(vec2(0.13, 0.07))), 1.9)).mul(0.035)).toVar();
@@ -427,11 +429,7 @@ function road(scene: THREE.Scene, at: any, slope: any, tar: THREE.Texture): THRE
   m.roughnessNode = dull;
   if (on('mirror')) {
     // The road is flat, so one second picture from below the ground holds every reflection, also of signs that stand above the upper edge of the screen. Those are the brightest ones.
-    const mirror = reflector({ resolutionScale: 0.5, generateMipmaps: true, bounces: false }) as any, base = mirror.reflector;
-    mirror.target.rotation.x = -Math.PI / 2; scene.add(mirror.target);
-    const draw = base.updateBefore.bind(base), plain = context({}) as any;
-    // Corners and contact shadows are read from the picture of the player. In the mirror they would lie in the wrong places.
-    base.updateBefore = (frame: any) => { const { renderer } = frame, before = renderer.contextNode; renderer.contextNode = plain; const done = draw(frame); renderer.contextNode = before; return done; };
+    const mirror = planarMirror(scene);
     const way = eye.div(far), flatness = way.y.negate().clamp(0.01, 1);
     // The pavement lies higher than the mirror. Look a little lower there, as far as it matters for things 3 m behind the reflecting point.
     const q = p.add(vec3(way.x, way.y, way.z).mul(3)), there = (v: any) => { const c = cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(v, 1))).toVar(); return c.xy.div(c.w).mul(vec2(-0.5, -0.5)) as any; }, lift = there(q.sub(vec3(0, walk.mul(KERB * 2), 0))).sub(there(q));
@@ -450,18 +448,4 @@ function road(scene: THREE.Scene, at: any, slope: any, tar: THREE.Texture): THRE
   ]), m);
   mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh);
   return mesh;
-}
-
-/** Rain rings. Each square of a grid gets one drop at a time, somewhere else each time. Its ring grows and gets weaker. Three grids of different sizes, and no grid can be seen. */
-function rings(p: any, far: any): any {
-  return Fn(() => {
-    const sum = vec2(0).toVar();
-    for (const [about, seed, life, k] of [[0.34, 1, 0.62, 1], [0.23, 40, 0.45, 0.8], [0.47, 90, 0.85, 1]]) {
-      const size = fit(about), q = p.div(size).add(seed), box = q.floor(), id = box.x.add(box.y.mod(LENGTH / size).mul(311)).add(500000).toVar(), age = clock.div(life).add(hash(id)).toVar(), turn = id.add(age.floor().mul(1709)).toVar();
-      const from = q.fract().sub(vec2(hash(turn.add(1)), hash(turn.add(2))).mul(0.4).add(0.3)).mul(size).toVar(), r = from.length().max(1e-4).toVar(), young = age.fract();
-      const gap = r.sub(young.mul(size * 0.33)).toVar(), wave = sin(gap.mul(190)).mul(gap.mul(gap).mul(-3000).exp());
-      sum.addAssign(from.div(r).mul(wave).mul(young.oneMinus().pow(1.5)).mul(k * 1.3));
-    }
-    return sum.mul(far.smoothstep(9, 26).oneMinus());
-  })();
 }

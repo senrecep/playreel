@@ -8,7 +8,7 @@ import { makeRng } from './rng.ts';
 import { ROWS } from './shapes.ts';
 
 export const SHEET = ['brick', 'pale', 'plaster', 'stone', 'metal', 'glass', 'shop', 'sign'];
-const SIZE = 2048, TALL = SIZE / ROWS, M = TALL / 3.2; // pixels in a metre
+const SIZE = 2048, TALL = SIZE / ROWS;
 /** Colour, height (for the normal map), and glow / roughness / metal in red, green and blue. */
 export type Pens = [CanvasRenderingContext2D, CanvasRenderingContext2D, CanvasRenderingContext2D];
 export interface Pictures { map: THREE.Texture; normal: THREE.Texture; orm: THREE.Texture }

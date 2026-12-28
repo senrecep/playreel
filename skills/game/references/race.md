@@ -9,14 +9,14 @@ template. All else is made by code at the start, and nothing is downloaded.
 Make the cinematic game as in `cinematic.md`, then copy the land, the rain and the race over it. The two `perl` lines take out two shell tests that ask for a player who moves in pixels, and correct the keys in the menu:
 
 ```bash
-cp "<skill>/templates/landscape/"*.ts "<skill>/templates/parts/rain.ts" "<skill>/templates/offroad/src/input.ts" src/
+cp "<skill>/templates/landscape/"*.ts "<skill>/templates/parts/"{mirror,wet,rain,soft-rain}.ts "<skill>/templates/offroad/src/input.ts" src/
 cp -R "<skill>/templates/race/." .             # its own rules, view, car and tests
 perl -0pi -e "s/  test\('a second finger works.*?(?=  test\('two fingers)//s; s/test\('two tabs that change.*?(?=^test\()//ms" tests/shell.spec.ts
 perl -pi -e "s/\['Move', .*\]/['Drive', 'Arrows, or W, A, S and D. On a phone hold a side of the screen and the car drives there. Both sides brake'],\n  ['Words', 'N and B add and take away a technique']/" src/menu.ts
 npm run bot && npm run typecheck && npm run play
 ```
 
-`?words=4` stops after the fourth word, and the later ones are not even built. `?off=clouds,bloom` takes single ones away. N and B go through the words while the race runs on, and `?film=1` does it alone.
+`?words=4` stops after the fourth word, and the later ones are not even built. `?on=pbr,bloom` builds only these, `?off=clouds,bloom` all but these. N and B go through the words while the race runs on, and `?film=1` does it alone.
 `?test=1&cam=side` looks from another place: `front`, `low`, `wheel`, `high`, `back`, `nose`, `three`, `road`. `scenario('at-1200')` puts the field at 1200 m.
 
 **Another car:** change `blender/car.py` and run the line at its top. Or get a model with `playreel:assets`, record its licence, and load it in `src/cars.ts`, which paints by the names of the materials.

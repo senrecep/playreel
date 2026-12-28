@@ -106,7 +106,7 @@ class Mason {
     return g;
   }
 }
-const UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1);
+const ONE = new THREE.Vector3(1, 1, 1);
 const frame = (x: number, y: number, z: number, turn = 0, tip = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, turn, tip, 'YXZ')), ONE);
 
 /** An arch of wedge stones. `turn` 0 spans along X, a quarter turn along Z. */

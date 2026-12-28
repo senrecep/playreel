@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { between, EVENTS, Sim, STEP, type Input, type State } from '../src/sim.ts';
 import { createSteps } from '../src/steps.ts';
 import { TUNING as T } from '../src/tuning.ts';
+import { trembles } from './pace.ts';
 
 /** A fair player: runs from the nearest rock, otherwise goes to the lowest coin. */
 function bot(s: State): Input {
@@ -36,41 +37,9 @@ const idle = Array.from({ length: games }, (_, i) => play(i + 1, () => ({ x: 0, 
 const wins = runs.filter((r) => r.phase === 'won').length;
 const times = runs.map((r) => r.time).sort((a, b) => a - b);
 
-// The picture on screens of any pace, drawn by the real loop. A page in test mode goes in whole steps and never shows this fault.
-const dice = () => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
-/** Milliseconds between two pictures. A real browser leaves out one or two of them, and its clock trembles. */
-function pace(rate: number, uneven: boolean): () => number {
-  const random = dice();
-  let off = 0;
-  return () => {
-    if (!uneven) return 1000 / rate;
-    const k = random(), now = random() * 1.5, ms = (1000 / rate) * (k < 0.8 ? 1 : k < 0.95 ? 2 : 3) + now - off;
-    off = now;
-    return ms;
-  };
-}
-/** How much the speed of the player differs from one picture to the next, as a share of it: of the steps as they are, and of what is drawn. */
-function tremble(rate: number, uneven: boolean): { steps: number; drawn: number } {
-  const sim = new Sim(1), ms = pace(rate, uneven), rows = { steps: [] as number[], drawn: [] as number[] };
-  const loop = createSteps(sim, () => sim.step({ x: sim.state.time < 1 ? -1 : 1, start: true }), between);
-  let was = { steps: 0, drawn: 0 };
-  for (let t = 0; t < 2.5;) {
-    const s = ms() / 1000, x = { steps: 0, drawn: 0 };
-    t += s;
-    loop.run(s);
-    x.steps = sim.state.player.x; x.drawn = loop.shown.player.x;
-    if (t > 1.2) for (const k of ['steps', 'drawn'] as const) rows[k].push((x[k] - was[k]) / s);
-    was = x;
-  }
-  assert.equal(sim.state.phase, 'playing', 'the player must live long enough to be measured');
-  const share = (v: number[]) => v.slice(1).reduce((sum, a, i) => sum + Math.abs(a - v[i]), 0) / v.slice(1).reduce((a, b) => a + b);
-  return { steps: +share(rows.steps).toFixed(3), drawn: +share(rows.drawn).toFixed(3) };
-}
-const trembles = Object.fromEntries([60, 75, 100, 120, 144].flatMap((rate) => [false, true].map((uneven) => [`${rate}${uneven ? ' uneven' : ''}`, tremble(rate, uneven)])));
-
 console.log(JSON.stringify({
   games, wins, losses: runs.filter((r) => r.phase === 'lost').length,
-  medianSeconds: +times[games >> 1].toFixed(1), idleWins: idle.filter((r) => r.phase === 'won').length, happened, trembles,
+  medianSeconds: +times[games >> 1].toFixed(1), idleWins: idle.filter((r) => r.phase === 'won').length, happened,
 }));
 
 assert.deepEqual(play(7, bot), play(7, bot), 'the same seed must replay the same game');
@@ -80,10 +49,7 @@ assert(wins < games, 'the bot never loses: there is no challenge');
 assert(idle.every((r) => r.phase !== 'won'), 'doing nothing must not win');
 const never = EVENTS.filter((name) => !happened[name]);
 assert(!never.length, `never happened in ${games} games: ${never.join(', ')}. Players will not see it either`);
-for (const [name, { steps, drawn }] of Object.entries(trembles)) {
-  assert(drawn < 0.01, `at ${name} pictures a second the player moves unevenly: ${drawn}`);
-  assert(name.startsWith('60') || steps > 0.1, `at ${name} this measures nothing: ${steps}`);
-}
+trembles(() => new Sim(1), (sim) => sim.step({ x: sim.state.time < 1 ? -1 : 1, start: true }), between, (state) => state.player.x);
 // Nothing glides over a jump, a birth or a new round, and the rules do not depend on who looks.
 {
   const sim = new Sim(1), start = { x: 1, start: true };

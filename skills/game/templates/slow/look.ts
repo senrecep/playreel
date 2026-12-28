@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { densityFogFactor, float, fog, mix, pass, positionWorldDirection, screenUV, vec3, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import type { Settings } from './settings.ts';
+import { createSize } from './picture.ts';
 import { flag, number, webgl } from './words.ts';
 
 export const LOOK = { exposure: 1.05, moon: 0.9, sky: 0.9, haze: 0.0021, bloom: 0.075, shadowDistance: 75 };
@@ -47,18 +47,12 @@ export async function createLook(scene: THREE.Scene, camera: THREE.PerspectiveCa
   image = image.mul(screenUV.sub(0.5).length().smoothstep(0.4, 0.95).mul(0.45).oneMinus());
   const pipeline = new THREE.RenderPipeline(renderer, vec4(image, 1));
 
-  let ratio = Math.min(devicePixelRatio, 1.5) * number('scale', 1), slow = -3, old = Infinity;
-  const resize = () => { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); };
+  let old = Infinity;
+  const size = createSize(renderer, number('scale', 1));
   const direction = new THREE.Vector3(0.42, 0.78, 0.36).normalize();
   return {
-    renderer, resize, moon,
-    setQuality(quality: Settings['quality']) { ratio = Math.min(devicePixelRatio, { low: 0.75, medium: 1.5, high: 2 }[quality]) * number('scale', 1); slow = -3; resize(); },
-    /** Slow machines get fewer pixels instead of fewer frames. */
-    keepUp(dt: number) {
-      slow = dt > 1 / 45 ? slow + dt : slow > 0 ? Math.max(0, slow - dt) : slow;
-      if (slow < 1.5 || ratio <= 0.6 || flag('words') || flag('on')) return;
-      slow = 0; ratio = Math.max(0.6, ratio * 0.8); resize();
-    },
+    renderer, ...size, moon,
+    keepUp(dt: number) { if (!flag('words') && !flag('on')) size.keepUp(dt); }, // a word is compared with the others at one size
     /** The moon goes with the car in steps of whole pixels of its map, or the edges of all shadows crawl. ?frozen draws the map anew only after 12 m. */
     follow(x: number, z: number) {
       const frozen = flag('frozen'), step = frozen ? 12 : (LOOK.shadowDistance * 2) / 2048 * 8, at = Math.round(z / step) * step;

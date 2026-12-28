@@ -1,6 +1,6 @@
 // The view: the same rules as the 2D starter, seen as a courier who rides through a wet street at night.
 import * as THREE from 'three/webgpu';
-import { positionWorld, uv, varying, vec3, velocity } from 'three/tsl';
+import { positionLocal, positionWorld, uv, varying, vec3, velocity } from 'three/tsl';
 import { createEffects } from './effects.ts';
 import { createHarness, hidden, testMode } from './harness.ts';
 import { createHero } from './hero.ts';
@@ -8,10 +8,11 @@ import { auditHud, showHud } from './hud.ts';
 import { createInput } from './input.ts';
 import { clock, inAir, lightAt } from './lights.ts';
 import { createLook, LOOK, off } from './look.ts';
+import { still } from './picture.ts';
 import { createRain } from './rain.ts';
 import { HALF, KERB, LENGTH, roadX } from './road.ts';
 import { use } from './settings.ts';
-import { Sim } from './sim.ts';
+import { between, Sim, type Body, type State } from './sim.ts';
 import { playEvent, playMusic } from './sound.ts';
 import { TUNING as T } from './tuning.ts';
 import { buildWorld } from './world.ts';
@@ -20,7 +21,7 @@ const sim = new Sim(Date.now());
 const harness = createHarness(sim, createInput(), () => {
   const { x, y } = here.clone().project(camera);
   return [...auditHud(), ...hidden(((x + 1) / 2) * innerWidth, ((1 - y) / 2) * innerHeight)];
-});
+}, between);
 // `scene` is all that is solid. `air` is all that is see-through: rain, flames, spray, shards. look.ts says why they are apart.
 const scene = new THREE.Scene(), air = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 900);
@@ -55,16 +56,17 @@ const amber = new THREE.MeshBasicNodeMaterial(); amber.colorNode = vec3(13, 5.2,
 const blinkers = pool(new THREE.SphereGeometry(0.075, 14, 10).translate(0, 1.05, 0), amber);
 const ringLight = new THREE.MeshBasicNodeMaterial(); ringLight.colorNode = vec3(5.5, 3.6, 1.1);
 const rings = pool(new THREE.TorusGeometry(0.33, 0.035, 12, 48), ringLight);
+for (const { material } of [drums, blinkers, rings]) (material as THREE.NodeMaterial).positionNode = still(positionLocal); // one that leaves the list moves all behind it up
 
 const at = new THREE.Object3D();
 const under = new THREE.Matrix4().makeTranslation(0, -50, 0);
-function place(mesh: THREE.InstancedMesh, bodies: { id: number; x: number; y: number }[], s: number, lift: number, spin: number): void {
+function place(mesh: THREE.InstancedMesh, { player, time }: State, bodies: Body[], s: number, lift: number, spin: number): void {
   const many = Math.min(bodies.length, 64);
   mesh.count = Math.max(many, 1); mesh.setMatrixAt(0, under); // one below the road, so its shader is ready before the first one comes
   for (let i = 0; i < many; i++) {
-    const b = bodies[i], ahead = s + (sim.state.player.y - b.y) / ALONG;
+    const b = bodies[i], ahead = s + (player.y - b.y) / ALONG;
     at.position.set(roadX(ahead) + lane(b.x), lift, -ahead);
-    at.rotation.y = b.id + sim.state.time * spin;
+    at.rotation.y = b.id + time * spin;
     at.updateMatrix(); mesh.setMatrixAt(i, at.matrix);
   }
   mesh.instanceMatrix.needsUpdate = true;
@@ -96,7 +98,7 @@ look.renderer.setAnimationLoop((now) => {
   harness.tick(dt * 1000);
   playMusic(harness.clock);
   clock.value = harness.clock;
-  const { state } = sim;
+  const state = harness.shown;
   showHud(state);
   const s = travelled(state.time) % LENGTH, x = lane(state.player.x), speed = state.phase === 'playing' ? (T.rockSpeed + T.rockSpeedPerSecond * state.time) / ALONG : 0;
 
@@ -119,8 +121,8 @@ look.renderer.setAnimationLoop((now) => {
   rider.update(speed, Math.min(1, speed / 26) * 0.7 + Math.min(0.3, Math.abs(x - before) * 2));
   before = x;
   world.update(s, camera.position);
-  place(drums, state.rocks, s, 0, 0); place(blinkers, state.rocks, s, 0, 0);
-  place(rings, state.coins, s, 0.95, 3);
+  place(drums, state, state.rocks, s, 0, 0); place(blinkers, state, state.rocks, s, 0, 0);
+  place(rings, state, state.coins, s, 0.95, 3);
 
   camera.position.set(roadX(s - 4.4) + follow * 0.8, 1.95, -s + 4.4);
   camera.lookAt(roadX(s + 11) + follow * 0.45, 1.35, -s - 11);

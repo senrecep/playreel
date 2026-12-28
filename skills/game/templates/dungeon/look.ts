@@ -8,7 +8,7 @@ import {
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
-import type { Settings } from './settings.ts';
+import { createSize } from './picture.ts';
 
 export const LOOK = {
   exposure: 1.2, torch: 80, bounce: 1, dark: 0.1, // `torch` in candela, `bounce` is the light that comes back from the walls, `dark` what is left without any lamp
@@ -84,21 +84,8 @@ export async function createLook(scene: THREE.Scene, camera: THREE.PerspectiveCa
   const pipeline = new THREE.RenderPipeline(renderer, image);
   pipeline.outputColorTransform = false;
 
-  // Slow machines get fewer pixels instead of fewer frames. It starts below zero, because shaders compile in the first seconds.
-  let ratio = Math.min(devicePixelRatio, 1.5), slow = -3, usual = 0, tried = 0, given = ratio;
-  const resize = () => { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); };
-  const setQuality = (quality: Settings['quality']) => { ratio = Math.min(devicePixelRatio, { low: 0.75, medium: 1.5, high: 2 }[quality]); slow = -3; tried = 0; resize(); };
-  const keepUp = (dt: number) => {
-    usual += (dt - usual) * 0.1;
-    slow = dt > 1 / 45 ? slow + dt : slow > 0 ? Math.max(0, slow - dt) : slow;
-    if (!slow) tried = 0; // fast enough again
-    if (slow < 1.5) return;
-    if (tried && usual > tried * 0.92) { ratio = given; slow = -Infinity; resize(); return; } // fewer pixels did not help: a browser that saves battery draws 30 pictures a second whatever they cost
-    if (ratio <= 0.6) return;
-    given = ratio; tried = usual; slow = 0.5; ratio = Math.max(0.6, ratio * 0.8); resize();
-  };
   return {
-    renderer, resize, setQuality, keepUp,
+    renderer, ...createSize(renderer),
     /** `t`: seconds of the game. The mist drifts by them and not by a clock of its own, so a paused game stands still and test pictures repeat. */
     render: (t: number) => { now = t; renderer.toneMappingExposure = LOOK.exposure; pipeline.render(); },
   };

@@ -191,13 +191,12 @@ export function createCar(scene: THREE.Scene, at: (p: any, size: number) => any)
   const materials = new Set<THREE.MeshStandardNodeMaterial>(); body.traverse((o: any) => { if (o.material) materials.add(o.material); });
   return {
     body, materials: [...materials],
-    /** `late` is the time since the last step of the rules: the car is drawn where it is by now, or it stutters on a fast screen. */
-    drive({ car }: State, late: number): void {
-      body.position.set(...car.at).addScaledVector(from.set(...car.speed), late); body.quaternion.set(...car.turn);
+    drive({ car }: State): void {
+      body.position.set(...car.at); body.quaternion.set(...car.turn);
       dirt.value = 0.1 + car.dirt * 0.9; stop.value = car.gas < -0.05 ? 1 : 0;
       wheels.forEach((w, i) => {
         const [x, y, z] = HUBS[i], s = car.wheels[i], hub = y - s.long;
-        w.steer.position.set(x + w.side * 0.02, hub, z); w.steer.rotation.y = i < 2 ? -car.steer : 0; w.turn.rotation.x = -(s.angle + s.spin * late);
+        w.steer.position.set(x + w.side * 0.02, hub, z); w.steer.rotation.y = i < 2 ? -car.steer : 0; w.turn.rotation.x = -s.angle;
         from.set(w.side * 0.3, -0.3, z); to.set(x - w.side * 0.1, hub - 0.06, z); between(w.arm, X, 'x');
         for (const part of [w.spring, w.damper]) { from.set(x - w.side * 0.2, hub - 0.04, z + 0.05); to.set(x - w.side * 0.26, 0.12, z + 0.02); between(part, Y, 'y'); }
       });

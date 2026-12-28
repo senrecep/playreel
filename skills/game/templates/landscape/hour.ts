@@ -1,7 +1,7 @@
 // The evening of the mountain lake: golden hour, sunset, blue hour and night in one unbroken shot. Without `?hour=` in the address nothing here runs.
 // `?hour=20.3` stands still. `?hour=19.4-21&seconds=90` runs. The sun touches the horizon at 20.0. `?off=` knows dusk, stars, moon, clouds, grade.
 import * as THREE from 'three/webgpu';
-import { dot, float, Fn, fract, max, mix, normalize, positionWorld, cameraPosition, screenSize, select, sin, step, time, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, fract, max, mix, normalize, positionWorld, cameraPosition, screenSize, select, sin, step, time, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import { lens, LOOK, off } from './look.ts';
 
 const { clamp, degToRad, lerp } = THREE.MathUtils, on = (name: string) => !off.has(name);

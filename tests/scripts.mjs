@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { stripTypeScriptTypes } from 'node:module';
 import { basename, join, resolve } from 'node:path';
 import { mock } from 'node:test';
 import { pathToFileURL } from 'node:url';
@@ -684,16 +685,39 @@ save("walker.glb")
     assert.ok(beside(LENGTH, 0).z === -LENGTH);
   },
   'a slow card gets fewer pixels, and a browser held at 30 pictures a second loses none'() {
-    for (const view of ['cinematic', 'street', 'dungeon', 'race/src']) {
-      const look = readFileSync(script(`game/templates/${view}/look.ts`), 'utf8'), from = look.indexOf('  let ratio =');
-      const body = look.slice(from, look.indexOf('  return {', from)).replace(/: Settings\['quality'\]|: number/g, '').replace(/const resize = [^]*?;\n/, 'const resize = () => {};\n');
-      const ends = (seconds) => {
-        const { keepUp, now } = runInContext(`(() => { const devicePixelRatio = 1; ${body}; return { keepUp, now: () => ratio }; })()`, createContext({}));
-        for (let t = 0; t < 120;) { const s = seconds(now()); t += s; keepUp(s); }
-        return now();
-      };
-      assert.equal(ends(() => 1 / 30), 1, `${view}: a limit of 30`);
-      assert.ok(ends((r) => 0.004 + 0.03 * r * r) < 0.8, `${view}: a slow card`);
+    const part = stripTypeScriptTypes(readFileSync(script('game/templates/parts/picture.ts'), 'utf8')), from = part.indexOf('function createSize');
+    assert.ok(from > 0);
+    const ends = (seconds) => {
+      let ratio;
+      const renderer = { setPixelRatio: (to) => { ratio = to; }, setSize() {} }, page = createContext({ devicePixelRatio: 1, innerWidth: 1600, innerHeight: 900 }), { resize, keepUp } = runInContext(`${part.slice(from)}; createSize`, page)(renderer);
+      resize();
+      for (let t = 0; t < 120;) { const s = seconds(ratio); t += s; keepUp(s); }
+      return ratio;
+    };
+    assert.equal(ends(() => 1 / 30), 1, 'a limit of 30');
+    assert.ok(ends((r) => 0.004 + 0.03 * r * r) < 0.8, 'a slow card');
+  },
+  'every view draws the picture between two steps'() {
+    for (const view of ['three', 'cinematic', 'street', 'dungeon', 'slow', 'offroad/src', 'race/src']) {
+      const main = readFileSync(script(`game/templates/${view}/main.ts`), 'utf8');
+      assert.match(main, /\bbetween\);/, `${view} does not hand over between()`);
+      assert.match(main, /harness\.shown/, `${view} draws the bare steps`);
+      assert.doesNotMatch(main, /\bSTEP\b|\bstate \} = sim;/, `${view} works out a clock of its own`);
+    }
+  },
+  '?words=, ?on= and ?off= mean the same in the race and in the town'() {
+    const asks = (view, call, search) => {
+      const text = stripTypeScriptTypes(readFileSync(script(`game/templates/${view}/words.ts`), 'utf8')).replace(/^import .*$/m, '').replace(/^export /gm, '');
+      return runInContext(`(() => { ${text}; return JSON.stringify(WORDS.map((w) => ${call}(w))); })()`, createContext({ URLSearchParams, location: { search }, uniform: (value) => ({ value }) }));
+    };
+    const race = (search) => JSON.parse(asks('race/src', 'shows', search)).slice(1), town = (search) => JSON.parse(asks('slow', 'has', search)); // the race counts what stands there before the first word as 0
+    const first = (n, of) => Array.from({ length: of }, (_, i) => i < n);
+    for (const [of, look, a, b] of [[10, race, 'pbr', 'bloom'], [12, town, 'cull', 'cards']]) {
+      for (const search of ['', '?words=99', '?words=-1', '?words=abc', '?words=2.5']) assert.deepEqual(look(search), first(of, of), `${of} words: ${search}`);
+      for (const n of [0, 3, of]) assert.deepEqual(look(`?words=${n}`), first(n, of));
+      assert.equal(look(`?on=${a},${b}`).filter(Boolean).length, 2);
+      assert.equal(look(`?on=${a},${b}&off=${b}`).filter(Boolean).length, 1);
+      assert.equal(look(`?off=${a}`).filter(Boolean).length, of - 1);
     }
   },
   async 'the walls of the dungeon have no holes, and a torch keeps its light until the shadow has faded'() {
@@ -717,7 +741,7 @@ save("walker.glb")
     cpSync(script('game/templates/web'), game, { recursive: true, filter: (f) => !/node_modules|dist|test-results|shots/.test(basename(f)) });
     const good = run(process.execPath, ['tests/bot.ts'], game);
     assert.equal(good.status, 0, good.err);
-    const { happened } = JSON.parse(good.out);
+    const { happened } = JSON.parse(good.out.split('\n').find((line) => line.includes('happened')));
     assert.ok(happened.start === 100 && happened.coin > 100 && happened.hit + happened.win === 100, good.out);
     const rules = join(game, 'src/sim.ts'), text = readFileSync(rules, 'utf8');
     assert.ok(text.includes("'hit', 'win']"));

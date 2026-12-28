@@ -3,7 +3,7 @@
 // Of those the nearest one is drawn in every picture and the others in turns: a torch does not move, and what walks far away may be a sixtieth of a second late.
 // `?off=` takes a technique away: shadow, flicker, flames, bounce. `turns` draws all shadows in every picture. `?cast=2&map=512` sets the number of shadows and their size.
 import * as THREE from 'three/webgpu';
-import { attribute, cameraPosition, float, Fn, Loop, mix, mrt, normalWorld, positionGeometry, positionWorld, sin, texture, uniform, uniformArray, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { attribute, cameraPosition, Fn, Loop, mix, mrt, normalWorld, positionGeometry, positionWorld, sin, texture, uniform, uniformArray, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type Lamps, live, LOOK, off } from './look.ts';
 import { BAY, dice, takeSeats, torchAt, type Seat } from './plan.ts';
@@ -95,9 +95,10 @@ export function createTorches(scene: THREE.Scene, rough: THREE.Texture) {
     const small = embers.geometry.attributes.root as THREE.InstancedBufferAttribute;
     for (let i = 0; i < SHOWN; i++) {
       const k = first + i, p = torchAt(k);
-      roots.setXYZW(((k % SHOWN) + SHOWN) % SHOWN, p.x, p.y, p.z, ((k % 64) + 64) % 64);
-      o.position.set(p.x, p.y, p.z); o.rotation.y = p.x > 0 ? Math.PI : 0; o.updateMatrix(); iron.setMatrixAt(i, o.matrix);
-      for (let e = 0; e < EACH; e++) small.setXYZW((((k % SHOWN) + SHOWN) % SHOWN) * EACH + e, p.x, p.y, p.z, 0.02 + 0.96 * dice(k, e));
+      const own = ((k % SHOWN) + SHOWN) % SHOWN; // each torch keeps its place in the lists, or it gets the past of its neighbour
+      roots.setXYZW(own, p.x, p.y, p.z, ((k % 64) + 64) % 64);
+      o.position.set(p.x, p.y, p.z); o.rotation.y = p.x > 0 ? Math.PI : 0; o.updateMatrix(); iron.setMatrixAt(own, o.matrix);
+      for (let e = 0; e < EACH; e++) small.setXYZW(own * EACH + e, p.x, p.y, p.z, 0.02 + 0.96 * dice(k, e));
     }
     roots.needsUpdate = small.needsUpdate = iron.instanceMatrix.needsUpdate = true;
   };

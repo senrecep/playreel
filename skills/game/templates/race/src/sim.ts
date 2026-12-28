@@ -46,6 +46,20 @@ export const isSaved = (d: any): d is Saved => Number.isFinite(d?.random) && Num
 export const EVENTS = ['lamp', 'start', 'pass', 'passed', 'touch', 'rail', 'win', 'lose'] as const;
 export type GameEvent = (typeof EVENTS)[number];
 
+/** Further than this in one step is no way: the field was put somewhere else. At 300 km/h a step is 1.4 m. */
+const JUMP = 3;
+/** The picture between two steps, see steps.ts. Whatever moves by itself is mixed: places, turns and speeds of all cars, and the time. Lamps, places in the race and pedals come from the last step. */
+export function between(from: State, to: State, part: number): State {
+  const mix = (a: number, b: number) => a + (b - a) * part, [me] = to.cars, [was] = from.cars;
+  if (to.time < from.time || to.cars.length !== from.cars.length || Math.hypot(me.x - was.x, me.z - was.z) > JUMP) return to;
+  const cars = to.cars.map((b, i): Car => {
+    const a = from.cars[i], lap = Math.PI * 2000, over = Math.round((b.roll - a.roll) / lap) * lap; // the roll begins again at 0 after a thousand turns
+    const { x, z, turn, u, w, spin, steer, s, d } = b;
+    return { ...b, x: mix(a.x, x), z: mix(a.z, z), turn: mix(a.turn, turn), u: mix(a.u, u), w: mix(a.w, w), spin: mix(a.spin, spin), steer: mix(a.steer, steer), s: mix(a.s, s), d: mix(a.d, d), roll: mix(a.roll + over, b.roll) };
+  });
+  return { ...to, time: mix(from.time, to.time), race: mix(from.race, to.race), cars };
+}
+
 const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
 
 /** How far to turn the wheel, -1 to 1, to come to `want` metres right of the middle a little way ahead. */

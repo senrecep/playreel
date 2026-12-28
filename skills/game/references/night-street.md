@@ -9,7 +9,7 @@ wall or a cloth close by: `techniques.md`.
 Run both commands of "Start" in `SKILL.md`, the 2D one and the one for 3D. Then:
 
 ```bash
-cp "<skill>/templates/parts/rain.ts" "<skill>/templates/street/"*.ts src/
+cp "<skill>/templates/parts/"{picture,mirror,wet,rain,soft-rain}.ts "<skill>/templates/street/"*.ts src/
 npm run typecheck && npm run bot && npm run play
 ```
 
@@ -54,7 +54,7 @@ less than 0.1 beside the puddle, except mirror and contact shadows. So 0 means "
 
 - **Rooms without geometry.** The pane is one flat piece. For each pixel the line of sight goes on behind it until it meets a wall, the floor or the ceiling of a box: three divisions, and the smallest wins (`rooms`). Size, wallpaper, lamp, curtains
   and furniture follow from the number of the window. Furniture is a flat picture on two planes inside the room, so it moves against the wall. The box ignores the thickness of the wall, and nobody walks in there.
-- **Rain rings.** Three grids of different size lie over the ground. Each square holds one ring at a time, at a new place each time, chosen by number. The ring only bends the normal, and the mirror does the rest. They fade out between 9 and 26 m, where they would flicker.
+- **Rain rings.** Three grids of different size lie over the ground. Each square holds one ring at a time, at a new place each time, chosen by number. The ring only bends the normal (`rainRings` in `wet.ts`), and the mirror does the rest. They fade out between 9 and 26 m, where they would flicker.
 - **Contact shadows.** `SSSNode.js` of three finds them in the depth picture, for one `DirectionalLight` only. Here each lamp has its own direction, so the walk of 14 steps stands inside the light (`contact`).
   Ambient occlusion darkens a corner from all sides and only takes away sky light, which a night has little of. A contact shadow has a direction and takes away the lamp. Use both, and expect most from this one near a lamp. It cannot know what the picture does not show.
 - **Drops on the lens.** They are for the mood and against the player. The setting "Shake and flashes" takes them away, and so does a system that asks for less motion.

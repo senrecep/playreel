@@ -2,12 +2,12 @@
 // Everything here stands in a scene of its own, which look.ts lays over the finished picture. So it has no depth buffer and asks the depth of the world by itself.
 import * as THREE from 'three/webgpu';
 import {
-  attribute, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, float, Fn, instanceIndex, Loop, mix, perspectiveDepthToViewZ, positionGeometry, positionLocal, positionView, screenSize, screenUV, uniform, uv, varying, vec2, vec3, vec4,
+  attribute, cameraFar, cameraNear, cameraPosition, float, Fn, instanceIndex, Loop, perspectiveDepthToViewZ, positionLocal, positionView, screenUV, uniform, uv, varying, vec3, vec4,
 } from 'three/tsl';
 import type { createField } from './light.ts';
 import { CARS } from './light.ts';
 import { calm, LOOK } from './look.ts';
-import { createRain } from './rain.ts';
+import { createSoftRain } from './soft-rain.ts';
 import type { Car, State } from './sim.ts';
 import type { createSky } from './sky.ts';
 import { heading, roadHeight } from './track.ts';
@@ -55,36 +55,19 @@ export function createSpray(air: THREE.Scene, sky: ReturnType<typeof createSky>,
   veil.colorNode = vec4(shine.mul(torn.mul(0.5).add(0.72)), alpha) as any;
   const mesh = new THREE.Mesh(g, veil); mesh.frustumCulled = false; mesh.renderOrder = 1; air.add(mesh);
 
-  // ---- rain: the drops of parts/rain.ts, drawn in another way. A streak is thinner than a pixel a few metres away, and drawn as a solid it breaks into dots. So it is a soft band that always
-  // faces the lens, never thinner than a pixel and a half, and fainter instead. The camera races through the drops, so each one is drawn out by the way it goes while the shutter is open.
+  // ---- rain, in the light of the sky behind it and brighter towards the sun
   let ground = (_x: number, _z: number) => 0;
-  const rain = createRain(new THREE.Scene() as any, { most: SPRAY.rain, size: 15, wind: { x: 1.6, z: 1.2 }, stop: (x, z) => ground(x, z) }), pace = uniform(new THREE.Vector3()) as any;
-  const thin = (from: THREE.InstancedMesh, streak: boolean) => {
-    const list = new THREE.InstancedInterleavedBuffer(from.instanceMatrix.array as Float32Array, 16, 1), own_ = Object.assign(new THREE.InstancedBufferGeometry(), { index: quad.index, attributes: { ...quad.attributes }, instanceCount: 0 });
-    list.setUsage(THREE.DynamicDrawUsage);
-    ['wide', 'along', 'mid'].forEach((name, i) => own_.setAttribute(name, new THREE.InterleavedBufferAttribute(list, 3, [0, 4, 12][i])));
-    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false, premultipliedAlpha: true, side: THREE.DoubleSide }), wide = (attribute('wide', 'vec3') as any).length(), long = attribute('along', 'vec3') as any, mid = attribute('mid', 'vec3') as any;
-    const q = positionGeometry as any, eye_ = (p: any) => cameraViewMatrix.mul(vec4(p, 1)).xyz as any, half = streak ? long.add(pace.mul(1 / 60)).mul(0.5) : vec3(0, long.length().mul(0.7), 0);
-    const a = eye_(mid.sub(half)).toVar(), b_ = eye_(mid.add(half)).toVar(), at_ = (mix(a, b_, q.y.add(0.5)) as any).toVar(), far = at_.z.negate().max(0.05), pixel = far.mul(2).div((cameraProjectionMatrix as any).element(1).y).div(screenSize.y);
-    const way_ = b_.xy.div(b_.z.negate().max(0.05)).sub(a.xy.div(a.z.negate().max(0.05))), across = vec2(way_.y, way_.x.negate()).div(way_.length().max(1e-5));
-    const real = streak ? float(0.0016).add((instanceIndex as any).mul(0.618).fract().pow(3).mul(0.004)) : wide.mul(1.1), drawn = real.max(pixel.mul(1.6));
-    const there = streak ? wide.div(far.mul(0.0015)).clamp(0, 1).mul(far.smoothstep(0.8, 2.2)) : wide.mul(1e3).min(1).mul(far.smoothstep(2.5, 6)).mul(far.smoothstep(9, 14).oneMinus());
-    m.vertexNode = cameraProjectionMatrix.mul(vec4(at_.x.add(across.x.mul(q.x).mul(drawn)), at_.y.add(across.y.mul(q.x).mul(drawn)), at_.z, there.greaterThan(0.001).select(float(1), float(0)))) as any;
-    const c_ = uv().sub(0.5).mul(2) as any, z = varying(at_.z) as any, dim = varying(real.div(drawn).pow(0.7).mul(there)) as any, dir = varying(mid.sub(cameraPosition)) as any;
-    const behind = sky.seen(dir.normalize().add(vec3(0, 0.3, 0)).normalize(), 5).rgb, clear = z.sub(perspectiveDepthToViewZ(depth.sample(screenUV).r, cameraNear, cameraFar)).step(0) as any;
-    const soft = c_.x.mul(c_.x).oneMinus().max(0).mul(c_.y.mul(c_.y).oneMinus().max(0).sqrt());
-    m.colorNode = vec4(behind.mul(1.2).add(sun.mul(dir.normalize().dot(sky.sun).max(0).pow(8).mul(0.35))), soft.mul(dim).mul(clear).mul(live(streak ? 'streak' : 'splash')).mul(wet)) as any;
-    const mesh_ = new THREE.Mesh(own_, m); mesh_.frustumCulled = false; mesh_.renderOrder = 2; air.add(mesh_);
-    return { mesh: mesh_, update() { own_.instanceCount = from.count; list.needsUpdate = true; } };
-  };
-  const streaks = thin(rain.streaks, true), splashes = thin(rain.splashes, false);
+  const rain = createSoftRain(air, {
+    most: SPRAY.rain, size: 15, wind: { x: 1.6, z: 1.2 }, stop: (x, z) => ground(x, z), depth, streak: live('streak').mul(wet), splash: live('splash').mul(wet),
+    light: (place) => { const way = (varying(place.sub(cameraPosition)) as any).normalize(); return sky.seen(way.add(vec3(0, 0.3, 0)).normalize(), 5).rgb.mul(1.2).add(sun.mul(way.dot(sky.sun).max(0).pow(8).mul(0.35))); },
+  });
 
-  let next = 0, last = NaN; const due = new Float32Array(CARS), was = new Float32Array(CARS * 3).fill(NaN), eye = new THREE.Vector3(), move = new THREE.Vector3();
+  let next = 0, last = NaN; const due = new Float32Array(CARS), was = new Float32Array(CARS * 3).fill(NaN);
   const puff = (car: Car, i: number, k: number, back: number) => {
     const n = next, side = k % 3 ? (k % 3 === 1 ? -1 : 1) : 0, sin = Math.sin(car.turn), cos = Math.cos(car.turn), x = side * (0.8 + 0.12 * dice(n, 1)), z = 1.75 + dice(n, 2) * 0.5, fast = Math.min(1, car.u / 45);
     const px = lerp(car.x, was[i * 3], back), pz = lerp(car.z, was[i * 3 + 1], back), py = roadHeight(car.s, car.d);
     const drag = car.u * (0.42 + 0.2 * dice(n, 3)), out = (dice(n, 4) - 0.5) * 2.2 + side * 0.5, up = (side ? 2.9 : 2.1) * fast * (0.5 + dice(n, 5));
-    born.setXYZW(n, px + cos * x - sin * z, py + 0.18 + 0.25 * dice(n, 6), pz + sin * x + cos * z, last - back * 0);
+    born.setXYZW(n, px + cos * x - sin * z, py + 0.18 + 0.25 * dice(n, 6), pz + sin * x + cos * z, last);
     way.setXYZW(n, sin * drag + cos * out, up, -cos * drag + sin * out, Math.floor(100 * Math.min(1, fast * fast * 1.5) * (i ? 1 : calm ? 0 : SPRAY.own)) + dice(n, 7) * 0.99);
     next = (next + 1) % MOST;
   };
@@ -93,9 +76,9 @@ export function createSpray(air: THREE.Scene, sky: ReturnType<typeof createSky>,
     /** `t` in seconds. Call after the camera is placed. */
     update({ cars }: State, t: number, dt: number, camera: THREE.Camera): void {
       const on = shows('particles') && shows('ssr'), amount = (much as { value: number }).value * (level('ssr') as { value: number }).value;
-      mesh.visible = streaks.mesh.visible = splashes.mesh.visible = amount > 0;
+      mesh.visible = amount > 0;
       const passed = t - last; now.value = t;
-      if (!on && !amount) { last = t; was.fill(NaN); return; }
+      if (!on && !amount) { last = t; was.fill(NaN); rain.update(camera, t, 0, dt); return; }
       cars.slice(0, CARS).forEach((car, i) => {
         if (passed > 0 && passed < 0.3 && Number.isFinite(was[i * 3])) {
           due[i] += passed * SPRAY.rate * Math.min(1, car.u / 12);
@@ -107,9 +90,7 @@ export function createSpray(air: THREE.Scene, sky: ReturnType<typeof createSky>,
       last = t;
       const me = cars[0], y = roadHeight(me.s, 0), tilt = roadHeight(me.s + 5, 0) - roadHeight(me.s - 5, 0), h = heading(me.s), fx = Math.sin(h), fz = -Math.cos(h);
       ground = (x, z) => y + ((x - me.x) * fx + (z - me.z) * fz) * tilt * 0.1;
-      if (dt > 0) pace.value.lerp(move.copy(camera.position).sub(eye).divideScalar(dt).clampLength(0, 60), 0.5);
-      eye.copy(camera.position);
-      rain.update(camera, t, amount); streaks.update(); splashes.update();
+      rain.update(camera, t, amount, dt);
     },
   };
 }

@@ -4,12 +4,14 @@
 import * as THREE from 'three/webgpu';
 import {
   attribute, cameraPosition, color, float, Fn, frameId, hash, instanceIndex, interleavedGradientNoise, Loop, mix, normalViewGeometry, normalWorld, positionGeometry, positionLocal,
-  positionPrevious, positionWorld, reflector, screenCoordinate, screenSize, select, sin, texture, time, transformNormalToView, uniform, uv, vec2, vec3, vec4,
+  positionWorld, screenCoordinate, screenSize, select, sin, texture, time, transformNormalToView, uniform, uv, vec2, vec3, vec4,
 } from 'three/tsl';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { testMode } from './harness.ts';
 import { evening, hour, lightAt, live } from './hour.ts';
 import { LOOK, off } from './look.ts';
+import { planarMirror } from './mirror.ts';
+import { still } from './picture.ts';
 import { makeRng } from './rng.ts';
 import { groundY, HALF, height, HUT, inland, LENGTH, noise, roadX, ROUTE } from './road.ts';
 
@@ -329,8 +331,6 @@ const cutOff = (material: THREE.MeshSSSNodeMaterial, image: THREE.Texture, tint:
   if (on('sss')) thin(material, paint.mul(vec3(1.4, 1.2, 0.7)), 0.4);
   return material;
 };
-/** A place that a shader works out. Smoothing over time asks where the point was one picture ago, and without an answer it leaves every edge jagged. */
-const still = (place: any) => Fn(() => { const p = place.toVar(); positionPrevious.assign(p); return p; })() as any;
 /** Light that comes through a thin leaf from behind. */
 function thin(material: THREE.MeshSSSNodeMaterial, paint: any, much: number): void {
   material.thicknessColorNode = paint; material.thicknessDistortionNode = float(0.3) as any; material.thicknessAmbientNode = float(0.04) as any;
@@ -567,25 +567,12 @@ function lake(scene: THREE.Scene, sun: any, sunDirection: THREE.Vector3, at: any
   const eye = view.div(far), share = float(0.02).add(float(0.98).mul(float(1).sub(eye.negate().dot(normal).saturate()).pow(5)));
   let seen: any = vec3(0.32, 0.36, 0.42).mul(live('water', 1));
   if (on('mirror')) {
-    const mirror = reflector({ resolutionScale: 0.5, generateMipmaps: true }) as any;
-    mirror.target.rotation.x = -Math.PI / 2; scene.add(mirror.target);
+    const mirror = planarMirror(scene, { sun, out: (o) => meadow.includes(o) });
     // A wave shifts what is seen up and down more than sideways. That draws the mirrored lights out into columns.
     // Rough water is read from a smaller picture. The step down keeps that blur off the shore line, behind which the mirror has only sky.
     const blur = gust.mul(far.smoothstep(5, 160)).mul(2.6).toVar(), step = blur.exp2().mul(3).div(screenSize.y);
     mirror.uvNode = mirror.uvNode.add(vec2(wave.x.mul(0.35), wave.y.abs().mul(0.9)).mul(far.div(60).min(1).mul(0.5).add(0.5))).add(vec2(0, step));
     seen = mirror.level(blur).rgb;
-    // The mirror draws the scene a second time. The grass stays out, and so does what has an mrtNode, such as sparks: here is no velocity to
-    // write, and WebGPU refuses the shader. The shadow map stays with the camera of the player.
-    const base = mirror.reflector, draw = base.updateBefore.bind(base);
-    base.updateBefore = (frame: any) => {
-      const out = scene.children.filter((o: any) => o.visible && (meadow.includes(o) || o.material?.mrtNode));
-      for (const o of out) o.visible = false;
-      if (sun) sun.shadow.autoUpdate = false;
-      const done = draw(frame);
-      for (const o of out) o.visible = true;
-      if (sun) sun.shadow.autoUpdate = true;
-      return done;
-    };
   }
   const deep = vec3(0.012, 0.05, 0.055).mul(live('water', 1)), thick = share.add(field(p).b.smoothstep(-0.2, -3).mul(0.65).add(0.25)).min(1);
   const to = uniform(sunDirection) as any, back = (eye as any).reflect(normal);

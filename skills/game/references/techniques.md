@@ -188,7 +188,7 @@ const seen = mirrored.getTextureNode(); // alpha is above 0 where a ray hit some
 image = vec4(image.rgb.mul(float(1).sub(wet.r.mul(seen.a.min(1)))).add(seen.rgb), 1); // before haze, traa and bloom
 ```
 
-The rain is a file to copy. How to call it, and what it costs the processor: "Drawing it" in `weather.md`.
+Both mirrors are ready in `templates/parts/mirror.ts`, with what this scene and the wet race taught. The rain is a file to copy. How to call it, and what it costs the processor: "Drawing it" in `weather.md`.
 
 ## The code that ran
 

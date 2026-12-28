@@ -10,7 +10,7 @@ import { progress } from './loading.ts';
 import { createLook, LOOK } from './look.ts';
 import { HALF, inTunnel, LENGTH, roadTurn, roadX } from './plan.ts';
 import { use } from './settings.ts';
-import { Sim } from './sim.ts';
+import { between, Sim, type Body, type State } from './sim.ts';
 import { context, effects as effectsChannel, music, playEvent } from './sound.ts';
 import { createSparks } from './sparks.ts';
 import { material } from './surfaces.ts';
@@ -25,7 +25,7 @@ const sim = new Sim(Date.now()), here = new THREE.Vector3();
 const harness = createHarness(sim, createInput(), () => {
   const { x, y } = here.clone().project(camera);
   return [...auditHud(), ...hidden(((x + 1) / 2) * innerWidth, ((1 - y) / 2) * innerHeight)];
-});
+}, between);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.2, 2600);
 const look = await createLook(scene, camera), { renderer } = look;
 const lost = renderer.onDeviceLost;
@@ -92,11 +92,11 @@ let start = number('at', 20);
 /** Faster than what comes towards you, so the cars in front drive too and you pass them. */
 const travelled = (t: number) => 1.35 * (T.rockSpeed * t + (T.rockSpeedPerSecond * t * t) / 2) / ALONG;
 const at = new THREE.Object3D();
-function place(meshes: THREE.InstancedMesh[], bodies: { id: number; x: number; y: number }[], s: number, size: number, lift: number, spin: number): void {
+function place(meshes: THREE.InstancedMesh[], { player, time }: State, bodies: Body[], s: number, size: number, lift: number, spin: number): void {
   const count = Math.min(bodies.length, 64);
   for (let i = 0; i < count; i++) {
-    const b = bodies[i], ahead = s + (sim.state.player.y - b.y) / ALONG;
-    at.position.set(roadX(ahead) + lane(b.x), lift, -ahead); at.rotation.y = roadTurn(ahead) + spin * sim.state.time; at.scale.setScalar(size); at.updateMatrix();
+    const b = bodies[i], ahead = s + (player.y - b.y) / ALONG;
+    at.position.set(roadX(ahead) + lane(b.x), lift, -ahead); at.rotation.y = roadTurn(ahead) + spin * time; at.scale.setScalar(size); at.updateMatrix();
     for (const mesh of meshes) mesh.setMatrixAt(i, at.matrix);
   }
   for (const mesh of meshes) { mesh.count = count; mesh.instanceMatrix.needsUpdate = true; }
@@ -121,7 +121,7 @@ function frame(now: number): void {
   timer.update(now);
   const dt = timer.getDelta();
   harness.tick(dt * 1000);
-  const { state } = sim, run = flag('run') || flag('at');
+  const state = harness.shown, run = flag('run') || flag('at');
   showHud(state);
   // ?at=300 begins there, and ?run drives from there with the clock and not with the rules: the same ride for every measurement.
   // shortcut: near the end of the town the road starts again with a cut, a longer game needs a road that closes
@@ -131,8 +131,8 @@ function frame(now: number): void {
   follow += (x - follow) * catchUp;
   hero.position.set(roadX(s) + x, 0, -s);
   hero.rotation.set(0, roadTurn(s) + lean, 0);
-  place(traffic, state.rocks, s, 1, 0, 0);
-  place([coins], state.coins, s, 1, 0.95, 3);
+  place(traffic, state, state.rocks, s, 1, 0, 0);
+  place([coins], state, state.coins, s, 1, 0.95, 3);
 
   const from = s - back, look2 = s + 14;
   camera.position.set(roadX(from) + follow * 0.9, eye, -from);

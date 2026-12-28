@@ -11,7 +11,7 @@ import { createLook, LOOK, off } from './look.ts';
 import { createMud } from './mud.ts';
 import { createPeople } from './people.ts';
 import { use } from './settings.ts';
-import { axes, Sim, STEP } from './sim.ts';
+import { axes, between, Sim, type State } from './sim.ts';
 import { playCar, playEvent } from './sound.ts';
 import { createSpray } from './spray.ts';
 import { FINISH, GATE, ground, START } from './track.ts';
@@ -22,7 +22,7 @@ const sim = new Sim(Date.now()), scene = new THREE.Scene(), camera = new THREE.P
 const harness = createHarness(sim, createInput(), () => {
   const { x, y } = here.set(...sim.state.car.at).project(camera);
   return [...auditHud(), ...hidden(((x + 1) / 2) * innerWidth, ((1 - y) / 2) * innerHeight)];
-});
+}, between);
 // After the rain: the sun stands higher than at the lake, and the air is clean.
 Object.assign(LOOK, { sunElevation: 19, sunAzimuth: 216, sunColor: 0xffdcb4, sunIntensity: 7.6, skyBrightness: 0.36, skyLight: 1.5, exposure: 0.5, bloom: 0.06, shadowDistance: 110, blur: 0.5 });
 const look = await createLook(scene, camera);
@@ -67,8 +67,8 @@ const CAMS: Record<string, [number[], number[]]> = {
 };
 const cam = testMode ? new URLSearchParams(location.search).get('cam') ?? '' : '', chase = new THREE.Vector3(), aim = new THREE.Vector3(), nose = new THREE.Vector3();
 let heading = NaN, wide = 0;
-function follow(dt: number): void {
-  const { at, speed, turn } = sim.state.car, [, , back] = axes(turn), pace = Math.hypot(speed[0], speed[2]);
+function follow({ car: { at, speed, turn } }: State, dt: number): void {
+  const [, , back] = axes(turn), pace = Math.hypot(speed[0], speed[2]);
   if (cam === 'people' || cam === 'far') {
     const s = cam === 'people' ? -at[2] + 9 : -at[2];
     if (cam === 'people') { camera.position.set(roadX(s) + 1.2, ground(roadX(s) + 1.2, -s) + 1.5, -s); camera.lookAt(roadX(s + 4) - 4.6, ground(roadX(s + 4) - 4.6, -s - 4) + 1.05, -s - 4); }
@@ -98,19 +98,18 @@ look.renderer.setAnimationLoop((now) => {
   timer.update(now);
   const dt = Math.max(0, timer.getDelta());
   harness.tick(dt * 1000);
-  const { state } = sim;
+  const state = harness.shown;
   if (state.time < round || sim.seed !== seed) { mud.clear(); spray.clear(); heading = NaN; }
   seed = sim.seed; round = state.time;
   const running = harness.clock > clock;
   clock = harness.clock;
   showHud(state);
   playCar(state, running && !testMode);
-  // The part of a step that has not been played yet, so the car does not stutter on a screen that is faster than the rules.
-  car.drive(state, testMode || !running ? 0 : Math.min(STEP, clock % STEP));
+  car.drive(state);
   const s = -state.car.at[2];
   world(s, harness.clock);
   skyline(s);
-  follow(dt);
+  follow(state, dt);
   mud.update(look.renderer, state, sim.marks.splice(0), car.body);
   spray.update(state, clock);
   wave(clock, car.body.position, testMode);

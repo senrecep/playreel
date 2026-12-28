@@ -1,7 +1,7 @@
 // A fireball: a light with a shadow that really flies, fire made of particles behind it, a burst and sparks where it ends.
 // Every particle knows its whole way from its number and the clock, so nothing is counted or stored from picture to picture, and a test sees the same fire each time.
 import * as THREE from 'three/webgpu';
-import { attribute, cameraPosition, float, Fn, mix, mrt, positionGeometry, select, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { attribute, cameraPosition, float, mix, mrt, positionGeometry, select, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { off } from './look.ts';
 import { makeRng } from './rng.ts';
 import { dress, FIRE, type Extra } from './torches.ts';

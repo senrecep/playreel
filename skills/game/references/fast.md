@@ -98,7 +98,7 @@ The slow town comes as files. Everything that has to load, in MB, and with gzip:
 Make the 3D game as in `SKILL.md`, then:
 
 ```bash
-cp "<skill>/templates/slow/"*.ts "<skill>/templates/parts/"{effects,hud,pool,levels,impostor,occlusion,bake-light,engine}.ts src/
+cp "<skill>/templates/slow/"*.ts "<skill>/templates/parts/"{effects,hud,picture,pool,levels,impostor,occlusion,bake-light,engine}.ts src/
 cp "<skill>/templates/slow/files.mjs" tests/ && mv src/slow.spec.ts tests/   # the second tries cards and baked light on your card
 npm run typecheck && npm run play
 node tests/files.mjs    # only for fewer than twelve words: writes 420 MB into public/slow/. Keep it out of git and out of a build

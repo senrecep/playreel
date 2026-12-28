@@ -1,6 +1,6 @@
 // The dungeon: the same rules as the 2D starter, seen as a walk through a hall lit by torches, between two files of an army of bones.
 import * as THREE from 'three/webgpu';
-import { attribute, color, float, Fn, mix, mrt, positionGeometry, positionPrevious, select, texture, vec2, vec3, vec4 } from 'three/tsl';
+import { attribute, color, float, mix, mrt, positionGeometry, positionLocal, select, texture, vec2, vec3, vec4 } from 'three/tsl';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bake, crowdBefore, crowdSpeed, crowdTime, march, squad, type Soul } from './army.ts';
 import { createEffects } from './effects.ts';
@@ -12,8 +12,9 @@ import { createInput } from './input.ts';
 import { createLook, LOOK, off } from './look.ts';
 import { BAY, dice, HALF, PILLAR } from './plan.ts';
 import { use } from './settings.ts';
-import { Sim } from './sim.ts';
+import { between, Sim, type Body, type State } from './sim.ts';
 import { RISE, skeletonClips, skeletonMesh, skeletonShape, WALK, WEAR } from './skeleton.ts';
+import { still } from './picture.ts';
 import { playEvent, playMusic } from './sound.ts';
 import { createTorches, lamps } from './torches.ts';
 import { TUNING as T } from './tuning.ts';
@@ -23,7 +24,7 @@ const sim = new Sim(Date.now()), here = new THREE.Vector3();
 const harness = createHarness(sim, createInput(), () => {
   const { x, y } = here.clone().project(camera);
   return [...auditHud(), ...hidden(((x + 1) / 2) * innerWidth, ((1 - y) / 2) * innerHeight)];
-});
+}, between);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.1, 90);
 const hall = buildHall(scene), torches = createTorches(scene, hall.rough), fireball = createFireball(scene, hall.rough), wizard = createWizard(hall.rough);
 scene.add(wizard.group);
@@ -113,18 +114,16 @@ const graves = (() => {
     g.setAttribute('spot', new THREE.InstancedBufferAttribute(new Float32Array(list), 4));
     return Object.assign(new THREE.Mesh(g, material), { count: list.length / 4, frustumCulled: false, receiveShadow: true });
   };
-  // `traa` asks where a point was one picture ago. Without this answer it finds nothing there, and every edge stays jagged.
-  const stays = (place: any) => Fn(() => { const p = place.toVar(); positionPrevious.assign(p); return p; })();
   const slab = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, flatShading: true }), soil = new THREE.MeshStandardNodeMaterial({ roughness: 1, transparent: true, depthWrite: false });
   {
     const n = spot.w.floor(), own = spot.w.fract(), a = n.mul(6.283 / EACH).add(own), first = n.greaterThan(EACH - 0.5), size = own.mul(31).fract().mul(0.13).add(0.035).mul(select(first, 1.25, 1)), t = since.sub(own.mul(0.5).add(0.5)).toVar(), lie = t.smoothstep(0, 0.55);
     const c = a.cos(), s = a.sin(), tip = lie.mul(own.mul(17).fract().pow(2).mul(0.75).add(0.06)), q = positionGeometry.mul(vec3(size, 0.028, size.mul(0.75))) as any, y = q.y.mul(tip.cos()).add(q.x.mul(tip.sin()).negate()), x = q.x.mul(tip.cos()).add(q.y.mul(tip.sin()));
     // Each one jumps once and comes to lie at a slant around the hole.
     const jump = t.clamp(0, 0.55).mul(float(0.55).sub(t.clamp(0, 0.55))).mul(own.mul(3).add(1.2)), out = lie.mul(0.16).add(own.mul(7).fract().mul(0.14)).add(0.2).add(select(first, own.mul(43).fract().mul(0.42), 0)); // the first one has the largest hole
-    slab.positionNode = stays(vec3(spot.x.add(c.mul(x.add(out))).sub(s.mul(q.z)), y.add(jump).add(lie.mul(size).mul(tip).mul(0.45)).sub(lie.oneMinus().mul(0.09)), spot.y.add(s.mul(x.add(out))).add(c.mul(q.z))));
+    slab.positionNode = still(vec3(spot.x.add(c.mul(x.add(out))).sub(s.mul(q.z)), y.add(jump).add(lie.mul(size).mul(tip).mul(0.45)).sub(lie.oneMinus().mul(0.09)), spot.y.add(s.mul(x.add(out))).add(c.mul(q.z))));
     slab.colorNode = mix(color(0x2c2b2a), color(0x807c75), (texture(hall.rough, positionGeometry.xz.mul(0.09).add(own)) as any).r.mul(0.8).add(own.mul(13).fract().mul(0.4))) as any;
     const d = positionGeometry.xz.length(), rag = (texture(hall.rough, positionGeometry.xz.mul(0.35).add(spot.w)) as any).r;
-    soil.positionNode = stays(positionGeometry.mul(select(spot.w.greaterThan(1), 0.95, 0.62)).add(vec3(spot.x, 0.007, spot.y)));
+    soil.positionNode = still(positionGeometry.mul(select(spot.w.greaterThan(1), 0.95, 0.62)).add(vec3(spot.x, 0.007, spot.y)));
     soil.colorNode = (vec4 as any)(mix(color(0x0b0907), color(0x2b231a), rag.mul(d)), d.add(rag.sub(0.5).mul(0.9)).smoothstep(0.55, 0.85).oneMinus().mul(since.smoothstep(0.4, 1.2)));
   }
   // One broken piece of paving: five corners, none like the next, wider at the top than below.
@@ -189,11 +188,12 @@ const shades = pool(new THREE.PlaneGeometry(1.1, 1.1).rotateX(-Math.PI / 2), (()
   return m;
 })());
 shades.castShadow = shades.receiveShadow = false;
+for (const { material } of [rocks, coins, shades]) (material as THREE.NodeMaterial).positionNode = still(positionLocal); // one that leaves the list moves all behind it up
 const at = new THREE.Object3D();
-function place(mesh: THREE.InstancedMesh, bodies: { id: number; x: number; y: number }[], s: number, rolls: boolean): void {
+function place(mesh: THREE.InstancedMesh, { player }: State, bodies: Body[], s: number, rolls: boolean): void {
   mesh.count = Math.min(bodies.length, 64); if (rolls) shades.count = mesh.count;
   for (let i = 0; i < mesh.count; i++) {
-    const b = bodies[i], ahead = (sim.state.player.y - b.y) / ALONG, since = (b.y + 40) / 90;
+    const b = bodies[i], ahead = (player.y - b.y) / ALONG, since = (b.y + 40) / 90;
     // A stone breaks out of the roof, falls for a third of a second and rolls on. A coin grows out of nothing.
     at.position.set(lane(b.x), rolls ? 0.3 + 6 * Math.max(0, 1 - since * since) : 0.95 + 0.06 * Math.sin(harness.clock * 2 + b.id), -(s + ahead));
     at.rotation.set(rolls ? b.y / ALONG / 0.32 : 0, rolls ? b.id * 1.7 : harness.clock * 2.4 + b.id, 0);
@@ -226,7 +226,7 @@ look.renderer.setAnimationLoop((now) => {
   const dt = timer.getDelta();
   harness.tick(dt * 1000);
   playMusic(harness.clock);
-  const { state } = sim, t = harness.clock, s = travelled(state.time), x = lane(state.player.x);
+  const state = harness.shown, t = harness.clock, s = travelled(state.time), x = lane(state.player.x);
   showHud(state);
 
   // The camera arrives a little later than the hero. In test mode it is always there, so pictures repeat.
@@ -235,8 +235,8 @@ look.renderer.setAnimationLoop((now) => {
   wizard.update(t, s, state.phase === 'playing' ? 2 : 0);
   hall.follow(s);
   walkArmy(t, s);
-  place(rocks, state.rocks, s, true);
-  place(coins, state.coins, s, false);
+  place(rocks, state, state.rocks, s, true);
+  place(coins, state, state.coins, s, false);
 
   camera.position.set(follow * 0.7 - 0.55, 1.95, -s + 3.9);
   camera.lookAt(follow * 0.55 - 0.1, 1.55, -s - 5);

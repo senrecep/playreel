@@ -3,10 +3,11 @@
 // So nothing is lost when the car comes back, and every mark can sink away by its own age. ?off= takes away: ruts, rim, tread, wet, pools, puddle, under.
 import * as THREE from 'three/webgpu';
 import {
-  attribute, color, float, Fn, instanceIndex, int, ivec2, mix, normalLocal, normalWorld, positionLocal, positionPrevious, positionWorld, reflector, select, sin, texture, textureLoad, time,
+  attribute, color, float, Fn, int, ivec2, mix, normalLocal, normalWorld, positionLocal, positionPrevious, positionWorld, select, texture, textureLoad, time,
   transformNormalToView, uniform, uv, varying, vec2, vec3, vec4,
 } from 'three/tsl';
 import { off } from './look.ts';
+import { planarMirror } from './mirror.ts';
 import { HALF, height, LENGTH, noise, roadX, roadY, ROUTE } from './road.ts';
 import type { Mark, State } from './sim.ts';
 import { FINISH, poolNear, softAt, waterAt, WHEEL } from './track.ts';
@@ -123,19 +124,8 @@ export function createMud(scene: THREE.Scene, world: ReturnType<typeof buildWorl
   const box = uniform(new THREE.Matrix4()), mirrorY = uniform(-1e3);
   let mirror: any = null;
   if (on('puddle')) {
-    mirror = reflector({ resolutionScale: 0.35, bounces: false });
-    mirror.target.rotation.x = -Math.PI / 2; scene.add(mirror.target);
-    const base = mirror.reflector, draw = base.updateBefore.bind(base), sun = scene.children.find((o: any) => o.isSunLight) as any;
     // One more drawing of the scene, so only when a pool is near and only for the eye of the player. Grass, spray and the lake stay out of it.
-    base.updateBefore = (frame: any) => {
-      if (frame.camera !== eye || mirrorY.value < -100) return;
-      const out = scene.children.filter((o: any) => o.visible && (world.meadow.includes(o) || o === world.water || o.material?.mrtNode));
-      for (const o of out) o.visible = false;
-      sun.shadow.autoUpdate = false;
-      draw(frame);
-      sun.shadow.autoUpdate = true;
-      for (const o of out) o.visible = true;
-    };
+    mirror = planarMirror(scene, { scale: 0.35, smooth: false, sun: scene.children.find((o: any) => o.isSunLight) as any, out: (o) => world.meadow.includes(o as any) || o === world.water, when: (camera) => camera === eye && mirrorY.value >= -100 });
   }
 
   /** Lays the mud over a ground material. `close` is the fine piece around the car. */

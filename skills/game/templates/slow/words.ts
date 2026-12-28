@@ -18,7 +18,8 @@ export type Word = (typeof WORDS)[number];
 
 const query = new URLSearchParams(location.search);
 const list = (key: string) => query.get(key)?.split(',').filter(Boolean);
-const wanted = new Set<string>(list('on') ?? WORDS.slice(0, Number(query.get('words') ?? WORDS.length)));
+const asked = Number(query.get('words') ?? WORDS.length), many = Number.isInteger(asked) && asked >= 0 && asked <= WORDS.length ? asked : WORDS.length; // what is no step means all, as in race/src/words.ts
+const wanted = new Set<string>(list('on') ?? WORDS.slice(0, many));
 for (const word of list('off') ?? []) wanted.delete(word);
 export const has = (word: Word) => wanted.has(word);
 

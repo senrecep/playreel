@@ -2,16 +2,17 @@
 // It takes the place of look.ts of the cinematic template and keeps its names, so the land and the harness work with it.
 import * as THREE from 'three/webgpu';
 import {
-  cameraPosition, convertToTexture, diffuseColor, float, Fn, int, Loop, luminance, metalness, mix, mrt, normalView, output, pass, positionView, positionViewDirection, positionWorld, rand,
-  renderOutput, roughness, screenUV, uniform, uv, vec2, vec3, vec4, velocity,
+  cameraPosition, convertToTexture, diffuseColor, float, luminance, metalness, mix, mrt, normalView, output, pass, positionView, positionViewDirection, positionWorld, rand,
+  renderOutput, roughness, screenUV, uniform, uv, vec4, velocity,
 } from 'three/tsl';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { SunLightNode } from 'three/addons/lights/SunLightNode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
-import { ssr } from 'three/addons/tsl/display/SSRNode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
-import { use, type Settings } from './settings.ts';
+import { tracedMirror } from './mirror.ts';
+import { createSize, shutter } from './picture.ts';
+import { use } from './settings.ts';
 import { built, level, off } from './words.ts';
 
 export { off };
@@ -34,13 +35,6 @@ export const GI = new URLSearchParams(location.search).get('gi') ?? 'known';
 
 /** Colour grading, as in the cinematic look. */
 export const lens: { grade?: (image: any) => any } = {};
-
-/** As in the cinematic look: the shutter is open for `open` of each frame. Velocity counts up the screen and from -1 to 1, hence (0.5, -0.5). */
-const shutter = (sharp: any, motion: any, open: any) => Fn(() => {
-  const at = uv(), move = motion.sample(at).xy.mul(vec2(0.5, -0.5)).mul(open).toVar(), sum: any = vec3(0).toVar();
-  Loop({ start: int(0), end: int(9), type: 'int', condition: '<' }, ({ i }) => { sum.addAssign(sharp.sample(at.add(move.mul(float(i).div(8).sub(0.5)))).rgb); });
-  return vec4(sum.div(9), 1);
-})();
 
 /** `air` is a scene of its own for all that is thin: rain, spray, sparks. It is drawn after the smoothing, which would wipe out a drop that is somewhere else in each picture. */
 export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: THREE.PerspectiveCamera) {
@@ -90,11 +84,7 @@ export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: T
     image = vec4(image.rgb.mul(mix(float(1), dark.r, level('gi'))).add(world.getTextureNode('paint').rgb.mul(light.rgb).mul(level('gi'))), 1);
   }
   if (built('ssr') && !off.has('trace')) { // ?off=trace: the rain stays, only the search for the mirror goes
-    const wet = world.getTextureNode('shine');
-    traced = ssr(convertToTexture(image), depth as any, world.getTextureNode('normal') as any, { metalnessNode: wet.r, roughnessNode: wet.g, camera } as any);
-    traced.resolutionScale = 0.5; traced.maxDistance.value = 60; traced.thickness.value = 0.5; traced.quality.value = 0.5;
-    const seen = traced.getTextureNode(), much = level('ssr');
-    image = vec4(image.rgb.mul(float(1).sub(wet.r.mul(seen.a.min(1)).mul(much))).add(seen.rgb.mul(wet.r.step(0.002)).mul(1.25).mul(much)), 1);
+    ({ traced, image } = tracedMirror(image, depth, world.getTextureNode('normal'), world.getTextureNode('shine'), camera, { much: level('ssr'), gain: 1.25 }));
   }
   if (!off.has('traa')) image = traa(image, depth, motion, camera);
   if (!off.has('blur')) image = shutter(convertToTexture(image), motion, uniform(0).onRenderUpdate(() => (calm ? 0 : LOOK.blur)));
@@ -118,18 +108,5 @@ export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: T
   const pipeline = new THREE.RenderPipeline(renderer, image);
   pipeline.outputColorTransform = false;
 
-  // Slow machines get fewer pixels instead of fewer frames. It starts below zero, because shaders compile in the first seconds.
-  let ratio = Math.min(devicePixelRatio, 1.5), slow = -3, usual = 0, tried = 0, given = ratio;
-  const resize = () => { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); };
-  const setQuality = (quality: Settings['quality']) => { ratio = Math.min(devicePixelRatio, { low: 0.75, medium: 1.5, high: 2 }[quality]); slow = -3; tried = 0; resize(); };
-  const keepUp = (dt: number) => {
-    usual += (dt - usual) * 0.1;
-    slow = dt > 1 / 45 ? slow + dt : slow > 0 ? Math.max(0, slow - dt) : slow;
-    if (!slow) tried = 0; // fast enough again
-    if (slow < 1.5) return;
-    if (tried && usual > tried * 0.92) { ratio = given; slow = -Infinity; resize(); return; } // fewer pixels did not help: a browser that saves battery draws 30 pictures a second whatever they cost
-    if (ratio <= 0.6) return;
-    given = ratio; tried = usual; slow = 0.5; ratio = Math.max(0.6, ratio * 0.8); resize();
-  };
-  return { renderer, sun, sunDirection, depth, eye: cameraPosition, traced, relight, resize, setQuality, keepUp, render: () => pipeline.render() };
+  return { renderer, sun, sunDirection, depth, eye: cameraPosition, traced, relight, ...createSize(renderer), render: () => pipeline.render() };
 }

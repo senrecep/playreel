@@ -9,7 +9,7 @@ Make the cinematic game as in `cinematic.md`, then copy the land and the car ove
 those two tests out and correct the list of keys in the menu:
 
 ```bash
-cp "<skill>/templates/landscape/"*.ts src/
+cp "<skill>/templates/landscape/"*.ts "<skill>/templates/parts/mirror.ts" src/
 cp -R "<skill>/templates/offroad/." .          # its own rules, view and tests
 perl -0pi -e "s/  test\('a second finger works.*?(?=  test\('two fingers)//s; s/test\('two tabs that change.*?(?=^test\()//ms" tests/shell.spec.ts
 perl -pi -e "s/\['Move', .*\]/['Drive', 'Arrows, or W, A, S and D. On a phone hold a side of the screen and the car drives there. Both sides brake']/" src/menu.ts

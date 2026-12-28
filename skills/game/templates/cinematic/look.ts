@@ -2,8 +2,8 @@
 // WebGPU where the browser has it, WebGL 2 otherwise: the same code runs on both.
 import * as THREE from 'three/webgpu';
 import {
-  cameraPosition, convertToTexture, densityFogFactor, float, Fn, fog, int, Loop, mix, mrt, output, pass, pmremTexture, positionWorld, screenUV,
-  uniform, uv, vec2, vec3, vec4, velocity,
+  cameraPosition, convertToTexture, densityFogFactor, float, fog, mix, mrt, output, pass, pmremTexture, positionWorld, screenUV,
+  uniform, vec3, vec4, velocity,
 } from 'three/tsl';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { SunLightNode } from 'three/addons/lights/SunLightNode.js';
@@ -11,7 +11,7 @@ import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { film } from 'three/addons/tsl/display/FilmNode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
-import type { Settings } from './settings.ts';
+import { createSize, shutter } from './picture.ts';
 
 export const LOOK = {
   sunElevation: 8, sunAzimuth: 204, // degrees; azimuth 180 = straight ahead along -Z
@@ -23,14 +23,6 @@ export const LOOK = {
 
 /** A number of LOOK that the shaders read again for every picture, so it can change while the game runs. */
 const live = (key: keyof typeof LOOK) => uniform(LOOK[key]).onRenderUpdate(() => LOOK[key]);
-
-/** The shutter is open for `open` of each frame, 0..1. Velocity counts up the screen and from -1 to 1, the picture counts down and
- *  from 0 to 1, hence (0.5, -0.5). MotionBlur.js of three 0.187.0 does not turn it, and its 16 samples make the picture about 6 % brighter. */
-const shutter = (sharp: any, motion: any, open: any) => Fn(() => {
-  const at = uv(), move = motion.sample(at).xy.mul(vec2(0.5, -0.5)).mul(open).toVar(), sum: any = vec3(0).toVar();
-  Loop({ start: int(0), end: int(9), type: 'int', condition: '<' }, ({ i }) => { sum.addAssign(sharp.sample(at.add(move.mul(float(i).div(8).sub(0.5)))).rgb); });
-  return vec4(sum.div(9), 1);
-})();
 
 /** `?off=blur,bloom` turns effects off, so one screenshot can be compared with another. */
 export const off = new Set((new URLSearchParams(location.search).get('off') ?? '').split(','));
@@ -111,18 +103,5 @@ export async function createLook(scene: THREE.Scene, camera: THREE.PerspectiveCa
   }
   const pipeline = new THREE.RenderPipeline(renderer, image);
 
-  // Slow machines get fewer pixels instead of fewer frames. It starts below zero, because shaders compile in the first seconds.
-  let ratio = Math.min(devicePixelRatio, 1.5), slow = -3, usual = 0, tried = 0, given = ratio;
-  const resize = () => { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); };
-  const setQuality = (quality: Settings['quality']) => { ratio = Math.min(devicePixelRatio, { low: 0.75, medium: 1.5, high: 2 }[quality]); slow = -3; tried = 0; resize(); };
-  const keepUp = (dt: number) => {
-    usual += (dt - usual) * 0.1;
-    slow = dt > 1 / 45 ? slow + dt : slow > 0 ? Math.max(0, slow - dt) : slow;
-    if (!slow) tried = 0; // fast enough again
-    if (slow < 1.5) return;
-    if (tried && usual > tried * 0.92) { ratio = given; slow = -Infinity; resize(); return; } // fewer pixels did not help: a browser that saves battery draws 30 pictures a second whatever they cost
-    if (ratio <= 0.6) return;
-    given = ratio; tried = usual; slow = 0.5; ratio = Math.max(0.6, ratio * 0.8); resize();
-  };
-  return { renderer, sunDirection, resize, setQuality, keepUp, render: () => { relight(); pipeline.render(); } };
+  return { renderer, sunDirection, ...createSize(renderer), render: () => { relight(); pipeline.render(); } };
 }

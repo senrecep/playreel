@@ -41,6 +41,24 @@ export const isSaved = (d: any): d is Saved => Number.isFinite(d?.random) && Num
 export const EVENTS = ['start', 'gate', 'splash', 'bump', 'back', 'late', 'win'] as const;
 export type GameEvent = (typeof EVENTS)[number];
 
+/** Further than this in one step is no way: the car was put somewhere else. */
+const JUMP = 3;
+/** The picture between two steps, see steps.ts. Whatever moves by itself is mixed. Loads, slips and counts come from the last step. A new round, and a car that was put back on the track, stand at once where they are. */
+export function between(from: State, to: State, part: number): State {
+  const a = from.car, b = to.car, mix = (x: number, y: number) => x + (y - x) * part, all = <V extends number[]>(x: V, y: V) => y.map((v, i) => mix(x[i], v)) as V;
+  if (to.time < from.time || to.backs !== from.backs || Math.hypot(...add(b.at, a.at, -1)) > JUMP) return to;
+  // One step turns the car so little that the straight way between two quaternions will do. The two may have opposite signs and mean the same.
+  const near = a.turn.reduce((sum, v, i) => sum + v * b.turn[i], 0) < 0 ? -1 : 1, turn = all(a.turn.map((v) => v * near) as typeof b.turn, b.turn), size = Math.hypot(...turn);
+  const wheels = b.wheels.map((w, i) => {
+    const o = a.wheels[i], lap = Math.PI * 200, over = Math.round((w.angle - o.angle) / lap) * lap; // the angle begins again at 0 after a hundred turns
+    return { ...w, long: mix(o.long, w.long), x: mix(o.x, w.x), y: mix(o.y, w.y), z: mix(o.z, w.z), angle: mix(o.angle + over, w.angle) };
+  });
+  return {
+    ...to, time: mix(from.time, to.time), left: to.score === from.score ? mix(from.left, to.left) : to.left,
+    car: { ...b, at: all(a.at, b.at), speed: all(a.speed, b.speed), turn: turn.map((v) => v / size) as typeof b.turn, steer: mix(a.steer, b.steer), dirt: mix(a.dirt, b.dirt), wheels },
+  };
+}
+
 const add = (a: Vec, b: Vec, k = 1): Vec => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: Vec, b: Vec): Vec => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

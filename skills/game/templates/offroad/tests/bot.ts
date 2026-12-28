@@ -1,9 +1,10 @@
 // Drives many seeded stages in plain Node and prints the balance. Run: node tests/bot.ts [games]
 import assert from 'node:assert/strict';
 import { roadX } from '../src/road.ts';
-import { axes, EVENTS, HUBS, Sim, STEP, type Input, type State } from '../src/sim.ts';
+import { axes, between, EVENTS, HUBS, Sim, STEP, type Input, type State } from '../src/sim.ts';
 import { ground, POOLS, softAt, START, waterAt } from '../src/track.ts';
 import { TUNING as T } from '../src/tuning.ts';
+import { trembles } from './pace.ts';
 
 /** Looks at a point ahead on the track and steers to it, and slows down before a bend. */
 function bot({ car }: State, brave = 1): Input {
@@ -83,6 +84,22 @@ assert.deepEqual(same(), same(), 'the same seed must drive the same stage');
   const a = drive(200, { go: 1, x: 0.2 }), saved = a.save(), b = new Sim(5); b.load(saved);
   for (let i = 0; i < 200; i++) { a.step({ x: -0.3, go: 1, start: false }); b.step({ x: -0.3, go: 1, start: false }); }
   assert.deepEqual(a.save(), b.save(), 'a loaded stage must go on the same way');
+}
+// The picture between two steps: metres along the track. The wheels are not measured, because on rough ground they change their speed by themselves.
+const rolling = () => { const sim = drive(60, { go: 1 }, 'at-400'); sim.state.time = 0; return sim; };
+trembles(rolling, (sim) => sim.step({ x: 0, go: 1, start: false }), between, ({ car }) => -car.at[2]);
+{
+  const sim = rolling(), from = structuredClone(sim.state);
+  sim.step({ x: 1, go: 1, start: false });
+  const to = sim.state, half = between(from, to, 0.5), { car } = half;
+  car.at.forEach((v, i) => assert(Math.abs(v - (from.car.at[i] + to.car.at[i]) / 2) < 1e-9, 'half a step is half the way'));
+  assert(Math.abs(Math.hypot(...car.turn) - 1) < 1e-9 && half.time > from.time && half.time < to.time);
+  const other = structuredClone(from); other.car.turn = other.car.turn.map((v) => -v) as typeof car.turn; other.car.wheels[0].angle = to.car.wheels[0].angle - 0.2 + Math.PI * 200;
+  const same = between(other, to, 0.5).car;
+  same.turn.forEach((v, i) => assert(Math.abs(v - car.turn[i]) < 1e-9, 'a turn and its opposite are the same turn'));
+  assert(Math.abs(same.wheels[0].angle - to.car.wheels[0].angle + 0.1) < 1e-6, 'the wheel must not spin back when its angle begins again');
+  assert.equal(between({ ...from, backs: from.backs - 1 }, to, 0.5), to, 'a car that is put back does not fly there');
+  assert.equal(between({ ...from, time: 90 }, to, 0.5), to, 'a new round is a cut');
 }
 assert(HUBS.length === 4 && START > 0);
 assert(runs.every((r) => r.phase !== 'playing'), 'every stage must end');

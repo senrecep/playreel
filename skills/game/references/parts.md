@@ -31,10 +31,10 @@ The page tests ran with Phaser and with the plain 3D view in Chromium on Linux, 
 
 ## Files to copy
 
-Four files in `templates/parts/` that work in any three.js game. Copy the one you need into `src/`. The first three were measured with
+Files in `templates/parts/` that work in any three.js game. Copy the one you need into `src/`. The first three were measured with
 three 0.187.0 and Rapier 0.21.0 in Chromium on macOS, the rain in Chromium on Linux. The WebM path of the recorder, Firefox, Safari and phones were not tested.
 
-Six more are for speed and size, `pool`, `levels`, `impostor`, `occlusion`, `bake-light` and `engine`: see `fast.md`.
+Six are for speed and size, `pool`, `levels`, `impostor`, `occlusion`, `bake-light` and `engine`: see `fast.md`.
 
 ## `ragdoll.ts`: a person falls
 
@@ -93,3 +93,18 @@ machine is busy. Its `scripts/film-game.mjs` steps this game and takes one pictu
 
 Use it for anything from a drizzle to a downpour. `createRain(scene, options)` once, then `rain.update(camera, harness.clock, amount)` each frame. Numbers, roofs and cost: "Drawing it" in
 `weather.md`.
+
+## `picture.ts`, `mirror.ts`, `wet.ts`, `soft-rain.ts`: shared by the large scenes
+
+They stood in several scenes, each a little different. Now there is one of each, for `WebGPURenderer` only, and they need the starter around them (`settings.ts`, `rng.ts`).
+
+| File | Holds | Used by |
+|---|---|---|
+| `picture.ts` | `createSize`: fewer pixels on a slow machine. `shutter`: motion blur. `still`: the answer to "where was this point one picture ago?" | All scenes with a `look.ts` |
+| `mirror.ts` | `planarMirror` for one flat surface, `tracedMirror` in the finished picture for uneven ground | Lake, mud, street. The race takes the traced one |
+| `wet.ts` | `rainRings` for the normal of water, `wetLens` for drops on the glass | Street, race |
+| `soft-rain.ts` | The drops of `rain.ts` as soft bands that never break into dots. Needs a scene of its own that is drawn after the smoothing | Street, race |
+
+**A list that changes its order needs `still`.** three.js looks up the last place of an instance by its number in the list. When one thing leaves, all behind it move up, and for one picture each has the past of another: smoothing
+smears it and the shutter draws a streak across the screen. Either each thing keeps its number, as the cars of the race do, or the material gets `positionNode = still(positionLocal)`. That says "it stood here before", which is exact for
+all that stands in the world, and hides the own motion of what does not. A `BatchedMesh` keeps its numbers by itself. A `positionNode` that sways needs it too, or the whole sway counts as the way of one picture.

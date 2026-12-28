@@ -1,14 +1,15 @@
 // The cinematic view: the same rules as the 2D starter, seen as a ride down a coast road.
 import * as THREE from 'three/webgpu';
-import { mrt, vec4 } from 'three/tsl';
+import { mrt, positionLocal, vec4 } from 'three/tsl';
 import { createEffects } from './effects.ts';
 import { createHarness, hidden, testMode } from './harness.ts';
 import { auditHud, showHud } from './hud.ts';
 import { createInput } from './input.ts';
 import { createLook, LOOK } from './look.ts';
+import { still } from './picture.ts';
 import { HALF, LENGTH, roadX, roadY } from './road.ts';
 import { use } from './settings.ts';
-import { between, Sim } from './sim.ts';
+import { between, Sim, type Body, type State } from './sim.ts';
 import { playEvent, playMusic } from './sound.ts';
 import { TUNING as T } from './tuning.ts';
 import { buildWorld, stoneGeometry } from './world.ts';
@@ -71,10 +72,10 @@ const gold = paint(0xffc14d, 0.25);
 gold.metalness = 1;
 gold.emissive.set(0x6b3d00);
 const coins = pool(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 28).rotateX(Math.PI / 2), gold);
+for (const { material } of [rocks, coins]) (material as THREE.NodeMaterial).positionNode = still(positionLocal); // one that leaves the list moves all behind it up
 
 const at = new THREE.Object3D();
-function place(mesh: THREE.InstancedMesh, bodies: { id: number; x: number; y: number }[], s: number, size: number, lift: number, spin: number): void {
-  const { player, time } = harness.shown;
+function place(mesh: THREE.InstancedMesh, { player, time }: State, bodies: Body[], s: number, size: number, lift: number, spin: number): void {
   mesh.count = Math.min(bodies.length, 64);
   for (let i = 0; i < mesh.count; i++) {
     const b = bodies[i], ahead = s + (player.y - b.y) / ALONG;
@@ -122,8 +123,8 @@ look.renderer.setAnimationLoop((now) => {
   rider.position.set(roadX(s) + x, roadY(s), -s);
   rider.rotation.set(0, -Math.atan2(roadX(s + 1) - roadX(s - 1), 2), lean);
   world(s, harness.clock);
-  place(rocks, state.rocks, s, 0.32, 0.08, 0);
-  place(coins, state.coins, s, 1, 0.55, 3);
+  place(rocks, state, state.rocks, s, 0.32, 0.08, 0);
+  place(coins, state, state.coins, s, 1, 0.55, 3);
 
   camera.position.set(roadX(s - 4.2) + follow * 0.85, roadY(s - 4.2) + 1.7, -s + 4.2);
   camera.lookAt(roadX(s + 12) + follow * 0.5, roadY(s + 12) + 1.2, -s - 12);

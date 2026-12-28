@@ -1,11 +1,12 @@
 // The road and what stands beside it: asphalt with patches, joints and tyre marks, water on it once it rains, kerbs, rails, arrows in the bends, two gantries.
 import * as THREE from 'three/webgpu';
 import {
-  attribute, color, float, floor, Fn, hash, mix, normalView, positionGeometry, positionView, positionWorld, select, texture, time, transformNormalToView, uniform, uv, varying, vec2, vec3,
+  attribute, color, float, floor, Fn, hash, mix, normalView, positionGeometry, positionView, positionWorld, select, texture, transformNormalToView, uniform, uv, varying, vec2, vec3,
 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bendAt, FINISH, heading, LENGTH, RAIL, roadHeight, spot, START, WIDE } from './track.ts';
 import { makeRng } from './rng.ts';
+import { rainRings } from './wet.ts';
 import { level, shows } from './words.ts';
 
 /** Broken stone in tar, a third of a metre of it: chips of 4 to 10 mm with flat tops that lean each its own way, and dark gaps. R: height, G and B: its slope, A: how light the chip is. */
@@ -83,21 +84,12 @@ export function createRoad(scene: THREE.Scene, at: (p: any, size: number) => any
   const soaked = dry.mul(mix(vec3(1), vec3(0.4, 0.41, 0.43), rain)).mul(mix(float(1), float(0.55), puddle));
   m.colorNode = mix(color(0x6a6a6a), soaked, pbr) as any;
   m.roughnessNode = mix(float(0.9), mix(mix(float(0.9).sub(rubber.mul(0.2)), float(0.42), rain), mix(float(0.26), float(0.07), puddle), film), pbr) as any;
-  // Rings of drops: squares of a grid, each with one ring at a time at a place of its own.
-  const rings = Fn(() => {
-    const sum: any = vec2(0).toVar();
-    for (const [size, pace, seed] of [[0.34, 1.7, 3], [0.23, 2.3, 41], [0.47, 1.3, 77]]) {
-      const q = p.div(size).add(seed), id = floor(q) as any, n = id.x.add(id.y.mul(131)).add(5000), t = time.mul(pace).add(hash(n)).toVar(), k = n.add(floor(t).mul(17));
-      const from = q.fract().sub(vec2(hash(k), hash(k.add(1))).mul(0.5).add(0.25)), r = from.length().max(1e-3), age = t.fract(), edge = r.sub(age.mul(0.42)).div(0.045);
-      sum.addAssign(from.div(r).mul(edge.mul(3).sin()).mul(edge.mul(edge).negate().exp()).mul(age.oneMinus().pow(2)));
-    }
-    return sum.mul(far.smoothstep(7, 24).oneMinus());
-  })();
+  const seconds = uniform(0) as any, rings = rainRings(p, far, seconds);
   const slope = (t: any) => t.gb.sub(0.5) as any;
   const soft = (size: number) => slope((at(p, size) as any).bias(3.5)) as any; // the sharp picture has ridges of a hand's width, and wet asphalt with those is wrinkled skin
   const wave = soft(7.5).mul(0.09).add(soft(17).mul(0.07)); // long and flat: this is what makes a mirrored lamp a tall streak
   const rough = mix(turned(slope(grit), -0.35), turned(slope(grit2), -1.9), blend as any).mul(0.9).mul(mix(mix(float(1), float(0.34), film), float(0.02), puddle));
-  const tilt = (rough as any).add(wave.mul(mix(float(1), float(0.25), puddle))).add(vec2(d.sign(), 0).mul(d.abs().smoothstep(0, 0.02)).mul(joint).mul(0.4).mul(rain.oneMinus())).add(rings.mul(film).mul(level('particles')).mul(0.16));
+  const tilt = (rough as any).add(wave.mul(mix(float(1), float(0.25), puddle))).add(vec2(d.sign(), 0).mul(d.abs().smoothstep(0, 0.02)).mul(joint).mul(0.4).mul(rain.oneMinus())).add(rings.mul(film).mul(level('particles')).mul(0.05));
   const k = varying(attribute('lean', 'vec2') as any) as any; // the way of the road, to turn its right and its ahead into the world
   m.normalNode = mix(normalView, transformNormalToView(vec3(tilt.x.mul(k.x).add(tilt.y.mul(k.y)).negate(), 1, tilt.x.mul(k.y).sub(tilt.y.mul(k.x)).negate()).normalize()), bumps).normalize() as any;
   const asphalt = band([-WIDE, -4.6, -3, -1.5, 0, 1.5, 3, 4.6, WIDE].map((x) => ({ d: x, y: 0 })), -100, LENGTH + 100, 1.5);
@@ -205,9 +197,9 @@ export function createRoad(scene: THREE.Scene, at: (p: any, size: number) => any
 
   return {
     materials: { road: m },
-    /** `burning` red lamps over the start. */
-    update(burning: number): void {
-      lamps.value = burning;
+    /** `burning` red lamps over the start, and the seconds of the game for the rings of the rain. */
+    update(burning: number, t: number): void {
+      lamps.value = burning; seconds.value = t;
       extras.visible = shows('blender'); lawn.visible = !extras.visible;
     },
   };
