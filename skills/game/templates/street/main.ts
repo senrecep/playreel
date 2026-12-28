@@ -1,18 +1,18 @@
 // The view: the same rules as the 2D starter, seen as a courier who rides through a wet street at night.
 import * as THREE from 'three/webgpu';
-import { positionLocal, positionWorld, uv, varying, vec3, velocity } from 'three/tsl';
+import { positionLocal, uv, varying, vec3, velocity } from 'three/tsl';
 import { createEffects } from './effects.ts';
 import { createHarness, hidden, testMode } from './harness.ts';
 import { createHero } from './hero.ts';
 import { auditHud, showHud } from './hud.ts';
 import { createInput } from './input.ts';
-import { clock, inAir, lightAt } from './lights.ts';
+import { clock, lightAt } from './lights.ts';
 import { createLook, LOOK, off } from './look.ts';
 import { still } from './picture.ts';
-import { createRain } from './rain.ts';
 import { HALF, KERB, LENGTH, roadX } from './road.ts';
 import { use } from './settings.ts';
 import { between, Sim, type Body, type State } from './sim.ts';
+import { createSoftRain } from './soft-rain.ts';
 import { playEvent, playMusic } from './sound.ts';
 import { TUNING as T } from './tuning.ts';
 import { buildWorld } from './world.ts';
@@ -82,13 +82,9 @@ addEventListener('resize', resize);
 resize();
 use('quality', look.setQuality);
 
-const see = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false } as const;
 const effects = createEffects(air, 256, 0), here = new THREE.Vector3();
-// Rain from the shared part, in light of this street: a drop is bright near a lamp and gone in the dark.
-const rain = createRain(air, { most: 6000, size: 16, wind: { x: 1.4, z: 0.6 }, stop: (x, z) => (Math.abs(x - roadX(-z)) > HALF ? KERB : 0) });
-const drop = new THREE.MeshBasicNodeMaterial(see); drop.colorNode = (varying(lightAt(positionWorld)) as any).mul(inAir(look.depth)).mul(0.55) as any;
-for (const mesh of [rain.streaks, rain.splashes]) mesh.material = drop as any;
-if (off.has('rain')) rain.streaks.visible = rain.splashes.visible = false;
+// Rain from the shared part, in the light of this street: a drop is bright near a lamp and gone in the dark.
+const rain = createSoftRain(air, { most: 6000, size: 16, wind: { x: 1.4, z: 0.6 }, stop: (x, z) => (Math.abs(x - roadX(-z)) > HALF ? KERB : 0), depth: look.depth, light: (place) => (varying(lightAt(place)) as any).mul(3), streak: 0.6, splash: 0.3 });
 
 const timer = new THREE.Timer();
 let past = 0, lean = 0, follow = lane(sim.state.player.x), before = follow;
@@ -135,7 +131,7 @@ look.renderer.setAnimationLoop((now) => {
   effects.update(t);
   effects.shake(camera, t, 0.12);
   camera.updateMatrixWorld();
-  rain.update(camera, t, 0.8);
+  rain.update(camera, t, off.has('rain') ? 0 : 0.8, dt);
   if (!testMode) look.keepUp(dt);
   look.render();
 });
