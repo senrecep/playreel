@@ -43,7 +43,7 @@ after they agree.
 Ask only what changes the work, four questions at most. Take the defaults for the rest and say which ones
 you took.
 
-- Game: what the player does every few seconds, whether it is a calm trip, survival or a fight, how it is won and lost, keyboard or touch, where it runs.
+- Game: what the player does every few seconds, whether it is a calm trip, survival or a fight, how it is won and lost, keyboard or touch, the weakest machine it must run on.
 - Video: where it is shown, how long, which language, voice or no voice.
 
 When the person gives a subject and not a design, read `references/brief.md` first. It turns a subject into a form,

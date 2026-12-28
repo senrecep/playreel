@@ -18,10 +18,25 @@ Ask those that the request leaves open, in one message, and give your own guess 
   that comes late means new rules, not a small change.
 - **What does "no interface" cover?** It often means the picture while playing. Pause menu, settings, map, a list of keys and saved progress are wanted all the
   same. Ask for each by name.
-- **Where does it run?** Which computer and screen, and who gets the link.
+- **Where does it run?** Which computer and screen, and who gets the link. For a game, with the budget below.
 - **What is the bar?** One game, film or photo to be measured against. Open it before you plan, and go past its menu: one game loaded most of itself only
   after the start button. Take pictures and write down what makes the difference. In one project it was light, surfaces and the way
   the figure moved, not the number of triangles: the two games drew 0.5 and 1.7 million, the grey version 1.1 million.
+
+### The budget
+
+Five numbers, agreed before the first line of a game, because each one decides how the first scene is laid out. Where nobody answers, take the right column and say so:
+
+| Question | Default |
+|---|---|
+| What is the weakest machine that must play it? | A phone of a few years ago |
+| How long may one picture take on it? | 11 ms. 60 pictures a second leave 16.7, and weaker moments must fit |
+| How many draws in one picture? | 100 |
+| How many triangles, those in shadow maps and mirrors too? | 200,000 |
+| How large is the first download? | 5 MB |
+
+The defaults are where to start. Nobody measured a phone here. The counted scenes of `playreel:game` that look like a film draw 2.6 to 21 million triangles, for a desktop with a good card: "like a film" and "on every phone" do not go together,
+so settle that now. A web game writes the numbers into `src/budget.ts`, where a test holds them.
 
 ## 3. The form
 
@@ -120,7 +135,7 @@ to write a better request.
 
 - **"I reject it if …"** Three to six things that can be seen: "sand that glows like embers", "a stone that floats", "a foot that slides". They say more than
   "photorealistic, high quality".
-- **Techniques by name.** Not "make it realistic" but "a normal map on the wall, joints 2 cm deep". Twelve of them, and a request to copy: `techniques.md` in `playreel:game`.
+- **Techniques by name.** Not "make it realistic" but "a normal map on the wall, joints 2 cm deep". All words: `words.md` in `playreel:game`. A request to copy: `techniques.md` there.
 - **Numbers to report.** Frame time and on which machine, size of the download, length, how many tests ran. With the target next to each.
 - **Stops.** Where you wait for a yes: after the brief, after the grey version, before a download over 1 GB, before anything is published.
 - **"List what you faked."** The last message names what is painted on, left out, or was not looked at. Without the question nobody mentions it.
