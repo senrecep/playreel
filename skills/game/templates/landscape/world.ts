@@ -576,9 +576,11 @@ function lake(scene: THREE.Scene, sun: any, sunDirection: THREE.Vector3, at: any
   }
   const deep = vec3(0.012, 0.05, 0.055).mul(live('water', 1)), thick = share.add(field(p).b.smoothstep(-0.2, -3).mul(0.65).add(0.25)).min(1);
   const to = uniform(sunDirection) as any, back = (eye as any).reflect(normal);
-  // The moon is weak, so its light on the waves is no pool but a narrow road of sparks.
-  const road = hour && back.x.mul(to.z).sub(back.z.mul(to.x)).div(0.02).pow(2).add(back.y.sub(to.y).div(0.11).pow(2)).negate().exp().mul(small.x.add(small.y).mul(2.2).smoothstep(0, 0.6));
-  const round = back.dot(to).max(0).pow(900), glint = (road ? mix(round, road, live('dim', 0)) : round).mul(60).mul(sunlit(p, field(p)));
+  // In the evening a low light makes a road of sparks on the waves and no round pool: a wide one for the sun, a narrow one for the moon.
+  const road = (wide: number, long: number, least: number) => back.x.mul(to.z).sub(back.z.mul(to.x)).div(wide).pow(2).add(back.y.sub(to.y).div(long).pow(2)).negate().exp().mul(small.x.add(small.y).mul(2.2).smoothstep(least, 0.6));
+  // The sun goes behind the ridge within a second. Its road is weaker already while it has 30 m left, or the light on the water goes out like a lamp.
+  const setting = () => p.y.sub(field(p).r).div(30).smoothstep(0, 1);
+  const glint = (hour ? mix(road(0.05, 0.17, -0.5).mul(setting()), road(0.02, 0.11, 0), live('dim', 0)) : back.dot(to).max(0).pow(900)).mul(60).mul(sunlit(p, field(p)));
   material.colorNode = mix(deep, seen, share.div(thick)).add(live('glint', color(0xffb070)).mul(glint)) as any;
   material.opacityNode = thick;
   const water = new THREE.Mesh(new THREE.PlaneGeometry(700, LENGTH + 700, 1, 1).rotateX(-Math.PI / 2).translate(-300, 0, -LENGTH / 2 - 100), material);

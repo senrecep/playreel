@@ -26,6 +26,7 @@ At 90 seconds for the evening a new one is due every 1.7 seconds. WebGL 2 differ
 
 ## What went wrong here, and why
 
+- **A lamp in the water that went out within a second.** The glare of the sun was a round disc, and the ridge cut it off at once. In the evening it is now a road of sparks, as for the moon but wider, and it grows weaker while the sun still has 30 m of ridge left (`road`, `setting` in `world.ts`). So with `?hour=` the water differs from the lake without it.
 - **A flash when the moon takes over.** There is one light with one shadow, first the sun and then the moon. It changes at -2.5°, where it gives no light. But `SkyMesh` follows the same direction, and painted a day around the moon. Its sky must be gone before.
   The columns in the mist and the glint on the water need a 0 there too: `beam`, `glint`.
 - **The shadow of the mountains moves in steps.** It is a map made by the processor. Now there are two, and the picture goes slowly from one to the next while the next but one is made, 16 lines per picture.
@@ -37,6 +38,6 @@ At 90 seconds for the evening a new one is due every 1.7 seconds. WebGL 2 differ
 
 ## Limits
 
-Hours end at 19.37 and 21.1: before that `LOOK` is right, and after it the moon goes behind the wall. There is no morning. A real crescent gives far less light. A new round starts the evening again. While an hour is set, the sliders for light do nothing. The car of `offroad.md` is made for one light: its haze (`air.ts`), its panes and the sky it mirrors stay as by day, and at sunset the far shore turns green.
+Hours end at 19.37 and 21.1: before that `LOOK` is right, and after it the moon goes behind the wall. There is no morning. A real crescent gives far less light. "Start again" in the menu begins the evening anew. A restart with Space goes on with the hour. While an hour is set, the sliders for light do nothing. The car of `offroad.md` is made for one light: its haze (`air.ts`), its panes and the sky it mirrors stay as by day, and at sunset the far shore turns green.
 
 For another scene take `hour.ts` with it: `evening` needs a `SkyMesh`, a `SunLight` and a noise picture, `live(key, plain)` gives a material its number for the hour, and `lens.grade` in `look.ts` takes the night colours. Then give `ROWS` your own first row.
