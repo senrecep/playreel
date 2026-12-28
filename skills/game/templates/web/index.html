@@ -27,8 +27,8 @@
         addEventListener('error', (e) => { if (e.target === window) start(e.message); else if (e.target.tagName === 'SCRIPT') start(`Did not load: ${e.target.src}`); }, true);
         addEventListener('unhandledrejection', (e) => start(e.reason));
         // The engine draws nothing from now on and throws no error. Often the browser gives the card back by itself.
-        addEventListener('webglcontextlost', () => show('The graphics card stopped drawing. Wait a moment, or try again.'), true);
-        addEventListener('webglcontextrestored', () => document.querySelector('#load').classList.remove('failed'), true);
+        addEventListener('webglcontextlost', () => { document.querySelector('#load').dataset.lost = ''; show('The graphics card stopped drawing. Wait a moment, or try again.'); }, true);
+        addEventListener('webglcontextrestored', () => { const load = document.querySelector('#load'); delete load.dataset.lost; load.classList.remove('failed'); }, true);
         // An iPhone zooms with two fingers whatever the viewport and touch-action say, and over a game nothing brings the page back.
         addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
       }

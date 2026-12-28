@@ -13,6 +13,6 @@ export async function progress(done: number): Promise<void> {
 export function reveal(atOnce: boolean): void {
   void progress(1);
   if (atOnce) screen.style.transition = 'none';
-  screen.classList.remove('failed'); // It goes on, so that error did not stop it.
+  if (!('lost' in screen.dataset)) screen.classList.remove('failed'); // It goes on, so that error did not stop it. A lost graphics card does.
   screen.classList.add('gone');
 }

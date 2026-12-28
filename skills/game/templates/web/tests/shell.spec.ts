@@ -389,6 +389,16 @@ test('shows the loading screen first, and says so when the script does not arriv
   await expect(page.locator('#load small')).toContainText('/src/main.ts');
 });
 
+test('still says so when the graphics card stopped while the game was loading', async ({ page }) => {
+  // "interactive" comes after the script of index.html and before the game.
+  await page.addInitScript(() => document.addEventListener('readystatechange', () => { if (document.readyState === 'interactive') dispatchEvent(new Event('webglcontextlost')); }));
+  await open(page);
+  await expect(message(page)).toBeVisible();
+  await expect(message(page)).toContainText('stopped drawing');
+  await page.evaluate(() => dispatchEvent(new Event('webglcontextrestored')));
+  await expect(message(page)).toBeHidden();
+});
+
 test('says so when the graphics card stops, and goes on when it comes back', async ({ page }) => {
   await open(page);
   await start(page);

@@ -86,6 +86,9 @@ function feedback(event: GameEvent): void {
   if (event === 'hit') { effects.burst(here, harness.clock, { color: 0xef476f, count: 40, speed: 7, life: 0.9 }); effects.kick(0.7); }
 }
 
+// The first seconds of play should not stop for a shader. What you add to the scene goes above this line, also what is still out of view.
+await renderer.compileAsync(scene, camera);
+renderer.render(scene, camera); // compileAsync leaves out the shader of the shadows.
 const timer = new THREE.Timer();
 renderer.setAnimationLoop((now) => {
   if (harness.skip(now)) return;
