@@ -96,7 +96,7 @@ Use it for anything from a drizzle to a downpour. `createRain(scene, options)` o
 
 ## `picture.ts`, `mirror.ts`, `wet.ts`, `soft-rain.ts`: shared by the large scenes
 
-They stood in several scenes, each a little different. Now there is one of each, for `WebGPURenderer` only, and they need the starter around them (`settings.ts`, `rng.ts`).
+The first four stood in several scenes, each a little different. Now there is one of each, for `WebGPURenderer` only, and they need the starter around them (`settings.ts`, `rng.ts`).
 
 | File | Holds | Used by |
 |---|---|---|
@@ -104,6 +104,12 @@ They stood in several scenes, each a little different. Now there is one of each,
 | `mirror.ts` | `planarMirror` for one flat surface, `tracedMirror` in the finished picture for uneven ground | Lake, mud, street. The race takes the traced one |
 | `wet.ts` | `rainRings` for the normal of water, `wetLens` for drops on the glass | Street, race |
 | `soft-rain.ts` | The drops of `rain.ts` as soft bands that never break into dots. Needs a scene of its own that is drawn after the smoothing | Street, race |
+| `person.ts`, `sculpt.ts` | A person made by code, see below | Rider of the cinematic scene and the lake, people of the track and the street |
+
+**A person without a download.** `createPerson({ top: 'jacket', head: 'helmet', pack: true, colors }, personPaint())` gives a skinned body with face, hair or headgear, hands and folds in the cloth. `sculpt.ts` adds round shapes softly together and lays a skin over them.
+`pose({ hips, feet, hands, look })` says where feet and hands are, and the knees and elbows follow. `walk(metres)` is a stride whose feet do not slide. A person has 64,000 to 77,000 triangles, or 49,000 to 60,000 with `cell: 0.02` for those further away. Four different ones took 1.0 to 2.2 s to make at the start, and equal parts are made once.
+It holds from about 3 m on. It has no fingers that move one by one, no lips and no clip. For a face that fills the screen take a real person: `characters.md` in `playreel:assets`, hang it where `createPerson` stands, and record its licence.
+What went wrong: arms pulled the belly along (`sleeve` weighs that), and folds from sine waves looked quilted.
 
 **A list that changes its order needs `still`.** three.js looks up the last place of an instance by its number in the list. When one thing leaves, all behind it move up, and for one picture each has the past of another: smoothing
 smears it and the shutter draws a streak across the screen. Either each thing keeps its number, as the cars of the race do, or the material gets `positionNode = still(positionLocal)`. That says "it stood here before", which is exact for

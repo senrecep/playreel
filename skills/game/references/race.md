@@ -43,7 +43,7 @@ Small numbers are not small words. The third changes 8 % from behind the car and
 
 **How far to trust the table.** RTX 4060, 2560x1440, WebGPU, at 1200 m with the field close by. Each time is the fastest tenth of the frames in 1.3 s, the better of two rounds. The card was shared, and the rounds differed by up to 1.5 ms (once 3), so a difference below 0.5 says little.
 The full picture (10.1) without one word: `ssr` with all its rain gives back 3.6, `instancing` 2.6, `particles` 1.7, `pbr` 1.5, every other word 0.7 or less. The mirror alone (`trace`) costs 2.3.
-A pixel counts when a channel moved by more than 10 of 255, at 1920x1080. Two equal runs differ in 0.4 to 1.5 %, in the rain up to 3 %. The processor was not measured. **WebGL 2** (`?off=webgpu`): the same picture (2.0 %), 11.4 ms, no error.
+A pixel counts when a channel moved by more than 10 of 255, at 1920x1080. Two equal runs differ in 0.4 to 1.5 %, in the rain up to 3 %. The processor was not measured. With the new drops and trees the whole picture took 10.6 to 10.9, and 10.5 to 10.7 before in the same hour. **WebGL 2** (`?off=webgpu`): the same picture (2.0 %), 11.4 ms, no error.
 
 ## Clouds with a body
 
@@ -91,9 +91,11 @@ The bot also checks that nobody leaves the road, that a seed ends the same and t
 - **The forest flashed.** For the smoothing three.js keeps the last place of each copy by its number in the list. The list of near trees is sorted anew as you drive, so a tree got the way of another one. `still()` now says that it stands. Watched live: 36 bad pictures in 511 before, 5 weak ones in 945 after (two of them looked at: spray). Test mode hid it, because it draws one moment many times. So a play test films 12 s of the running race: 16 flashes without the line, 0 with it. On a busy machine it counts up to 6 in 549, so it fails from 2 % on.
 - **Holding the gas won.** Rails led the car round every bend. A hard hit now takes speed and stops the engine for 2 s.
 - **White patches on the wet road.** Puddles mirrored a sun that stands behind a closed cloud. In the rain it now gives no beam (`sunRain`).
-- **Dotted rain.** A streak thinner than a pixel breaks into dots. It is now never thinner than 1.6 pixels, and fainter instead.
+- **Dotted rain, then scratches.** A streak thinner than a pixel breaks into dots. It is now never thinner than 1.6 pixels, and fainter instead. Long bright ones look like scratches on the lens: the longer, the fainter.
 - **Numbers, rain and reflections gone, without an error.** `x.step(edge)` in TSL is `step(edge, x)`: 1 when x is above the edge.
 - **The wet road did not mirror the car.** `SSRNode` weighs its light by the angle, and from the side that leaves 4 %. It is lifted here to 8 % and made 1.25 times as bright: more than water gives, so that the road says "wet" at a glance.
+- **Paint like hammered metal.** Drops were a noise in the normal, over all of the car. Water on lacquer is round drops with flat, smooth paint between them, and runs that crawl down. Each cell of a grid holds one drop or none, in two sizes (`cars.ts`). The flakes in the paint went to half.
+- **A black forest in the rain.** Needles that are right in the sun swallow a grey sky. `buildWorld(…, 2.2)` makes them lighter here.
 - **Pink paint.** A clear coat over red mirrors a white sky. Less coat (0.42 dry, 0.9 wet) and less `specularIntensity` brought it back.
 - **Cream-coloured brake lights.** The film curve turns very bright red into yellow. The lamp is only 3 to 9 times white, and the bloom gets its own strength (`lamps` in `LOOK`).
 - **All of the grey sky glowed.** It is as bright as a lamp. The bloom now asks for bright and coloured.

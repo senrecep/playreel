@@ -38,11 +38,11 @@ Each has a switch: `?off=rim,spray` takes two away. What the land brings, such a
 | **Dirt on the car** `dirt` | A toy, fresh from the box | An even brown tint | It climbs from the sills, and grows as you drive | 0 | 1.2, 1.2 |
 | **Dark under the car** `under` | The car hangs over the ground | A grey spot under it that is also there in the air | It fades when the body rises | 0 | 1.8, 2.2 |
 | **Aerial perspective** `air` | Mountains stand right behind the trees | Plain fog, see below | The far forest is blue, and the far snow is not | 0.1 | 33, 28 |
-| **People who wave** `people` | An empty valley | All wave in step | Each starts when you come near, and turns to you | 0 | 0.2, 4 |
+| **People who wave** `people` | An empty valley | All wave in step, in one coat | Each starts when you come near, turns to you, and has clothes and a wave of its own | 0 | 0.2, 4 |
 | **Shadow of the sun** `shadow` | Things float | In `landscape.md`. Here with the car in it | The wheel meets its shadow | 2.0 | 56, 24 |
 
-**The whole frame:** 13.9 ms in the mud and 17.2 ms at a pool, at 2560x1440 on an RTX 4060 with WebGPU. 60 pictures a second leave 16.7, so near a pool this size is too large for that card. `keepUp()` then lowers
-the resolution, and `?off=puddle` brings 2.1 back for less than 1 % of the picture: take it off first. Most of it is the land: in the mud the mist takes 2.5 and the grass 1.7, and with all
+**The whole frame:** 13.9 ms in the mud and 17.2 ms at a pool (16.9 to 17.6 again with the new people and trees, at 300 m), at 2560x1440 on an RTX 4060 with WebGPU. 60 pictures a second leave 16.7, so near a pool this size is too large for that card. `keepUp()` then lowers
+the resolution, and `?off=puddle` brings 2.1 back for less than 1 % of the picture: take it off first. With 1792x1008, half the pixels, the same place takes 11.2 ms. Most of it is the land: at 300 m the mist takes 4.0, the shadow 3.1 and the grass 1.7, and with all
 twelve techniques of this page switched off 12.1 are left, because the mud material itself is still there. `skyline` works once every 150 m of the way, which the table does not show. The time of the processor was not measured.
 
 **How far to trust the table.** Each time is the fastest tenth of about 40 frames from a car at 1005 m, `puddle` from one at 60 m. The full picture was measured six times in between and lay from 13.84 to 14.00, so 0 means "less than 0.2". At the pool other work on the card moved it between 17.2 and 21.7,
@@ -91,7 +91,7 @@ its body leans, that braking dips the nose, that it slips more and sinks deeper 
 - **A mirror that built every shader anew.** To save the mist, `scene.fogNode` was set to null while the mirror drew. The game then made one picture a second: a change of the fog makes all materials compile again. Count the pictures as well as the time.
 - **Pools like spilled green paint.** Far pools mirror the small picture of the surroundings (`createSkyline`), and its trees were one height and one green. Now each piece has its own, and the green is darker and greyer.
 
-**Still weak:** nobody sits in the car, and its body has plain faces: a camera nearer than 3 m wants a real model. The people have bones but simple faces and hands. From a camera
+**Still weak:** nobody sits in the car, and its body has plain faces: a camera nearer than 3 m wants a real model. The people hold from 3 m on. Closer, take a real person (`playreel:assets`). From a camera
 at 30 cm you see that a blade of grass ends in a straight edge. In a far pool the true mirror and that small picture meet in a line.
 
 ## Where the code is
@@ -102,7 +102,7 @@ at 30 cm you see that a blade of grass ends in a straight edge. In a far pool th
 | `sim.ts`, `tuning.ts` | The car and the rules, and their numbers |
 | `mud.ts` | Marks, fine ground around the car, water, the dark under the car |
 | `air.ts` | Aerial perspective, and the skyline that shiny things mirror |
-| `car.ts`, `people.ts` | The car and its dirt. Three people with 17 bones each, moved in code |
+| `car.ts`, `people.ts` | The car and its dirt. Three people, made by `person.ts` (`parts.md`) and moved in code. Further than 140 m away they are not drawn |
 | `spray.ts` | Clods and splashes, their whole flight in the shader |
 
 ## A phone

@@ -20,6 +20,7 @@ The rules are those of the starter: catch the gold, dodge the stones. A coin thr
 | `plan.ts` | Measures, how a wall falls into stones, where torches hang, and who gets a light. No browser, so a test can ask it |
 | `hall.ts` | Stones, paving, moss, puddles. The hall never ends: 12 pieces of 6 m, and the one behind you is laid again in front |
 | `torches.ts` | The lights, their shadows, flames, embers, and the light that walls give back |
+| `moon.ts` | Holes in the vault, and the light that falls through them |
 | `army.ts` | A crowd animated on the graphics card. Works for any `SkinnedMesh` with clips |
 | `skeleton.ts` | The body with 18 bones, what it wears, and its two clips: walk and climb out |
 | `fireball.ts`, `wizard.ts` | Fire, sparks and their light. The hero, and the crystal |
@@ -39,6 +40,7 @@ Every technique has a switch in the address: `?off=shadow,mist` takes two away. 
 | **Displacement** `displace` | A flat board | A picture of stones on a flat wall. Look along the wall: its edge is a straight line | From the side the edge has steps, and light lies on top of single stones. Pillars, arches and vault are stones of their own, so the switch and its number are only the outer walls | 0.8 | 8 |
 | **Torch shadows** `shadow` | Bodies float, and light shines through pillars | A shadow for every torch. See below | A shield throws a round shadow that turns as the bearer passes the torch | 3.7 | 10 |
 | **Light from the walls** `bounce` | The shade is black | One grey number everywhere, and shade goes flat | Shade near a torch is warm, far from it cold | 0.3 | 55 |
+| **Moonlight** `moon` | One orange from front to back | Every shaft the same, in a row: that reads as a pattern, or as one thing. Give each its own lean and width, and only every second bay | Warm and cold take turns, so the eye counts the depth. You see the hole that the light comes from | 0.7 | 64, 47 |
 | **Ambient occlusion** `ao` | Joints and corners are as bright as the wall | It darkens the torch light too, and everything looks dirty | It takes away only light from the walls. So it needs `bounce` first | 2.7 | 1.3 |
 | **Procedural noise** `noise` | One grey plastic | The same pits everywhere | Two sizes, soot above, and no stone equals its neighbour | 0.3 | 19 |
 | **Moss** `moss` | Old stone looks new | A green film over everything | It needs damp, a face that looks up and a hold. Dry or upright stone has none | 0 | 3.8 |
@@ -50,10 +52,10 @@ Every technique has a switch in the address: `?off=shadow,mist` takes two away. 
 | **Halo in the air** `air` | A lamp ends at its flame | The far end turns into a brown wall | Each lamp has a ring, and the far arches are paler than the near ones | 0.1 | 41 |
 | **Bloom, grading** `bloom`, `grade` | Raw colours | Orange laid over all | Dark places go to blue, bright ones to amber | 0.1, 0 | 1.2, 0.3 |
 
-**The whole frame:** 11.3 to 12.1 ms at 2560x1440 on an RTX 4060 with WebGPU, and 8 to 12 ms of the processor, a good half of it for shadows. While a fireball flies, 12.7 to 13: its shadow is drawn only then, and in that picture it changed 80 % of the pixels.
+**The whole frame:** 12.7 to 12.8 ms at 2560x1440 on an RTX 4060 with WebGPU, and 8 to 12 ms of the processor, a good half of it for shadows. While a fireball flies, 12.7 to 13: its shadow is drawn only then, and in that picture it changed 80 % of the pixels.
 60 pictures a second leave 16.7 ms.
 
-**How far to trust it.** Each time is the fastest tenth of about 30 frames against the full picture before and after it, and the mean of two rounds, which lay up to 0.4 ms apart. `noise`, `moss`, `cracks`, `wet` and `crystal` are from the one quiet round of three, because other work ran on the card in the others.
+**How far to trust it.** `moon` and the whole frame were measured last, four times by turns, the shares at 0.6 and 3 s of a round. The moon is a number in the light, without a shadow map: it goes through whoever stands in it. Each other time is the fastest tenth of about 30 frames against the full picture before and after it, and the mean of two rounds, which lay up to 0.4 ms apart. `noise`, `moss`, `cracks`, `wet` and `crystal` are from the one quiet round of three, because other work ran on the card in the others.
 So read 0 to 0.4 as "small". The clock of the game stood still. A pixel counts when a channel moved by more than 10 of 255. Two equal runs differed in 0.4 %.
 
 **WebGL 2** (`?off=webgpu`): 11.3 to 11.6 ms, no error, and 1.1 % of the pixels differ. Single techniques were not told apart there, because the card changed its clock between them.
@@ -110,7 +112,7 @@ All but the vanishing bodies were seen in a picture. The names were read in thre
 - **Mist that never stops.** `time` from `three/tsl` runs on while the game is paused, and no two test pictures are equal. Feed it the clock of the game.
 - **Shade without shape.** The light from the walls was first far too weak. It left the ranks black, and ambient occlusion had nothing to darken.
 
-**Still weak:** the hero is made to be seen from behind, in a cape that hides most of him. The dark under broken slabs is painted, not cast. Coins and stones are placeholders. The far end is a black board behind mist. Sound is the placeholder of the starter.
+**Still weak:** the hero is made to be seen from behind, in a cape that hides most of him. The dark under broken slabs is painted, not cast. Coins and stones are placeholders. The far end is a board behind mist, now blue as the night. Sound is the placeholder of the starter.
 
 ## A slower machine
 

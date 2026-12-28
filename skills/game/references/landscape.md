@@ -27,7 +27,7 @@ water in front of the hut: the place decides what a technique is worth.
 |---|---|---|---|---|---|
 | **Displacement** `displace` | Smooth hills | Noise alone gives a crumpled cloth. Mountains need ridges, and gullies that run down from them | The skyline has peaks and gaps, and the shade in the gullies all points downhill | 0 | 38, 43 |
 | **Procedural textures** `textures` | One brown clay | Read from above, the picture is pulled into stripes on steep rock. Read it from the side there | Rock where it is steep, moss where it is flat, snow only high up, and no crack repeats | 0.6 | 24, 9 |
-| **Alpha-cut foliage** `needles` | Every branch is a solid board | A dark line round each needle, a square shadow, trees that get thin far away: see below | You see sky between the needles, and in the shadow on the ground too | 0 | 10, 3 |
+| **Alpha-cut foliage** `needles` | Every branch is a solid board | Needles like yellow plastic. Real ones are dark and bluish, let little light through, and no two trees are equal: `tint`. A dark line round each needle, a square shadow, trees that get thin far away: see below | You see sky between the needles, and in the shadow on the ground too | 0 | 10, 3 |
 | **Instancing** `grass` | A bare meadow | Every tuft looks the same, or they stand in rows. Turn, size and colour each one by its number | No bare edge where the grass ends, and new grass never pops up in front | 1.9 | 19, 1 |
 | **Soft shadows** `shadow` | Light falls through the mountain | The shadow map ends after 150 m, and the cliff is 1 km away. It needs a second one: see below | Trees throw a sharp edge, the ridge a soft one, and the hero gets darker too when he rides into it | 0.5 | 19, 14 |
 | **Subsurface scattering** `sss` | Grass and needles against the sun are dull and grey | Turned up until they glow in the shade as well | Bright only with the sun behind them, and dull at once in the shadow of the ridge | 0 | 11, 1 |
@@ -36,10 +36,10 @@ water in front of the hut: the place decides what a technique is worth.
 | **Volumetric fog** `mist` | The air is empty | A plane of fog that cuts the shore with a hard edge, or sheets one behind the other | It lies on the water, thins out upwards, and is warm in the sun and blue in the shade | 1.9 | 18, 18 |
 | **Emissive and bloom** `windows,bloom` | Nobody lives there | A bright rectangle that lights nothing. Put a real lamp beside it | Wall and grass around the window are lit, and the ring of light is there without looking for it | 0.8 | 1.4, 11 |
 
-**The whole frame:** 8.0 to 9.5 ms at 2560x1440 on an RTX 4060 with WebGPU, and 6.0 ms less with all ten switched off. The processor needs 3.5 ms, and up to 2.9 ms more in the eight pictures after every 20 m of road, in which a new piece of meadow is filled (see "A phone"). 60 pictures a second leave 16.7 ms. That is time
+**The whole frame:** 8.0 to 8.7 ms from the road at 2560x1440 on an RTX 4060 with WebGPU, and 6.0 ms less with all ten switched off. The processor needs 3.5 ms, and up to 2.9 ms more in the eight pictures after every 20 m of road, in which a new piece of meadow is filled (see "A phone"). 60 pictures a second leave 16.7 ms. That is time
 on the card and not a counted frame rate: the window of the test showed even an empty page only 27 times a second.
 
-**How far to trust the table.** Each time is the fastest tenth of about 30 frames, against the full picture before and after it, and the middle one of three such rounds. The card was shared with other work. Between rounds the difference of the small
+**How far to trust the table.** Each time is the fastest tenth of about 30 frames, against the full picture before and after it, and the middle one of three such rounds. The card was shared with other work. The person on the board, darker needles and the forest in stretches came later: the whole frame was timed again, the single lines were not. Between rounds the difference of the small
 ones moved by a millisecond in both directions, so read 0 to 0.8 as "small, not known better". Only grass (0.7 to 2.0) and mist (1.0 to 2.1) stood out in every round. The clock of the wind stood still and film grain was off.
 A pixel counts when a channel moved by more than 10 of 255. Two equal runs differed in 0.2 % of the picture at the road and in less than 0.1 % at the water.
 
@@ -57,7 +57,7 @@ Each of these was seen in a picture of this scene. The names were read in three 
 - **Half of the needles black.** On the back of a card three turns the normal round. Set `normalNode = normalViewGeometry`, with normals that point away from the stem.
   Do not write `transformNormalToView(normalLocal)` there: in the fragment stage `normalLocal` is the plain attribute, without the turn of the instance. Then each tree is lit as if it were not turned,
   pale on one side and black on the other, and split down the stem.
-- **Pale trees in the shade.** Half of these cards have a normal that points away from the eye, and at such an angle every surface is a mirror. They showed the bright sky. Needles need none of that: `specularIntensity = 0`.
+- **Pale trees in the shade.** Half of these cards have a normal that points away from the eye, and at such an angle every surface is a mirror. They showed the bright sky. Needles need none of that: `specularIntensity = 0`. A meadow whose normals all point up has the same fault and looks frosted: 0.25 there.
 - **Trees that change their light at 240 m.** The flat picture got less light than the tree it stands for, and another colour. Give both one amount of light through the needles and one colour number per tree, then
   set the brightness of the picture. To check, put the camera in one place and take a picture with `LEVELS.mid` at 200 and one at 300. The mean of the trees between them was 54, 50, 13 as trees and 52, 50, 14 as cards in the sun, and 23, 31, 14 and 20, 31, 15 in the shade.
 - **A pale strip along the shore in the shade.** Wet ground with a roughness of 0.45 mirrored the bright sky, and nothing asks whether a mountain stands in front of it. At 0.65 it was still there, at 0.8 it was gone.
@@ -71,6 +71,8 @@ Each of these was seen in a picture of this scene. The names were read in three 
 - **Dots in the mist.** With 8 looks along each ray the noise stayed visible at the far shore, with 12 it was gone. That is most of the price of the mist.
 
 - **Mountains with rows of the same scratches.** On a wall 1 km away a picture of 17 m repeats dozens of times. Each size gives way to a larger one with the distance (`close`), up to 640 m. The whole frame took 8.6 ms with it and 8.6 without, in three rounds that differed by 0.7.
+
+- **A forest that is one thing.** All trees within 240 m, also those behind the camera, were drawn in every pass, because three.js can only leave out a whole mesh. Now each stretch of the road has its own (`PARTS`): 9.7 → 8.3 million triangles, card 0.5 ms less, 28 draws more. Trees and their shadows are the same in the picture. With the car of `offroad.md` the card gained nothing.
 
 **Still there:** in a slow ride of 40 pictures, `flicker.mjs` called 12 of 103 moving places restless. The eight worst were all grass in the lower third, not the trees. Wind and waves are part of that, and nobody separated them.
 A tree changes its shape at 55 and at 240 m in one picture, without a fade. Its light stays.

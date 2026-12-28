@@ -20,7 +20,7 @@ the exposure of noon is black. The first row is the light in `LOOK`, so change b
 | **Night colours** `grade` | A grey night | Dark things are blue, and the lamp keeps its orange | 24, 33 at 20.9 |
 | **Windows** `windows,bloom` | White holes | The brightest thing in the picture, and grass and water have their light | 1.3, 7 at 20.9 |
 
-**Cost.** Time of the graphics card at 2560x1440 on an RTX 4060 with WebGPU, with a camera that moves: 8.3 ms without an hour, 8.7 with one that stands still, 8.7 with one that runs. So the evening costs 0.4 ms, and that the sun moves costs nothing on the card: both shadow maps near you are
+**Cost.** The last hour (21.1) takes 9.2 ms, before the brighter night 9.0. The rest of this paragraph is from an earlier round. Time of the graphics card at 2560x1440 on an RTX 4060 with WebGPU, with a camera that moves: 8.3 ms without an hour, 8.7 with one that stands still, 8.7 with one that runs. So the evening costs 0.4 ms, and that the sun moves costs nothing on the card: both shadow maps near you are
 drawn for every picture anyway, because the camera moves. All shadows together are 1.3 ms. The processor pays for the map of the mountains: 64 ms for a whole one, in parts of 1.2 ms (one in twenty took more than 5.5, on a busy machine).
 At 90 seconds for the evening a new one is due every 1.7 seconds. WebGL 2 differed in 0.1 % of the pixels at 20.05 and at 20.9. Its time with an hour was not measured, and no phone was.
 
@@ -30,9 +30,9 @@ At 90 seconds for the evening a new one is due every 1.7 seconds. WebGL 2 differ
 - **A flash when the moon takes over.** There is one light with one shadow, first the sun and then the moon. It changes at -2.5°, where it gives no light. But `SkyMesh` follows the same direction, and painted a day around the moon. Its sky must be gone before.
   The columns in the mist and the glint on the water need a 0 there too: `beam`, `glint`.
 - **The shadow of the mountains moves in steps.** It is a map made by the processor. Now there are two, and the picture goes slowly from one to the next while the next but one is made, 16 lines per picture.
-- **Black trees at night.** A stronger moon made the grass white and left the trees black. More light from the sky and a weaker moon cured both.
+- **Black trees at night.** A stronger moon made the grass white and left the trees black. More light from the sky cured both.
 - **Mountains brighter than the sky.** At night the sky just above them must be the brighter one: `rim`.
-- **A night too dark to steer in.** Beside the hut it looked right, and 1000 m further nobody saw the road. Look at the darkest place of the way, not at the best one. The exposure of the last two rows went up by a quarter and by more than a third.
+- **A night too dark to steer in.** Beside the hut it looked right, and 1000 m further nobody saw the road. Look at the darkest place of the way, not at the best one. The last two rows now have more than three times the moon, a quarter more exposure, and `edge`: light along the outline of the rider, as a film puts a lamp behind an actor. It stays blue, because all that was added is blue.
 - **Stars like snow.** The brightest were 6 to 8 pixels wide. A brighter star may be a little larger, not three times.
 - **Film grain hid the stars.** It only adds light, so its strength falls with the hour.
 

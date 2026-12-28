@@ -15,7 +15,7 @@ npm run typecheck && npm run bot && npm run play
 
 The rules stay those of the starter: lanes, things to dodge, things to catch. Change `road.ts` first (where the street bends, how high the houses are, how far apart the lamps
 stand), then the light in `LOOK` of `look.ts`, then colours and signs in `surfaces.ts`. Look from three places after each step, and once from the side.
-A real model takes the place of a part made by code: load a GLB instead of `sculpt` in `hero.ts` or of one entry in `parts` in `world.ts`. `playreel:assets` finds one, and its licence goes into the ledger.
+A real model takes the place of a part made by code: load a GLB instead of `createPerson` in `hero.ts` or of one entry in `parts` in `world.ts`. `playreel:assets` finds one, and its licence goes into the ledger.
 
 Every technique has a switch in the address. `?off=mirror,rings` takes two away.
 
@@ -38,14 +38,15 @@ from beside a puddle without him.
 | **Contact shadows** `contact` | Posts stand on the ground like stickers | The road in the distance goes dark: see below | A post under a lamp has a short shadow that starts at its foot | 0.9, 1.0 | 0.4, 0.6; 0.7 near a post |
 | **Ambient occlusion** `ao` | Doorways are flat | Expected to do the work of the line above | Only corners change | 1.4, 1.4 | 1.8, 2.2 |
 | **Bloom** `bloom` | Signs are painted | So strong that no letter can be read | Tubes glow, letters stay | 0.4, 0.3 | 2.5, 1.3 |
+| **People** `people` | A town after the end of the world | Dolls that glide. Feet stay where they touch, and a dark spot lies under them, or they hang in the air | They walk at their own pace, and the umbrella is held by a hand | 0.7 | 0.4, 1.1 |
 | **Drops on the lens** `lens` | Rain falls somewhere else | Drops over the whole picture, all of one size | Few, most at the edge, each with a small picture upside down, some run down | 0.3, 0.3 | 1.1, 1.2 |
 | **Colour grading** `grade` | Brown | Lifted blacks: that is fog, and fog is there already | Shade is cool, lamps are warm, black stays black | 0, 0 | 18, 13 |
 
 Grain `grain`, shutter blur `blur`, dark corners `vignette`, smoothing `traa`, `rain` and `spray` have switches too. Behind the sled spray costs 0.7 ms, smoothing 0.5, blur 0.3, and rain nothing that could be measured.
 
-**The whole frame:** 11 ms behind the sled and 9.9 beside the puddle, at 2560x1440 on an RTX 4060 with WebGPU. With all thirteen off it is 2.6 ms, and at 1920x1080 the full picture takes 6.4. The light in the fog is the first thing to save on: fewer looks in `wetAir`.
+**The whole frame:** 11.2 ms behind the sled and 9.9 beside the puddle, at 2560x1440 on an RTX 4060 with WebGPU. With the thirteen others off it was 2.6 ms before the people walked, and at 1920x1080 the full picture takes 6.4. The light in the fog is the first thing to save on: fewer looks in `wetAir`.
 
-**How far to trust the table.** Each line stood between two pictures of the full scene and is compared with their mean, three times on another turn, and the middle one is written here. Three turns of one line lay 0.1 to 0.4 ms apart behind the sled and
+**How far to trust the table.** `people` was measured later, four times by turns, both shares from behind the sled, where two equal pictures differed in 0.2 %. Each other line stood between two pictures of the full scene and is compared with their mean, three times on another turn, and the middle one is written here. Three turns of one line lay 0.1 to 0.4 ms apart behind the sled and
 less than 0.1 beside the puddle, except mirror and contact shadows. So 0 means "less than 0.2". Two equal pictures differ in up to 1.4 % of their pixels: a share below 2 says little, look at the place itself.
 
 **WebGL 2** (`?off=webgpu`) draws the same picture: 1.2 % of the pixels differ, as many as between two equal pictures. It took 12.0 ms behind the sled in a quiet moment and 18 while other work was using the card.
@@ -86,9 +87,9 @@ Each of these was seen in a picture of this scene. The names were read in three 
 - **Kerbs with torn stripes.** The mirror is right only for flat ground. Fade it out where a face stands upright.
 - **Upright signs that did not belong to anything.** They were picked by chance, repeated side by side and gave no light. Now `SUITS` in `road.ts` picks one that fits the shop, and its colour goes into the light of that shop.
 - **`keepUp` took pixels for nothing.** A browser held at 30 pictures a second never gets faster, so the picture got coarser to the end. It now gives the pixels back when a step brought less than 8 %.
-- **A rider like bare muscles.** Sine waves on a body made of round parts give muscles. Cloth has narrow folds between flat places: `crease`.
+- **A rider like bare muscles.** Sine waves on a body made of round parts give muscles, or a quilt. Cloth has narrow folds between flat places, and they start where it is pulled: elbow, armpit, waist. `person.ts` does that for everybody.
 
-**Still weak.** The rider is stiff: he leans with the sled and moves nothing else. Every shop has the same kind of shelf, also the one that sells fish. People do not walk. Reflections on
+**Still weak.** Every shop has the same kind of shelf, also the one that sells fish. Seven bodies come back every 108 m, and they neither stop nor meet. Only the rider throws a true shadow. Reflections on
 the pavement are the mirror of the road, shifted, and wrong for things that touch the wall. The rider is made to be seen from behind: for a camera nearer than 3 m take a real model.
 
 ## A phone

@@ -106,7 +106,7 @@ For a game through the eyes of the player read `references/first-person.md`. It 
 | A city, a night, wet ground, many lamps, rooms behind windows, water on the lens: a street in the rain that runs | `references/night-street.md` |
 | A hall by torchlight, many lamps with shadows, a walking crowd or army, fire that gives light | `references/dungeon.md` |
 | "It is slow", it stutters, it takes long to open, the laptop gets hot: what to measure, and twelve words from frustum culling to procedural generation | `references/fast.md` |
-| One of `templates/parts/` alone: rain rings, wet lens, planar or traced mirror, motion blur, fewer pixels on a slow machine | `references/parts.md` |
+| One of `templates/parts/` alone: a person made by code, rain rings, wet lens, planar or traced mirror, motion blur, fewer pixels on a slow machine | `references/parts.md` |
 | Rain (`templates/parts/rain.ts`), snow, fog, night, another hour of the day | `references/weather.md` |
 | Hands and a gun in view, aiming, a shooting range | `references/first-person.md` |
 | Enemies that see and shoot, weapon numbers | `references/enemies.md` |

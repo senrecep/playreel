@@ -12,7 +12,7 @@ cp "<this skill>/templates/cinematic/"*.ts "<this skill>/templates/parts/"{pictu
 npm run typecheck && npm run play
 ```
 
-You get a road above the sea with a stand-in rider. It uses the rules of the 2D starter, so the bot and the play tests
+You get a road above the sea with a rider on a long board. It uses the rules of the 2D starter, so the bot and the play tests
 still pass. It downloads nothing, and the build is one HTML file of about 0.9 MB.
 
 | File | Holds |
@@ -20,10 +20,11 @@ still pass. It downloads nothing, and the build is one HTML file of about 0.9 MB
 | `look.ts` | Sun, sky, haze, shadows and lens. Works for any outdoor scene. The numbers are in `LOOK` |
 | `road.ts` | The line of the road: where it bends, rises and tilts |
 | `world.ts` | The road, the ground, the water, the grass and the poles. Replace it for another place. A mountain lake with a forest and a hut is ready: `landscape.md` |
-| `main.ts` | Draws the state, moves the rider and the camera |
+| `rider.ts` | The rider and the board. Clothes and colours are the first lines. The body comes from `person.ts`: `parts.md` |
+| `main.ts` | Draws the state, moves the camera |
 
 On an M3 Pro it ran at 60 frames per second at 2560x1440, with WebGPU and with WebGL 2. Phones and weaker machines
-were not measured. On an RTX 4060 the graphics card needs 5.5 to 6.1 ms for a picture of that size.
+were not measured. On an RTX 4060 the graphics card needs 4.7 to 5.4 ms for a picture of that size.
 `keepUp()` lowers the resolution when frames take too long.
 
 Headless Chromium on Linux draws with the processor unless flags tell it to use the card. The tests set them when they see a card. With the
@@ -44,7 +45,7 @@ Press T in the running game. Every number in `LOOK` has a slider there, so the p
 ## What to promise
 
 - **Reachable in one session:** the light, the weather and the sense of speed of such a game, with simple shapes.
-- **Takes many rounds:** a rider who looks alive, a varied road, tricks, rivals, sound.
+- **Takes many rounds:** a rider who bears a look from close by, a varied road, tricks, rivals, sound.
 - **A project of its own:** close to photographs. Read `photoreal.md` for the route, the budget and the limits.
 
 Say which of these the person will get, before you start.
@@ -77,7 +78,7 @@ A mood is in this table. For one technique at a time, such as a normal map or ca
 | wet | Lower `roughnessNode` in patches, and let the sky reflect in it |
 | rain, snow, fog, night | Read `weather.md` |
 | lush | More grass near the camera, two heights, wind that moves in waves |
-| sparkling water | Low roughness and a moving `normalNode`. The sun does the rest |
+| sparkling water | A moving `normalNode` and low roughness, rising with the distance. Take the slope of the waves straight from a noise. `bumpMap` asks the next pixel, which is 30 m away out at sea: grey water with a flame on it |
 | like a film | 24 to 40 degree lens for stills, `grain` and `vignette` low, highlights that keep their colour |
 | cartoon | Do not use this template. Use flat colours, one light and an outline |
 
