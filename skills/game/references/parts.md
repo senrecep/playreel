@@ -1,4 +1,4 @@
-# Parts: what the template has, a falling body, cloth, a recorder, rain
+# Parts: what the template has, a falling body, cloth, a recorder, rain, a walking figure
 
 ## What the template already has
 
@@ -31,7 +31,7 @@ The page tests ran with Phaser and with the plain 3D view in Chromium on Linux, 
 
 ## Files to copy
 
-Files in `templates/parts/` that work in any three.js game. Copy the one you need into `src/`. The first three were measured with
+Files in `templates/parts/` that work in any three.js game. Copy the one you need into `src/`. The body, the cloth and the recorder were measured with
 three 0.187.0 and Rapier 0.21.0 in Chromium on macOS, the rain in Chromium on Linux. The WebM path of the recorder, Firefox, Safari and phones were not tested.
 
 Six are for speed and size, `pool`, `levels`, `impostor`, `occlusion`, `bake-light` and `engine`: see `fast.md`.
@@ -114,3 +114,7 @@ What went wrong: arms pulled the belly along (`sleeve` weighs that), and folds f
 **A list that changes its order needs `still`.** three.js looks up the last place of an instance by its number in the list. When one thing leaves, all behind it move up, and for one picture each has the past of another: smoothing
 smears it and the shutter draws a streak across the screen. Either each thing keeps its number, as the cars of the race do, or the material gets `positionNode = still(positionLocal)`. That says "it stood here before", which is exact for
 all that stands in the world, and hides the own motion of what does not. A `BatchedMesh` keeps its numbers by itself. A `positionNode` that sways needs it too, or the whole sway counts as the way of one picture.
+
+## `follow.ts`, `walk.ts`, `stick.ts`: a figure, the camera behind it, a stick under the thumb
+
+Pure maths that also runs in Node, and a playable example around it: `third-person.md`. `stick.ts` alone helps in every game for phones.

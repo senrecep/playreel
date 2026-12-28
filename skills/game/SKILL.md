@@ -28,6 +28,7 @@ Add `@dimforge/rapier3d-compat@0.21.0` only when bodies fall, roll or push each 
 run both commands above first, then follow `references/cinematic.md`. Its `main.ts` replaces the plain 3D view.
 If it should look like a photograph, read `references/photoreal.md` before you plan.
 For a game through the eyes of the player read `references/first-person.md`. It says when to copy the files of `templates/first-person`.
+For a hero seen from behind read `references/third-person.md`.
 
 | File | Holds |
 |---|---|
@@ -108,6 +109,7 @@ For a game through the eyes of the player read `references/first-person.md`. It 
 | "It is slow", it stutters, it takes long to open, the laptop gets hot: what to measure, and twelve words from frustum culling to procedural generation | `references/fast.md` |
 | One of `templates/parts/` alone: a person made by code, rain rings, wet lens, planar or traced mirror, motion blur, fewer pixels on a slow machine | `references/parts.md` |
 | Rain (`templates/parts/rain.ts`), snow, fog, night, another hour of the day | `references/weather.md` |
+| A figure that walks and hops, a camera behind it, a thumb stick, a gamepad | `references/third-person.md` |
 | Hands and a gun in view, aiming, a shooting range | `references/first-person.md` |
 | Enemies that see and shoot, weapon numbers | `references/enemies.md` |
 | Enemies that find their way around walls | "Around walls" in `references/enemies.md` |

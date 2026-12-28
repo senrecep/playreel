@@ -102,7 +102,7 @@ export function between(from: State, to: State, part: number): State {
 - The pause menu lists the keys. Change `KEYS` in `menu.ts` to those of your game: mouse, aim, reload, weapons.
 - Aim down the sights on the right button *and* on a key, lower `SENSE` by the same factor as the field of view, and offer "hold" and "press once".
 - Limit `pitch` to 85 degrees. Clear all keys on `blur`.
-- Phone: `input.ts` has no touch buttons yet. The left half of the screen moves, the right half looks, and fire, aim and reload are buttons of at least 48 pixels.
+- Phone: `input.ts` has no touch buttons yet. The left half of the screen moves, the right half looks, and fire, aim and reload are buttons of at least 48 pixels. `templates/parts/stick.ts` and the `input.ts` in `templates/third-person` have done both halves.
 - In Godot set `Input.mouse_mode = Input.MOUSE_MODE_CAPTURED` and add up `event.screen_relative` of `InputEventMouseMotion`.
 
 ## The gun
