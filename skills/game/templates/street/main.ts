@@ -91,6 +91,7 @@ const rain = createSoftRain(air, { most: 6000, size: 16, wind: { x: 1.4, z: 0.6 
 const timer = new THREE.Timer();
 let past = 0, lean = 0, follow = lane(sim.state.player.x), before = follow;
 look.renderer.setAnimationLoop((now) => {
+  if (harness.skip(now)) return;
   timer.update(now);
   const dt = Math.max(0, timer.getDelta()); // the first picture can carry a time from before the shaders compiled, and the rules would wait for that long
   harness.tick(dt * 1000);
@@ -137,5 +138,5 @@ look.renderer.setAnimationLoop((now) => {
   if (!testMode) look.keepUp(dt);
   look.render();
 });
-for (let i = 0; i < 4; i++) await look.settled(); // behind the loading screen, or the game starts and then stands still
+await look.warm(scene, look.render);
 harness.ready({ Look: LOOK });

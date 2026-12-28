@@ -25,3 +25,20 @@ export function createSteps<S>(sim: { state: S }, step: () => void, between?: Be
     get shown(): S { return from && between ? between(from, sim.state, Math.min(1, Math.max(0, left / STEP))) : sim.state; },
   };
 }
+
+/**
+ * For "Pictures per second": may this callback of the browser be left out? A page can do no more than leave some out, so it draws every second or third one, always the same.
+ * An even 72 on a screen of 144 is better than a restless 60.
+ */
+export function createPacer(): (now: number, most: number) => boolean {
+  let beat = Infinity, before = 0, count = 0, every = 1;
+  return (now, most) => {
+    const gap = now - before;
+    before = now;
+    // The beat of the screen is the mean of the short gaps, because some browsers round their clock to whole milliseconds. It rises slowly when all are long: another screen, or a slow card.
+    if (gap > 3) beat = gap < beat * 0.7 ? gap : gap < beat * 1.5 ? beat + (gap - beat) * 0.05 : beat * 1.01;
+    const want = 1000 / most / beat;
+    if (Math.abs(want - every) > 0.6) every = Math.max(1, Math.round(want)); // Not at 0.5: on a screen of 90 it would change all the time.
+    return ++count % every > 0;
+  };
+}

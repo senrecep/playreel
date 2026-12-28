@@ -1,7 +1,7 @@
 // The walk in the page: keys, mouse, two thumbs and a gamepad. In shell.spec.ts of the web template "a second finger works" asks for a player that moves in pixels: here that is "two thumbs".
 import { expect, test, type Page } from '@playwright/test';
 import { wrap } from '../src/follow.ts';
-import { advance, open, start, state } from './page.ts';
+import { advance, deadKeys, open, start, state } from './page.ts';
 
 const scenario = (page: Page, name: string) => page.evaluate((n) => window.__GAME__!.scenario(n), name);
 const hold = async (page: Page, key: string, ms: number) => { await page.keyboard.down(key); const s = await advance(page, ms); await page.keyboard.up(key); return s; };
@@ -33,6 +33,13 @@ test('starts, walks and hops with keys, and has no console errors', async ({ pag
   const saved = await page.evaluate(() => window.__GAME__!.recording());
   expect(await page.evaluate((r) => window.__GAME__!.replay(r), saved)).toEqual(now);
   expect(errors).toEqual([]);
+});
+
+test('every key of the list in the menu does something', async ({ page }) => {
+  test.skip(!!process.env.PLAYREEL_BUILD, 'the module is inside the page');
+  await open(page);
+  const actions = await page.evaluate(async () => (await import('/src/input.ts' as string)).ACTIONS);
+  expect(await deadKeys(page, actions, async () => { await page.evaluate(() => window.__GAME__!.seed(1)); await start(page); }, { slow: 'KeyW' })).toEqual([]);
 });
 
 test('the mouse turns the camera, and nothing else does for a second', async ({ page }) => {

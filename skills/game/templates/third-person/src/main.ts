@@ -118,8 +118,9 @@ function draw(): void {
 }
 await renderer.compileAsync(scene, camera); // The first seconds of play should not stop for a shader.
 renderer.setAnimationLoop((now) => {
+  input.frame(); // In each picture of the screen, or a short press on a gamepad is lost.
+  if (harness.skip(now)) return;
   timer.update(now);
-  input.frame();
   harness.tick(Math.max(0, timer.getDelta()) * 1000);
   playMusic(harness.clock);
   draw();

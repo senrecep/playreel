@@ -99,7 +99,7 @@ export function between(from: State, to: State, part: number): State {
 - A press can be shorter than one step. Keep it until a step has read it, or fast clicks get lost.
 - The end of the lock pauses, and the Escape that ended it never goes on. A second Escape, P or a click does.
   A new request for the lock in the first second after Escape fails in Chrome.
-- The pause menu lists the keys. Change `KEYS` in `menu.ts` to those of your game: mouse, aim, reload, weapons.
+- The pause menu lists `ACTIONS` from `input.ts`. Name them in `text.ts`, and put the mouse and the number keys under `others`.
 - Aim down the sights on the right button *and* on a key, lower `SENSE` by the same factor as the field of view, and offer "hold" and "press once".
 - Limit `pitch` to 85 degrees. Clear all keys on `blur`.
 - Phone: `input.ts` has no touch buttons yet. The left half of the screen moves, the right half looks, and fire, aim and reload are buttons of at least 48 pixels. `templates/parts/stick.ts` and the `input.ts` in `templates/third-person` have done both halves.

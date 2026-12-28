@@ -125,11 +125,12 @@ function follow({ cars: [car] }: State, dt: number, clock: number): void {
 
 const timer = new THREE.Timer();
 let clock = 0, seed = sim.seed, round = 0, drawn = -1;
-const tick = (now?: number) => {
+const tick = (now: number) => {
+  if (harness.skip(now)) return;
   timer.update(now);
   const dt = Math.max(0, timer.getDelta());
   harness.tick(dt * 1000);
-  if (film && sim.state.phase === 'ready') sim.scenario('at-420'); // it begins in the middle of the field
+  if (film && harness.clock && sim.state.phase === 'ready') sim.scenario('at-420'); // it begins in the middle of the field, and not behind the loading screen: what plays there is taken for a saved round and waits in the menu
   const state = harness.shown, passed = harness.clock - clock, running = passed > 0;
   clock = harness.clock;
   if (state.time < round || sim.seed !== seed) { spray?.clear(); turn = NaN; }
@@ -162,4 +163,5 @@ const tick = (now?: number) => {
   look.render();
 };
 look.renderer.setAnimationLoop(tick);
+await look.warm(scene, look.render);
 harness.ready({ Look: LOOK, Sky: SKY, Spray: SPRAY });

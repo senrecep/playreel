@@ -95,6 +95,7 @@ function follow({ car: { at, speed, turn } }: State, dt: number): void {
 const timer = new THREE.Timer();
 let clock = 0, seed = sim.seed, round = 0;
 look.renderer.setAnimationLoop((now) => {
+  if (harness.skip(now)) return;
   timer.update(now);
   const dt = Math.max(0, timer.getDelta());
   harness.tick(dt * 1000);
@@ -124,4 +125,5 @@ look.renderer.setAnimationLoop((now) => {
   if (!testMode) look.keepUp(dt);
   look.render();
 });
+await look.warm(scene, look.render);
 harness.ready({ Look: LOOK, Air: AIR });

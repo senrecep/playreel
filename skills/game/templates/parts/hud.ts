@@ -1,10 +1,7 @@
 // Score and messages in HTML above a 3D canvas.
 import type { State } from './sim.ts';
+import { TEXT } from './text.ts';
 import { TUNING as T } from './tuning.ts';
-
-const TEXT: Record<State['phase'], string> = {
-  ready: 'Catch the gold, dodge the rocks\nSpace or tap to start', playing: '', won: 'You won\nSpace or tap', lost: 'Hit!\nSpace or tap',
-};
 
 const style = document.createElement('style');
 style.textContent = `
@@ -27,7 +24,7 @@ document.body.append(hud);
 export function showHud(s: State): void {
   const line = `${s.score} / ${T.winScore}`;
   if (score.textContent !== line) score.textContent = line;
-  if (banner.textContent !== TEXT[s.phase]) banner.textContent = TEXT[s.phase];
+  if (banner.textContent !== TEXT.banner[s.phase]) banner.textContent = TEXT.banner[s.phase];
 }
 
 /** Text that leaves the screen or lies on other text. */

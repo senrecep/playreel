@@ -5,6 +5,7 @@ import { progress } from './loading.ts';
 import { use } from './settings.ts';
 import { between, Sim, type GameEvent } from './sim.ts';
 import { playEvent, playMusic } from './sound.ts';
+import { TEXT } from './text.ts';
 import { TUNING as T } from './tuning.ts';
 
 const sim = new Sim(Date.now());
@@ -53,9 +54,7 @@ class Play extends Phaser.Scene {
     this.g.fillCircle(s.player.x, s.player.y, T.playerRadius);
 
     this.score.setText(`${s.score} / ${T.winScore}`);
-    this.banner.setText(
-      { ready: 'Catch the gold, dodge the rocks\nSpace or tap to start', playing: '', won: 'You won\nSpace or tap', lost: 'Hit!\nSpace or tap' }[s.phase],
-    );
+    this.banner.setText(TEXT.banner[s.phase]);
   }
 
   private feedback(event: GameEvent): void {

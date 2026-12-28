@@ -7,7 +7,7 @@
     "typecheck": "tsc --noEmit",
     "build": "vite build",
     "release": "vite build --mode release --outDir dist-release",
-    "stable": "vite build --outDir dist-play && vite preview --outDir dist-play --port 4180 --strictPort",
+    "stable": "vite build --mode playtest --outDir dist-play && vite preview --outDir dist-play --port 4180 --strictPort",
     "bot": "node tests/bot.ts",
     "play": "playwright test",
     "replay": "node tests/replay.ts",

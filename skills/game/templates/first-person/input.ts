@@ -4,6 +4,12 @@
 const SENSE = 0.0022; // Radians for each count of the mouse.
 const KEY_TURN = 0.9 / 60; // Radians in one step, for players who look around with the arrow keys.
 
+/** One table for the game and for the list in the menu. What an action is called stands in text.ts, and so do the mouse and the number keys, under `others`. */
+export const ACTIONS = {
+  ahead: ['KeyW'], back: ['KeyS'], left: ['KeyA'], right: ['KeyD'], lookLeft: ['ArrowLeft'], lookRight: ['ArrowRight'], lookUp: ['ArrowUp'], lookDown: ['ArrowDown'],
+  fire: ['Space'], aim: ['ShiftLeft', 'ShiftRight'], reload: ['KeyR'], slower: ['Minus'], faster: ['Equal'], start: ['Space', 'Enter'],
+};
+
 /** What happened since the last step. Presses are kept until a step has read them, however short they were. */
 export interface Input {
   /** The change of the look in radians, never a mouse position. */
@@ -59,29 +65,30 @@ export function createInput(canvas: HTMLElement, pause: () => void): () => Input
   addEventListener('keydown', (e) => {
     if ((e.target as Element).closest?.('#panel')) return;
     keys.add(e.code);
-    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+    if (/^(Space|Arrow)/.test(e.code)) e.preventDefault();
     if (e.repeat || document.body.classList.contains('paused')) return;
-    if (e.code === 'Space') tap = true;
-    if (e.code === 'Space' || e.code === 'Enter') start = true;
-    if (e.code === 'KeyR') reload = true;
+    if (ACTIONS.fire.includes(e.code)) tap = true;
+    if (ACTIONS.start.includes(e.code)) start = true;
+    if (ACTIONS.reload.includes(e.code)) reload = true;
     if (/^Digit[1-9]$/.test(e.code)) pick = Number(e.code[5]);
-    if (e.code === 'Minus' || e.code === 'Equal') {
-      controls.speed = Math.min(3, Math.max(0.2, Math.round((controls.speed + (e.code === 'Equal' ? 0.1 : -0.1)) * 10) / 10));
+    const faster = Number(ACTIONS.faster.includes(e.code)) - Number(ACTIONS.slower.includes(e.code));
+    if (faster) {
+      controls.speed = Math.min(3, Math.max(0.2, Math.round((controls.speed + faster * 0.1) * 10) / 10));
       try { localStorage.setItem('mouse-speed', String(controls.speed)); } catch { /* no storage */ }
     }
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
   addEventListener('blur', () => { keys.clear(); buttons.clear(); });
 
-  const down = (...codes: string[]) => (codes.some((c) => keys.has(c)) ? 1 : 0);
+  const down = (action: keyof typeof ACTIONS) => (ACTIONS[action].some((c) => keys.has(c)) ? 1 : 0);
   return () => {
     const [x, y] = look;
     look[0] = look[1] = 0;
     const input: Input = {
-      turn: [x + (down('ArrowLeft') - down('ArrowRight')) * KEY_TURN, y + (down('ArrowUp') - down('ArrowDown')) * KEY_TURN * 0.6],
-      move: [down('KeyD') - down('KeyA'), down('KeyW') - down('KeyS')],
-      fire: tap || (controls.locked && buttons.has(0)) || !!down('Space'),
-      aim: buttons.has(2) || !!down('ShiftLeft', 'ShiftRight'),
+      turn: [x + (down('lookLeft') - down('lookRight')) * KEY_TURN, y + (down('lookUp') - down('lookDown')) * KEY_TURN * 0.6],
+      move: [down('right') - down('left'), down('ahead') - down('back')],
+      fire: tap || (controls.locked && buttons.has(0)) || !!down('fire'),
+      aim: buttons.has(2) || !!down('aim'),
       reload, pick, start,
     };
     start = tap = reload = false;

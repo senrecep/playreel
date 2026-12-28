@@ -83,6 +83,7 @@ Object.assign(effects.mesh.material, { mrtNode: mrt({ velocity: vec4(0) }) });
 const timer = new THREE.Timer();
 let lean = 0, follow = lane(sim.state.player.x);
 look.renderer.setAnimationLoop((now) => {
+  if (harness.skip(now)) return;
   timer.update(now);
   const dt = timer.getDelta();
   harness.tick(dt * 1000);
@@ -118,4 +119,5 @@ look.renderer.setAnimationLoop((now) => {
   if (!testMode) look.keepUp(dt);
   look.render();
 });
+await look.warm(scene, look.render);
 harness.ready({ Look: LOOK });

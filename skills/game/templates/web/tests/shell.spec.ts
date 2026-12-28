@@ -45,6 +45,82 @@ test('the menu works with keys alone, and settings survive a reload', async ({ p
   expect(errors).toEqual([]);
 });
 
+test('every word comes from text.ts, and the language of the page too', async ({ page }) => {
+  test.skip(build, 'the module is inside the page');
+  await page.route('**/src/text.ts*', async (route) => {
+    const answer = await route.fetch();
+    await route.fulfill({ response: answer, body: `${await answer.text()}
+      const x = (o) => { for (const [k, v] of Object.entries(o)) o[k] = typeof v === 'string' ? v && 'x' : typeof v === 'function' ? () => 'x' : (x(v), v); }; x(TEXT);` });
+  });
+  await open(page);
+  await page.keyboard.press('p');
+  await page.route('**/version.json', (route) => route.fulfill({ json: { version: '2' } }));
+  await page.evaluate(async () => { document.documentElement.dataset.version = '1'; (await import('/src/update.ts?once' as string)).watchForUpdate(() => {}); });
+  await expect(page.locator('#update button')).toHaveCount(2);
+  const words = () => page.evaluate(() => [...document.querySelectorAll('body *:not(script, style, #load, #load *, #panel, #panel *)')]
+    .flatMap((e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent!).concat(e.getAttribute('aria-label') ?? '', e.getAttribute('placeholder') ?? ''))
+    .filter((text) => /\p{L}{2,}/u.test(text)));
+  expect(await words()).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.lang)).toBe('x');
+  await page.keyboard.press('p');
+  await start(page);
+  await advance(page, 100);
+  expect(await words()).toEqual([]);
+});
+
+/** Plays on the real clock with these settings and says how many seconds the game counted. */
+async function played(page: Page, settings: object, seconds: number): Promise<number> {
+  await page.addInitScript((data) => { localStorage.clear(); localStorage.setItem('settings:/', JSON.stringify({ version: 1, data })); }, settings);
+  await page.goto('/');
+  await expect(page.locator('#load')).toHaveClass('gone', { timeout: 90_000 });
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(seconds * 1000);
+  await leave(page);
+  return JSON.parse((await stored(page))!).data.state.time;
+}
+
+test('half the game speed counts half the time', async ({ page }) => {
+  const whole = await played(page, { speed: '100 %' }, 3), half = await played(page, { speed: '50 %' }, 3);
+  expect(half).toBeGreaterThan(0);
+  expect(half / whole).toBeLessThan(0.65);
+});
+
+test('30 pictures a second are 30, where the view asks for the setting', async ({ page }) => {
+  await played(page, { pictures: '30', frameRate: true }, 2);
+  const rate = parseInt(await page.locator('#rate').innerText());
+  await page.keyboard.press('p');
+  await page.getByText('More settings').click();
+  test.skip(!await page.getByLabel('Pictures per second').count(), 'a 2D view has no such setting');
+  expect(rate).toBeLessThan(34);
+});
+
+test('asks the browser once to keep the save, and a refusal does no harm', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).asked = 0; Object.defineProperty(navigator, 'storage', { value: { persist: () => { (window as any).asked += 1; return Promise.reject(new TypeError('no')); } } }); });
+  const errors = await open(page), asked = () => page.evaluate(() => (window as any).asked);
+  expect(await asked()).toBe(0);
+  await start(page);
+  for (let i = 0; i < 2; i++) { await advance(page, 200); await leave(page); }
+  expect(await asked()).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test('thirty hits in one second stay below the loudest a loudspeaker can play, and a quiet tone stays as it is', async ({ page }) => {
+  test.skip(build, 'the module is inside the page');
+  await open(page);
+  const peak = (limited: boolean, hits: number, loud: number) => page.evaluate(async ([limited, hits, loud]) => {
+    const { limiter } = await import('/src/sound.ts' as string), to = new OfflineAudioContext(1, 48000 * 2, 48000), end = limited ? limiter(to) : to.destination;
+    for (let i = 0; i < hits; i++) {
+      const at = 0.4 + i / hits, wave = new OscillatorNode(to, { type: 'sawtooth', frequency: 90 }), fade = new GainNode(to, { gain: 0 }); // The first moments of a compressor are too quiet.
+      fade.gain.setValueAtTime(loud, at); fade.gain.exponentialRampToValueAtTime(0.001, at + 0.4);
+      wave.connect(fade).connect(end); wave.start(at); wave.stop(at + 0.4);
+    }
+    return (await to.startRendering()).getChannelData(0).reduce((a, b) => Math.max(a, Math.abs(b)), 0);
+  }, [limited, hits, loud] as const);
+  expect(await peak(false, 30, 0.5)).toBeGreaterThan(1);
+  expect(await peak(true, 30, 0.5)).toBeLessThan(1);
+  expect(await peak(true, 1, 0.1) / await peak(false, 1, 0.1)).toBeCloseTo(1, 0.7);
+});
+
 test('the round goes on after a reload, paused, with the same future', async ({ page }) => {
   await open(page);
   await start(page);
@@ -163,7 +239,7 @@ test('P is a letter in a list and in the feedback, and the feedback carries the 
   await start(page);
   await page.keyboard.press('Escape');
   await page.getByText('More settings').click();
-  await page.getByLabel('Picture').press('p');
+  await page.getByRole('combobox', { name: /^Picture(?!s)/ }).press('p');
   await page.getByText('Feedback', { exact: true }).click();
   const words = page.getByRole('textbox', { name: 'Feedback' });
   await words.pressSequentially('Stop! A rock hit me.');

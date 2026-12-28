@@ -4,21 +4,24 @@ import { createSaves } from './saves.ts';
 export interface Settings {
   volume: number; effects: number; music: number;
   quality: 'low' | 'medium' | 'high';
+  pictures: 'all' | '60' | '30'; speed: '100 %' | '75 %' | '50 %';
   shake: boolean; frameRate: boolean;
   look: number; follow: boolean; // For third-person.md. Without a camera behind a figure nobody listens, and the menu leaves them out.
 }
 type Key = keyof Settings;
 
-/** Numbers go from 0 to 1. `more` puts a setting under "More settings". */
-export const SETTINGS: { [K in Key]: { label: string; value: Settings[K]; of?: readonly Settings[K][]; more?: true } } = {
-  volume: { label: 'Volume', value: 0.8 },
-  effects: { label: 'Effects', value: 1 },
-  music: { label: 'Music', value: 0.6 },
-  quality: { label: 'Picture', value: 'medium', of: ['low', 'medium', 'high'], more: true },
-  look: { label: 'Camera speed', value: 0.5 },
-  follow: { label: 'Camera turns by itself', value: true, more: true },
-  shake: { label: 'Shake and flashes', value: !matchMedia('(prefers-reduced-motion: reduce)').matches, more: true },
-  frameRate: { label: 'Show frame rate', value: false, more: true },
+/** Numbers go from 0 to 1. `more` puts a setting under "More settings". Its name is in text.ts. */
+export const SETTINGS: { [K in Key]: { value: Settings[K]; of?: readonly Settings[K][]; more?: true } } = {
+  volume: { value: 0.8 },
+  effects: { value: 1 },
+  music: { value: 0.6 },
+  quality: { value: 'medium', of: ['low', 'medium', 'high'], more: true },
+  pictures: { value: 'all', of: ['all', '60', '30'], more: true }, // Only a 3D view listens, see `skip` in harness.ts.
+  speed: { value: '100 %', of: ['100 %', '75 %', '50 %'], more: true },
+  look: { value: 0.5 },
+  follow: { value: true, more: true },
+  shake: { value: !matchMedia('(prefers-reduced-motion: reduce)').matches, more: true },
+  frameRate: { value: false, more: true },
 };
 const keys = Object.keys(SETTINGS) as Key[];
 const defaults = () => Object.fromEntries(keys.map((key) => [key, SETTINGS[key].value])) as unknown as Settings;

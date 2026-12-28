@@ -1,11 +1,14 @@
 // The pause menu: go on, start again, settings and keys. The harness opens and closes it.
+import { ACTIONS } from './input.ts';
 import { change, resetSettings, SETTINGS, settings, use, used, type Settings } from './settings.ts';
+import { TEXT } from './text.ts';
 
-/** Keep this in step with input.ts. */
-const KEYS = [
-  ['Move', 'Left and right arrow, or A and D. On a phone hold a side of the screen'],
-  ['Start', 'Space, Enter or a tap'],
-  ['Menu', 'P or Escape, for opening and closing'],
+/** The keys that open and close this menu. */
+export const MENU = ['KeyP', 'Escape'];
+/** What each key does, as input.ts reads it. Two keys with one name, such as both Shifts, are said once. */
+const keyList = (): string[][] => [
+  ...Object.entries({ ...ACTIONS, menu: MENU }).map(([action, codes]) => [(TEXT.actions as Record<string, string>)[action], [...new Set(codes.map((c) => TEXT.caps[c] ?? c.replace(/^(Key|Digit)/, '')))].join(', ')]),
+  ...TEXT.others,
 ];
 
 const css = `
@@ -35,14 +38,14 @@ export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: object,
 
 const fields = new Map<keyof Settings, HTMLInputElement | HTMLSelectElement>();
 function row(key: keyof Settings): HTMLElement {
-  const { label, of } = SETTINGS[key], value = settings[key];
+  const { of } = SETTINGS[key], label = TEXT.settings[key], value = settings[key];
   const set = (v: unknown) => {
     change({ [key]: v });
     // Another tab may have changed the others. The fields stay the same ones, or a finger would lose its slider.
     for (const [k, field] of fields) if (field.type === 'checkbox') (field as HTMLInputElement).checked = !!settings[k]; else field.value = String(settings[k]);
   };
   if (of) {
-    const list = el('select', { onchange: () => set(list.value) }, ...of.map((v) => new Option(String(v))));
+    const list = el('select', { onchange: () => set(list.value) }, ...of.map((v) => new Option(TEXT.choices[String(v)] ?? String(v), String(v))));
     list.value = String(value);
     fields.set(key, list);
     return el('label', {}, label, list);
@@ -55,32 +58,33 @@ function row(key: keyof Settings): HTMLElement {
 }
 
 export function createMenu(open: (on: boolean) => void, restart: () => void) {
+  const say = TEXT.menu;
   const button = (textContent: string, onclick: () => void, className = '') => el('button', { type: 'button', textContent, onclick, className });
   const simple = el('div', {}), more = el('div', {}), note = el('p', { hidden: true });
   const draw = () => {
     simple.replaceChildren(...used().filter((key) => !SETTINGS[key].more).map(row));
-    more.replaceChildren(...used().filter((key) => SETTINGS[key].more).map(row), button('Default settings', () => { resetSettings(); draw(); }));
+    more.replaceChildren(...used().filter((key) => SETTINGS[key].more).map(row), button(say.defaults, () => { resetSettings(); draw(); }));
   };
   // The game has no server, so the player sends the text to whoever gave them the game.
-  const words = el('textarea', { rows: 4, placeholder: 'What happened, or what did you miss?' });
-  words.setAttribute('aria-label', 'Feedback');
-  const copied = el('p', { hidden: true, textContent: 'Copied. Paste it into a message to the person who gave you the game.' });
+  const words = el('textarea', { rows: 4, placeholder: say.ask });
+  words.setAttribute('aria-label', say.feedback);
+  const copied = el('p', { hidden: true, textContent: say.copied });
   copied.role = 'status';
-  const send = button('Copy with details', () => {
+  const send = button(say.copy, () => {
     const text = JSON.stringify({ version: document.documentElement.dataset.version, settings, screen: `${innerWidth}x${innerHeight}@${devicePixelRatio}`, browser: navigator.userAgent });
     if (!words.value.endsWith(text)) words.value += `\n\n${text}`;
     words.select(); // Without permission for the clipboard the text is still there, selected.
     navigator.clipboard?.writeText(words.value).then(() => { copied.hidden = false; }, () => {});
   });
   const menu = el('dialog', { id: 'menu' }, el('section', {},
-    el('h2', { textContent: 'Paused' }), note, button('Continue', () => open(false), 'main'), button('Start again', restart), simple,
-    el('details', {}, el('summary', { textContent: 'More settings' }), more),
-    el('details', {}, el('summary', { textContent: 'Keys' }), el('dl', {}, ...KEYS.flatMap(([what, how]) => [el('dt', { textContent: what }), el('dd', { textContent: how })]))),
-    el('details', {}, el('summary', { textContent: 'Feedback' }), words, send, copied)));
-  menu.setAttribute('aria-label', 'Menu');
+    el('h2', { textContent: say.title }), note, button(say.go, () => open(false), 'main'), button(say.restart, restart), simple,
+    el('details', {}, el('summary', { textContent: say.more }), more),
+    el('details', {}, el('summary', { textContent: say.keys }), el('dl', {}, ...keyList().flatMap(([what, how]) => [el('dt', { textContent: what }), el('dd', { textContent: how })]))),
+    el('details', {}, el('summary', { textContent: say.feedback }), words, send, copied)));
+  menu.setAttribute('aria-label', say.name);
   menu.setAttribute('aria-modal', 'true'); // show() and not showModal(), so that the notice of an update and the sliders stay in reach.
   const corner = el('button', { id: 'menu-button', type: 'button', textContent: '☰', onclick: () => open(true) });
-  corner.setAttribute('aria-label', 'Menu');
+  corner.setAttribute('aria-label', say.name);
   // What happens in the menu stays there: the game must not steer or start because of it. A click beside it goes on.
   for (const node of [menu, corner]) for (const type of ['keydown', 'pointerdown', 'pointermove', 'mousedown']) {
     node.addEventListener(type, (e) => {
@@ -113,7 +117,7 @@ export function createMenu(open: (on: boolean) => void, restart: () => void) {
       frames += 1;
       const now = performance.now();
       if (now - since < 500) return;
-      rate.textContent = `${Math.round((frames * 1000) / (now - since))} fps`;
+      rate.textContent = `${Math.round((frames * 1000) / (now - since))} ${say.rate}`;
       frames = 0;
       since = now;
     },

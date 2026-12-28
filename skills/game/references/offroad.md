@@ -5,14 +5,13 @@ wave. Read this for cars, wet ground, tracks in mud, snow or sand, spray, and ha
 
 ## Start
 
-Make the cinematic game as in `cinematic.md`, then copy the land and the car over it. The shell tests of the starter ask for a player that moves in pixels, and for music. The last two lines take
-those two tests out and correct the list of keys in the menu:
+Make the cinematic game as in `cinematic.md`, then copy the land and the car over it. The shell tests of the starter ask for a player that moves in pixels, and for music. The `perl` line takes
+those two tests out:
 
 ```bash
 cp "<skill>/templates/landscape/"*.ts "<skill>/templates/parts/mirror.ts" src/
 cp -R "<skill>/templates/offroad/." .          # its own rules, view and tests
 perl -0pi -e "s/  test\('a second finger works.*?(?=  test\('two fingers)//s; s/test\('two tabs that change.*?(?=^test\()//ms" tests/shell.spec.ts
-perl -pi -e "s/\['Move', .*\]/['Drive', 'Arrows, or W, A, S and D. On a phone hold a side of the screen and the car drives there. Both sides brake']/" src/menu.ts
 npm run bot && npm run typecheck && npm run play
 ```
 

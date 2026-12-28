@@ -98,7 +98,7 @@ A mood is in this table. For one technique at a time, such as a normal map or ca
 - Fill a ring of chunks again in front of the player. A kilometre of grass in memory is a slow start.
 - Smoke, glass and particles need `mrtNode = mrt({ velocity: vec4(0) })` on their material. Without it they smear.
 - `instanceColor` must exist before the first frame. Added later, every instance stays white with `WebGPURenderer`.
-- Compile before you show: `await renderer.compileAsync(scene, camera)`. Show a still picture until then.
+- Compile before you show: `await look.warm(scene, look.render)` before `harness.ready()`. What it saved: "Compile before play" in `fast.md`.
 - In test mode the world stands still between steps, so pictures from the tests show no motion blur. Run
   `npm run build && npm run live -- ArrowRight` for pictures and frame times of live play.
 

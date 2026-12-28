@@ -112,12 +112,10 @@ addEventListener('resize', resize);
 resize();
 use('quality', look.setQuality);
 
-const timer = new THREE.Timer(), eye = number('eye', 1.75), back = number('back', 6.2), turn = number('turn', 0), cap = number('cap', 0);
-let lean = 0, follow = lane(sim.state.player.x), shown = 0;
+const timer = new THREE.Timer(), eye = number('eye', 1.75), back = number('back', 6.2), turn = number('turn', 0);
+let lean = 0, follow = lane(sim.state.player.x);
 function frame(now: number): void {
-  // ?cap=30: a game nobody looks at closely need not draw 144 times a second. This is what keeps a laptop cool.
-  if (cap && now - shown < 1000 / cap - 2) return;
-  shown = now;
+  if (harness.skip(now)) return;
   timer.update(now);
   const dt = timer.getDelta();
   harness.tick(dt * 1000);

@@ -1,6 +1,6 @@
 // How evenly the picture moves on screens of any pace, drawn by the real loop. A page in test mode goes in whole steps and never shows this fault.
 import assert from 'node:assert/strict';
-import { createSteps, type Between } from '../src/steps.ts';
+import { createPacer, createSteps, type Between } from '../src/steps.ts';
 
 /** Milliseconds between two pictures. A real browser leaves out one or two of them, and its clock trembles. */
 function pace(rate: number, uneven: boolean): () => number {
@@ -37,5 +37,15 @@ export function trembles<S, G extends { state: S }>(make: () => G, step: (sim: G
   for (const [name, { steps, drawn }] of Object.entries(found)) {
     assert(drawn < 0.01, `at ${name} pictures a second the picture moves unevenly: ${drawn}`);
     assert(name.startsWith('60') || steps > 0.1, `at ${name} this measures nothing: ${steps}`);
+  }
+}
+
+/** "Pictures per second" on screens of any pace: how many are drawn, and that each stands as long as the next. */
+export function paced(): void {
+  for (const [rate, most, drawn] of [[60, 30, 30], [120, 30, 30], [144, 60, 72], [144, 30, 28.8], [90, 60, 90], [90, 30, 30], [75, 60, 75], [60, 60, 60], [30, 30, 30]]) {
+    const leaveOut = createPacer(), at: number[] = [];
+    for (let i = 1; i < rate * 10; i++) if (!leaveOut(Math.round((i * 1000) / rate), most) && i > rate) at.push(i);
+    assert.equal(new Set(at.slice(1).map((i, k) => i - at[k])).size, 1, `${most} on a screen of ${rate} is uneven`);
+    assert(Math.abs(rate / (at[1] - at[0]) - drawn) < 0.01, `${most} on a screen of ${rate} gives ${rate / (at[1] - at[0])}`);
   }
 }

@@ -1,12 +1,14 @@
 // Joins the simulation to an engine and, in test mode only, to the outside world.
 // Engine-neutral: Phaser calls tick() from Scene.update, three.js from setAnimationLoop.
 import { reveal } from './loading.ts';
-import { createMenu } from './menu.ts';
+import { createMenu, MENU } from './menu.ts';
 import { createPanel } from './panel.ts';
 import { createRecorder, playBack, type Replay } from './replay.ts';
 import { createSaves, type Loaded } from './saves.ts';
-import { createSteps, type Between } from './steps.ts';
+import { use } from './settings.ts';
+import { createPacer, createSteps, type Between } from './steps.ts';
 import { isSaved, STEP, type Input, type Saved, type State, type Sim } from './sim.ts';
+import { TEXT } from './text.ts';
 import './touch.ts';
 import { TUNING } from './tuning.ts';
 import { watchForUpdate } from './update.ts';
@@ -45,7 +47,7 @@ export function createHarness(sim: Sim, readInput: () => Input, audit: () => str
   }, testMode ? undefined : between); // In a test the picture is the state that the test reads.
   let clock = 0;
   let paused = false;
-  let shown = false; // Behind the loading screen nothing pauses and nothing is saved.
+  let shown = false; // Behind the loading screen nothing pauses, nothing is saved, and a saved round waits.
   const open = (on: boolean) => {
     if (!shown) return;
     paused = on;
@@ -57,17 +59,17 @@ export function createHarness(sim: Sim, readInput: () => Input, audit: () => str
 
   // The round goes on after a reload. Raise the version when `Saved` in sim.ts changes, see saves.ts.
   const saves = createSaves<Saved>({ key: `round:${location.pathname}`, version: 1, upgrades: {}, valid: isSaved });
-  const trouble: Partial<Record<Loaded<Saved>['from'], string>> = {
-    backup: 'The last save could not be read. This is the one before it.',
-    broken: 'The saved round could not be read, so this is a new one. The old one is not deleted.',
-    newer: 'The saved round comes from a newer version of the game. Reload the page to go on with it. Here nothing is saved.',
-  };
+  const { backup, broken, newer, ...say } = TEXT.trouble, trouble: Partial<Record<Loaded<Saved>['from'], string>> = { backup, broken, newer };
   const now = () => JSON.stringify(sim.save());
   let kept = saves.load(), last = ''; // `last` is the round as this tab loaded or saved it.
   const take = (round: Saved) => { sim.load(round); recorder?.load(round); loop.cut(); last = now(); };
+  let asked = false;
   const write = () => {
-    if (saves.save(sim.save())) last = now();
-    else menu.tell(kept.from === 'newer' ? trouble.newer! : 'This browser does not keep your progress here.');
+    if (!saves.save(sim.save())) return menu.tell(kept.from === 'newer' ? newer : say.blocked);
+    last = now();
+    // A browser may throw away what a page has stored. This asks it not to, once there is something to lose. Some ask the player, some refuse.
+    if (!asked) void navigator.storage?.persist?.().catch(() => {});
+    asked = true;
   };
   /** Another tab went on with the round. Go on from there, or the older round of this tab would replace it. */
   const follow = () => {
@@ -76,7 +78,7 @@ export function createHarness(sim: Sim, readInput: () => Input, audit: () => str
     if (other.from !== 'newer' && other.from !== 'saved') return false;
     kept = other;
     if ('data' in other) take(other.data);
-    menu.tell(trouble[other.from] ?? 'The round went on in another tab. You continue from there.');
+    menu.tell(trouble[other.from] ?? say.tab);
     open(true);
     return true;
   };
@@ -102,11 +104,17 @@ export function createHarness(sim: Sim, readInput: () => Input, audit: () => str
     if (e.repeat) return;
     // The Escape that ends a pointer lock has just paused the game. It must not go on at once.
     // The times of the events: on a busy page the handlers run much later.
-    if (e.code === 'KeyP' || e.code === 'Escape') open(!paused || (e.code === 'Escape' && e.timeStamp - unlocked < 300));
+    if (MENU.includes(e.code)) open(!paused || (e.code === 'Escape' && e.timeStamp - unlocked < 300));
   });
   addEventListener('pointerdown', () => pause(false));
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(true); save(); } });
   addEventListener('webglcontextlost', () => pause(true), true);
+
+  document.documentElement.lang = TEXT.lang;
+  let pace = 1; // "Game speed": a help for players. The steps stay the same, they only come slower, so bots and replays know nothing of it.
+  use('speed', (part) => { pace = parseInt(part) / 100; });
+  const leaveOut = createPacer();
+  let most: number | undefined; // Pictures per second, 0 for all.
 
   const steps = (seconds: number) => {
     if (paused) return;
@@ -124,7 +132,12 @@ export function createHarness(sim: Sim, readInput: () => Input, audit: () => str
     tick(deltaMs: number): void {
       menu.frame();
       // Never below 0: after a long first frame the clock of the browser can lie behind, and the rules would stand still for as long.
-      if (!testMode) steps(Math.max(0, Math.min(deltaMs, 100)) / 1000);
+      if (!testMode && shown) steps(Math.max(0, Math.min(deltaMs, 100)) / 1000 * pace);
+    },
+    /** `if (harness.skip(now)) return;` first in the loop of a 3D view: "Pictures per second". */
+    skip(now: number): boolean {
+      if (most === undefined) use('pictures', (value) => { most = Number(value) || 0; }); // The menu shows it only where somebody asks.
+      return !testMode && !!most && leaveOut(now, most);
     },
     /** Call when assets are loaded and the first frame can be drawn. More tables of numbers get sliders too: ready({ Look: LOOK }). */
     ready(tables: Record<string, object> = {}): void {

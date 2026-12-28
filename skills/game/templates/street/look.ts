@@ -72,7 +72,5 @@ export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: T
   use('shake', (on) => { drops.value = on ? 1 : 0; });
 
   return { renderer, depth: world.getTextureNode('depth'), ...createSize(renderer),
-    /** Resolves when the card has really drawn what was asked for so far. The first pictures compile all shaders, which takes seconds. */
-    settled: async () => { await new Promise(requestAnimationFrame); const { device, gl } = renderer.backend as any; if (device) await device.queue.onSubmittedWorkDone(); else gl.finish(); },
     render: () => { renderer.toneMappingExposure = LOOK.exposure; pipeline.render(); } };
 }

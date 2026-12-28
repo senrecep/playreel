@@ -237,6 +237,7 @@ const tests = {
     assert.deepEqual(places.splice(0), [[0.05, 50], [0.1, 100], [0.12, 120], [0.17, 170]]);
     assert.deepEqual(await trial.play('drag 10 0; wait 9000; press Space'), { played: 0.6, left: 0 }, 'the time ends in the middle of a command');
     assert.ok(seen.includes('mouse up') && !seen.includes('down Space'), seen.join());
+    assert.deepEqual(trial.first, { KeyW: 0, ShiftLeft: 0, turn: 0.12, drag: 0.17 }, 'the second of the first use, and Space was never used');
     const free = createTrial({ page, minutes: 1, size: [100, 60], note() {} });
     seen.length = 0;
     await free.play('click 10 20; turn 5 0');
@@ -687,21 +688,36 @@ save("walker.glb")
   'a slow card gets fewer pixels, and a browser held at 30 pictures a second loses none'() {
     const part = stripTypeScriptTypes(readFileSync(script('game/templates/parts/picture.ts'), 'utf8')), from = part.indexOf('function createSize');
     assert.ok(from > 0);
-    const ends = (seconds) => {
+    const ends = (seconds, pictures = 'all') => {
       let ratio;
-      const renderer = { setPixelRatio: (to) => { ratio = to; }, setSize() {} }, page = createContext({ devicePixelRatio: 1, innerWidth: 1600, innerHeight: 900 }), { resize, keepUp } = runInContext(`${part.slice(from)}; createSize`, page)(renderer);
+      const renderer = { setPixelRatio: (to) => { ratio = to; }, setSize() {} }, page = createContext({ settings: { pictures }, devicePixelRatio: 1, innerWidth: 1600, innerHeight: 900 }), { resize, keepUp } = runInContext(`${part.slice(from)}; createSize`, page)(renderer);
       resize();
       for (let t = 0; t < 120;) { const s = seconds(ratio); t += s; keepUp(s); }
       return ratio;
     };
     assert.equal(ends(() => 1 / 30), 1, 'a limit of 30');
     assert.ok(ends((r) => 0.004 + 0.03 * r * r) < 0.8, 'a slow card');
+    const calls = (cost, pictures) => { let n = 0, seen = 1; ends((r) => { n += seen !== r; seen = r; return cost; }, pictures); return n; };
+    assert.equal(calls(1 / 30, '30'), 0, 'a player who asked for 30 loses no pixel, not even for a try');
+    assert.ok(ends((r) => 0.02 + 0.04 * r * r, '30') < 0.8, 'a card that is too slow for 30');
   },
-  'every view draws the picture between two steps'() {
-    for (const view of ['three', 'cinematic', 'street', 'dungeon', 'slow', 'offroad/src', 'race/src']) {
+  'the words around the game are the same in every text.ts, and the copy for the person has the sliders'() {
+    const words = (path) => {
+      const text = stripTypeScriptTypes(readFileSync(script(`game/templates/${path}/src/text.ts`), 'utf8')).replace(/^import .*$/gm, '').replace('export const TEXT', 'globalThis.TEXT');
+      const page = createContext({});
+      runInContext(text, page);
+      const { lang, caps, settings, choices, menu, trouble, update } = page.TEXT;
+      return JSON.stringify({ lang, caps, settings, choices, menu, trouble, update });
+    };
+    for (const view of ['offroad', 'race', 'third-person']) assert.equal(words(view), words('web'), view);
+    assert.match(JSON.parse(readFileSync(script('game/templates/web/package.json'), 'utf8')).scripts.stable, /--mode playtest/);
+  },
+  'every view draws the picture between two steps, and as few as the player wants'() {
+    for (const view of ['three', 'cinematic', 'street', 'dungeon', 'slow', 'offroad/src', 'race/src', 'third-person/src']) {
       const main = readFileSync(script(`game/templates/${view}/main.ts`), 'utf8');
       assert.match(main, /\bbetween\);/, `${view} does not hand over between()`);
       assert.match(main, /harness\.shown/, `${view} draws the bare steps`);
+      assert.match(main, /harness\.skip\(now\)/, `${view} ignores "Pictures per second"`);
       assert.doesNotMatch(main, /\bSTEP\b|\bstate \} = sim;/, `${view} works out a clock of its own`);
     }
   },

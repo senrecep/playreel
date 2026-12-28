@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { advance, open, start, state } from './page.ts';
+import { ACTIONS } from '../src/input.ts';
+import { advance, deadKeys, open, start, state } from './page.ts';
 
 /** How much of the picture has the same colour. 1 is an empty picture. */
 async function sameColour(page: Page): Promise<number> {
@@ -35,6 +36,11 @@ test('starts, reacts to held keys, and has no console errors', async ({ page }) 
   await page.screenshot({ path: 'shots/02-play.png' });
   expect(await sameColour(page)).toBeLessThan(0.995);
   expect(errors).toEqual([]);
+});
+
+test('every key of the list in the menu does something', async ({ page }) => {
+  await open(page);
+  expect(await deadKeys(page, ACTIONS, async () => { await page.evaluate(() => window.__GAME__!.seed(1)); await start(page); })).toEqual([]);
 });
 
 test('pauses and goes on', async ({ page }) => {

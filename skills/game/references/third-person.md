@@ -5,14 +5,12 @@ too steep, a doorway, a room, stairs, a gap and a drop. **Build the camera befor
 
 ## Start
 
-Do the 3D setup of `SKILL.md`, then copy the example over it. `perl` takes out a shell test for a player in pixels, and corrects the words.
+Do the 3D setup of `SKILL.md`, then copy the example over it. `perl` takes out a shell test for a player in pixels.
 
 ```bash
 T="<this skill>/templates"
 cp "$T"/parts/{follow,walk,stick}.ts src/ && cp -R "$T/third-person/." .
 perl -0pi -e "s/  test\('a second finger works.*?(?=  test\('two fingers)//s" tests/shell.spec.ts
-perl -pi -e "s/Catch the gold, dodge the rocks/Take the six lamps in time/; s/Hit!/The light is gone/" src/hud.ts
-perl -pi -e "s/\['Move', .*\]/['Move', 'W, A, S, D or the arrows, Shift to walk slowly. On a phone the left thumb'],\n  ['Look around', 'Mouse, or Q and E. On a phone the right thumb'],\n  ['Hop', 'Space, longer for higher. On a phone the button'],\n  ['Gamepad', 'Left stick, right stick, lower button. Start opens the menu']/" src/menu.ts
 npm run bot && npm run typecheck && npm run play
 ```
 

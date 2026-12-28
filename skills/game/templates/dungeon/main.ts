@@ -224,6 +224,7 @@ const timer = new THREE.Timer(), goal = new THREE.Vector3(), tip = new THREE.Vec
 function aim(s: number, x: number): THREE.Vector3 { return goal.set(x > 0 ? -PILLAR + 0.5 : PILLAR - 0.5, 1.7, -Math.ceil((s + 11) / BAY) * BAY + 0.42); }
 let follow = lane(sim.state.player.x), marched = 0, wasT = 0;
 look.renderer.setAnimationLoop((now) => {
+  if (harness.skip(now)) return;
   timer.update(now);
   const dt = timer.getDelta();
   harness.tick(dt * 1000);
@@ -258,4 +259,5 @@ look.renderer.setAnimationLoop((now) => {
   if (!testMode) look.keepUp(dt);
   look.render(t);
 });
+await look.warm(scene, () => look.render(harness.clock));
 harness.ready({ Look: LOOK });

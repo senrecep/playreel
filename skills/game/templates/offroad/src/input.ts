@@ -1,5 +1,8 @@
 import type { Input } from './sim.ts';
 
+/** One table for the game and for the list in the menu. What an action is called stands in text.ts. */
+export const ACTIONS = { left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], gas: ['ArrowUp', 'KeyW'], brake: ['ArrowDown', 'KeyS'], start: ['Space', 'Enter'] };
+
 /** Keyboard, or thumbs: hold a side of the screen to steer, and the car drives by itself. Both sides at once brake. */
 export function createInput(): () => Input {
   const keys = new Set<string>();
@@ -10,7 +13,7 @@ export function createInput(): () => Input {
   addEventListener('keydown', (e) => {
     keys.add(e.code);
     if (!e.repeat) taps.add(e.code);
-    if (!e.repeat && ['Space', 'Enter'].includes(e.code)) start = true;
+    if (!e.repeat && ACTIONS.start.includes(e.code)) start = true;
     if (/^(Space|Arrow)/.test(e.code)) e.preventDefault();
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
@@ -19,12 +22,12 @@ export function createInput(): () => Input {
   addEventListener('pointermove', (e) => { if (fingers.has(e.pointerId)) fingers.set(e.pointerId, side(e)); });
   for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (e) => fingers.delete((e as PointerEvent).pointerId));
 
-  const down = (...codes: string[]) => (codes.some((c) => keys.has(c) || taps.has(c)) ? 1 : 0);
+  const down = (action: keyof typeof ACTIONS) => (ACTIONS[action].some((c) => keys.has(c) || taps.has(c)) ? 1 : 0);
   return () => {
     const sides = new Set(fingers.values()), thumbs = sides.size === 2 ? -1 : sides.size;
     const input = {
-      x: down('ArrowRight', 'KeyD') - down('ArrowLeft', 'KeyA') || (sides.size === 1 ? [...sides][0] : 0),
-      go: down('ArrowUp', 'KeyW') - down('ArrowDown', 'KeyS') || thumbs, start,
+      x: down('right') - down('left') || (sides.size === 1 ? [...sides][0] : 0),
+      go: down('gas') - down('brake') || thumbs, start,
     };
     start = false;
     taps.clear();

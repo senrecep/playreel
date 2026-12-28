@@ -25,3 +25,25 @@ export async function start(page: Page): Promise<void> {
   await advance(page, 17);
   await page.keyboard.up('Space');
 }
+
+/** The keys of `ACTIONS` in input.ts that do nothing. `begin` makes the same moment again before each key, and `beside` names a key to hold for an action that means nothing alone. */
+export async function deadKeys(page: Page, { start: starts, ...actions }: Record<string, string[]>, begin: () => Promise<unknown>, beside: Record<string, string> = {}): Promise<string[]> {
+  const after = async (...keys: string[]) => {
+    await begin();
+    for (const key of keys) await page.keyboard.down(key);
+    const seen = JSON.stringify(await advance(page, 300));
+    for (const key of keys) await page.keyboard.up(key);
+    return seen;
+  };
+  const dead: string[] = [];
+  for (const [action, keys] of Object.entries(actions)) {
+    const held = beside[action] ? [beside[action]] : [], without = await after(...held);
+    for (const key of keys) if (await after(...held, key) === without) dead.push(key);
+  }
+  for (const key of starts) {
+    await page.evaluate(() => window.__GAME__!.seed(1));
+    await page.keyboard.press(key);
+    if ((await advance(page, 17)).phase !== 'playing') dead.push(key);
+  }
+  return dead;
+}

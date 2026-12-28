@@ -10,7 +10,7 @@ Before you share it:
 1. `PLAYREEL_BUILD=1 npm run play` passes. It tests a production build that still has the test hook.
    In PowerShell: `$env:PLAYREEL_BUILD=1; npm run play; Remove-Item Env:PLAYREEL_BUILD`.
 2. `node "<this skill>/../assets/scripts/ledger.mjs" check --commercial` passes, and the game shows its credits.
-3. The title, the icon and the description in `index.html` are yours.
+3. The title, the icon and the description in `index.html` are yours: `npm run live` names what is left over. For a link in a chat add `og:image`, a real picture of the game, 1200x630, with its full address. Look at it as small as a thumb.
 
 ## Separate files, for a game that gets updates
 
@@ -38,13 +38,8 @@ npm run update      # builds two versions, updates from one to the other and che
 How to publish on Cloudflare: `cloudflare.md`. The update test ran against a small server with these headers. `wrangler dev` sent them too.
 The template itself was not deployed to Cloudflare or Netlify.
 
-**The first start on a slow line.** 41 MB took 43 seconds at 9 Mbit/s, before anybody could play. Measure it with a slow line, not on your own computer:
-
-```js
-const cdp = await page.context().newCDPSession(page);
-await cdp.send('Network.enable');
-await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 60, downloadThroughput: 9e6 / 8, uploadThroughput: 1e6 });
-```
+**The first start on a slow line.** 41 MB took 43 seconds at 9 Mbit/s, before anybody could play. `npm run live -- --slow` prints `secondsUntilPlay` on such a line, beside `megabytes`, `longestMs` and `over50`, the
+pictures above 50 ms. That is a target and no measured limit. Compare them with the last release, because the median hides a single pause.
 
 - Write down two lists: what the first minute needs, and what may come while the person plays, such as far places, music and large textures. Load the second list after the start.
 - Test the start with the second list held back and with one of its files missing. The game must run with a stand-in. The stand-in shows everything that
@@ -56,10 +51,10 @@ The dev server reloads the page at every edit and throws the player out. Give a 
 
 ```
 npm run stable                         # on the computer with the game: builds, then serves http://localhost:4180
-npx vite build --outDir dist-play      # there too, in a second terminal: puts a new version in place
+npx vite build --mode playtest --outDir dist-play   # there too, in a second terminal: puts a new version in place
 ```
 
-The open page does not reload by itself. The person reloads when it suits them, and the round goes on.
+The open page does not reload by itself. The person reloads when it suits them, and the round goes on. This copy has the sliders (T) and "Save replay", and so the test hook too: it is a preview, never the release.
 
 **From another device.** Say for every command on which computer to type it.
 

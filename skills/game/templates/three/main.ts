@@ -88,6 +88,7 @@ function feedback(event: GameEvent): void {
 
 const timer = new THREE.Timer();
 renderer.setAnimationLoop((now) => {
+  if (harness.skip(now)) return;
   timer.update(now);
   harness.tick(timer.getDelta() * 1000);
   playMusic(harness.clock);

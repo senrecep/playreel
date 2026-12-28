@@ -37,6 +37,7 @@ export function read(line) {
 export function createTrial({ page, minutes, size: [width, height], note }) {
   const whole = Math.round(minutes * 60_000);
   let played = 0, mouse = [width / 2, height / 2];
+  const first = {}; // The second in which each key, and turn, drag and click, was used for the first time. What is missing here nobody found.
   const pass = async (ms) => {
     for (let left = Math.min(ms, whole - played); left > 0; left -= SLICE) {
       const now = Math.min(left, SLICE), state = await page.evaluate((n) => window.__GAME__.advance(n), now);
@@ -66,9 +67,14 @@ export function createTrial({ page, minutes, size: [width, height], note }) {
     wait: ([ms]) => pass(Number(ms)),
   };
   return {
+    first,
     /** Plays the line until its end or the end of the time. */
     async play(line) {
-      for (const { name, words } of read(line)) { if (played >= whole) break; await does[name](words); }
+      for (const { name, words } of read(line)) {
+        if (played >= whole) break;
+        for (const used of name === 'hold' ? words[0].split('+') : name === 'press' ? words : name === 'wait' ? [] : [name]) first[used] ??= played / 1000;
+        await does[name](words);
+      }
       return { played: played / 1000, left: (whole - played) / 1000 };
     },
   };
@@ -143,7 +149,7 @@ async function start(address, o) {
     for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, over);
     await done;
     await queue;
-    console.log(JSON.stringify({ seconds: last.t, pictures, start: first.at, end: last.at, track: o.track, errors }));
+    console.log(JSON.stringify({ seconds: last.t, pictures, start: first.at, end: last.at, first: trial.first, track: o.track, errors }));
   } finally { clearTimeout(idle); server?.close(); await browser.close(); }
   return 0;
 }

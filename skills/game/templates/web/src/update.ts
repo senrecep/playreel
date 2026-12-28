@@ -1,6 +1,7 @@
 // Nobody stays on an old version: the page asks for version.json and offers the new one. It never interrupts a round.
 // Only `npm run release` writes a version into the page. Everywhere else this does nothing.
 import { el } from './menu.ts';
+import { TEXT } from './text.ts';
 
 const mine = document.documentElement.dataset.version;
 
@@ -14,7 +15,7 @@ export function watchForUpdate(save: () => void): void {
     try {
       const { version } = await (await fetch('version.json', { cache: 'no-store' })).json();
       if (typeof version !== 'string' || version === mine || version === later || !line.hidden) return;
-      line.replaceChildren('A new version is ready. ', button('Update', () => { save(); location.reload(); }), button('Later', () => { later = version; line.hidden = true; }));
+      line.replaceChildren(`${TEXT.update.ready} `, button(TEXT.update.now, () => { save(); location.reload(); }), button(TEXT.update.later, () => { later = version; line.hidden = true; }));
       line.hidden = false;
     } catch { /* offline: next time */ }
   };

@@ -1,11 +1,9 @@
 // Time, gates and speed in HTML above a 3D canvas.
 import type { State } from './sim.ts';
+import { TEXT } from './text.ts';
 import { FINISH, GATE, START } from './track.ts';
 
 const GATES = Math.floor((FINISH - START) / GATE);
-const TEXT: Record<State['phase'], string> = {
-  ready: 'Reach every gate before the clock runs out\nArrows or WASD to drive. On a phone hold a side\nSpace or tap to start', playing: '', won: 'You made it\nSpace or tap', lost: 'Out of time\nSpace or tap',
-};
 
 const style = document.createElement('style');
 style.textContent = `
@@ -26,10 +24,10 @@ document.body.append(hud);
 /** Writes only what changed, because every write makes the browser lay out the page again. */
 export function showHud(s: State): void {
   const write = (to: HTMLElement, text: string) => { if (to.textContent !== text) to.textContent = text; };
-  write(score, `${s.left.toFixed(1)} s · ${Math.min(s.score, GATES)} / ${GATES}`);
+  write(score, TEXT.gates(s.left, Math.min(s.score, GATES), GATES));
   score.classList.toggle('short', s.phase === 'playing' && s.left < 5);
-  write(speed, `${Math.round(Math.hypot(...s.car.speed) * 3.6)} km/h`);
-  write(banner, TEXT[s.phase]);
+  write(speed, TEXT.speed(Math.round(Math.hypot(...s.car.speed) * 3.6)));
+  write(banner, TEXT.banner[s.phase]);
 }
 
 /** Text that leaves the screen or lies on other text. */

@@ -2,6 +2,13 @@
 import { settings, use } from './settings.ts';
 import type { Input } from './sim.ts';
 import { createStick, zone } from './stick.ts';
+import { TEXT } from './text.ts';
+
+/** One table for the game and for the list in the menu. What an action is called stands in text.ts. */
+export const ACTIONS = {
+  ahead: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], hop: ['Space'], slow: ['ShiftLeft', 'ShiftRight'],
+  lookLeft: ['KeyQ'], lookRight: ['KeyE'], start: ['Space', 'Enter'],
+};
 
 // Starting values from taste. A mouse and a finger say how far, a stick and a key say how fast.
 const MOUSE = 0.0025, FINGER = 0.006; // Radians for each count of the mouse, and for each CSS pixel of the finger.
@@ -16,7 +23,7 @@ export function createInput(canvas: HTMLElement, pause: (on: boolean) => void) {
   const paused = () => document.body.classList.contains('paused');
 
   // The button for the other thumb. It acts on the press, and holding it hops higher.
-  const button = Object.assign(document.createElement('button'), { type: 'button', id: 'hop', textContent: 'Hop' });
+  const button = Object.assign(document.createElement('button'), { type: 'button', id: 'hop', textContent: TEXT.hop });
   button.style.cssText = `position: fixed; z-index: 6; right: calc(28px + env(safe-area-inset-right)); bottom: calc(28px + env(safe-area-inset-bottom)); width: 76px; height: 76px;
     border: 2px solid #fff8; border-radius: 50%; background: #0004; color: #fff; font: 600 18px system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none`;
   button.hidden = !matchMedia('(pointer: coarse)').matches;
@@ -59,13 +66,13 @@ export function createInput(canvas: HTMLElement, pause: (on: boolean) => void) {
     if (/^(Space|Arrow)/.test(e.code)) e.preventDefault();
     if (e.repeat || paused()) return;
     taps.add(e.code);
-    if (e.code === 'Space') jump = true;
-    if (['Space', 'Enter'].includes(e.code)) start = true;
+    if (ACTIONS.hop.includes(e.code)) jump = true;
+    if (ACTIONS.start.includes(e.code)) start = true;
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
   addEventListener('blur', () => { keys.clear(); taps.clear(); thumb = eye = held = undefined; dragging = false; stick.up(); });
 
-  const down = (...codes: string[]) => (codes.some((c) => keys.has(c) || taps.has(c)) ? 1 : 0);
+  const down = (action: keyof typeof ACTIONS) => (ACTIONS[action].some((c) => keys.has(c) || taps.has(c)) ? 1 : 0);
   // Asked anew each time: the browser gives a picture of the pad and never changes it. A pad appears only after one of its buttons was pressed.
   // The one that was used last counts: a computer may list other things first. With a pad of the standard layout there, only such pads.
   let mine: number | undefined;
@@ -90,14 +97,14 @@ export function createInput(canvas: HTMLElement, pause: (on: boolean) => void) {
     },
     read(): Input {
       const p = pad(), [left, right] = p ? sticks(p) : [[0, 0], [0, 0]];
-      const slow = down('ShiftLeft', 'ShiftRight') ? 0.45 : 1, fine = Math.hypot(right[0], right[1]); // Squared below: fine near the middle, fast at the edge.
-      const side = down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'), on = down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown');
-      moving = Math.hypot(side, on); looking = down('KeyQ') - down('KeyE');
+      const slow = down('slow') ? 0.45 : 1, fine = Math.hypot(right[0], right[1]); // Squared below: fine near the middle, fast at the edge.
+      const side = down('right') - down('left'), on = down('ahead') - down('back');
+      moving = Math.hypot(side, on); looking = down('lookLeft') - down('lookRight');
       const move: Input['move'] = moving ? [(side / moving) * slow, (on / moving) * slow] : left[0] || left[1] ? [left[0], -left[1]] : [...stick.at];
       turn(right[0] * fine - looking * (KEYS / PAD), right[1] * fine * 0.7, PAD);
       const input: Input = {
         move, turn: [look[0], look[1]], hand: !!eye || dragging || !!fine || !!looking, help: settings.follow,
-        jump, held: !!down('Space') || held !== undefined || !!p?.buttons[0]?.pressed, start,
+        jump, held: !!down('hop') || held !== undefined || !!p?.buttons[0]?.pressed, start,
       };
       look[0] = look[1] = 0;
       start = jump = false;

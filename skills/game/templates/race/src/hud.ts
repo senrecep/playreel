@@ -1,14 +1,9 @@
 // Place, speed, lamps and the word on show, in HTML above a 3D canvas.
 import type { State } from './sim.ts';
+import { TEXT } from './text.ts';
 import { FINISH, START } from './track.ts';
 import { TUNING } from './tuning.ts';
 import { SAID, step, TOP, WORDS } from './words.ts';
-
-const nth = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][n % 10 > 3 || (n > 10 && n < 14) ? 0 : n % 10]}`;
-const TEXT = (s: State) => ({
-  ready: 'Finish first\nArrows or WASD to drive. On a phone hold a side, both to brake\nStay in the air of the car ahead, then pull out\nSpace or tap to start', playing: '',
-  won: `You won\n${s.race.toFixed(1)} s\nSpace or tap`, lost: `You came ${nth(s.place)}\nSpace or tap`,
-})[s.phase];
 
 const style = document.createElement('style');
 style.textContent = `
@@ -33,10 +28,10 @@ document.body.append(hud);
 export function showHud(s: State, film: boolean): void {
   const write = (to: HTMLElement, text: string) => { if (to.textContent !== text) to.textContent = text; };
   const car = s.cars[0], way = Math.round(Math.min(1, Math.max(0, (car.s - START) / (FINISH - START))) * 100);
-  write(place, film ? '' : `${nth(s.place)} of ${s.cars.length} · ${way} %`);
-  write(speed, film ? '' : `${Math.round(car.u * 3.6)} km/h`);
+  write(place, film ? '' : TEXT.place(s.place, s.cars.length, way));
+  write(speed, film ? '' : TEXT.speed(Math.round(car.u * 3.6)));
   write(word, film || step !== TOP || TOP < WORDS.length - 1 ? `${step} ${SAID[WORDS[step]]}` : '');
-  write(banner, film ? '' : TEXT(s));
+  write(banner, film ? '' : TEXT.banner(s));
   lamps.hidden = film || s.phase !== 'playing' || s.lamps < 0; lamps.style.display = lamps.hidden ? 'none' : '';
   [...lamps.children].forEach((e, i) => e.classList.toggle('on', i < s.lamps));
 }

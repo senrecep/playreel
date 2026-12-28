@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { between, EVENTS, Sim, STEP, type Input, type State } from '../src/sim.ts';
 import { createSteps } from '../src/steps.ts';
 import { TUNING as T } from '../src/tuning.ts';
-import { trembles } from './pace.ts';
+import { paced, trembles } from './pace.ts';
 
 /** A fair player: runs from the nearest rock, otherwise goes to the lowest coin. */
 function bot(s: State): Input {
@@ -49,6 +49,7 @@ assert(wins < games, 'the bot never loses: there is no challenge');
 assert(idle.every((r) => r.phase !== 'won'), 'doing nothing must not win');
 const never = EVENTS.filter((name) => !happened[name]);
 assert(!never.length, `never happened in ${games} games: ${never.join(', ')}. Players will not see it either`);
+paced();
 trembles(() => new Sim(1), (sim) => sim.step({ x: sim.state.time < 1 ? -1 : 1, start: true }), between, (state) => state.player.x);
 // Nothing glides over a jump, a birth or a new round, and the rules do not depend on who looks.
 {

@@ -1,6 +1,7 @@
 // The race in the page. shell.spec.ts of the web template asks for a player that is moved in pixels in "a second finger works": here that is "two thumbs drive, steer and brake".
 import { expect, test, type Page } from '@playwright/test';
-import { advance, open, start, state } from './page.ts';
+import { ACTIONS } from '../src/input.ts';
+import { advance, deadKeys, open, start, state } from './page.ts';
 
 const scenario = (page: Page, name: string) => page.evaluate((n) => window.__GAME__!.scenario(n), name);
 
@@ -28,6 +29,11 @@ test('waits for the lamps, drives and steers with held keys, and has no console 
   expect((await advance(page, 700)).cars[0].u).toBeLessThan(right.cars[0].u);
   await page.keyboard.up('ArrowDown');
   expect(errors).toEqual([]);
+});
+
+test('every key of the list in the menu does something', async ({ page }) => {
+  await open(page);
+  expect(await deadKeys(page, ACTIONS, () => scenario(page, 'at-1200'))).toEqual([]);
 });
 
 test('the words can be stepped through while the race runs on', async ({ page }) => {

@@ -1,6 +1,7 @@
 // The car in the page. shell.spec.ts of the web template asks for a player that is moved in pixels in "a second finger works": here that is "two thumbs drive, steer and brake".
 import { expect, test, type Page } from '@playwright/test';
-import { advance, open, start, state } from './page.ts';
+import { ACTIONS } from '../src/input.ts';
+import { advance, deadKeys, open, start, state } from './page.ts';
 
 const pace = (s: { car: { speed: number[] } }) => Math.hypot(...s.car.speed);
 /** From the middle of the track, to the right. */
@@ -39,6 +40,11 @@ test('wheels leave marks, sink into mud and dirty the car', async ({ page }) => 
   expect(Math.max(...s.car.wheels.map((w) => w.sink))).toBeGreaterThan(0.02);
   expect(s.car.dirt).toBeGreaterThan(0.03);
   await page.screenshot({ path: 'shots/03-mud.png' });
+});
+
+test('every key of the list in the menu does something', async ({ page }) => {
+  await open(page);
+  expect(await deadKeys(page, ACTIONS, () => page.evaluate(() => window.__GAME__!.scenario('at-1005')))).toEqual([]);
 });
 
 test('can be lost, then restarted', async ({ page }) => {

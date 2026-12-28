@@ -19,7 +19,6 @@ cp "$R"/src/{search,story,story-text}.ts src/ && cp "$R"/tests/story.ts tests/ &
 - `checkStory()` names the line for each problem: a missing target, an unknown variable, a line or an ending that nobody can reach, all choices
   hidden, no way to any ending. It prints the shortest way to each ending. In my first draft it found an ending that needed too much trust.
 - Give counters a limit. Otherwise the search stops at 200,000 states and says unknown.
-- Let branches join again, with a later line that shows each important choice.
 
 ## Text on screen
 
@@ -64,7 +63,8 @@ if ('data' in loaded) sim.state.place = loaded.data;
 - When the shape changes, raise `version` and add the step: `upgrades: { 1: (d) => ({ ...d, vars: { ...d.vars, coin: 0 } }) }`.
 - Before each release write some tens of rounds with the version that is online, at all sorts of places, and open them in the new one: is the player in the same place, and can he walk away from it? A changed wall
   may now stand where he stood, and no check of the shape sees that.
-- The same save on every device needs a server: `cloudflare.md`.
+- The harness asks the browser once to keep the save (`navigator.storage.persist`), and it may refuse. Safari deletes what a page stored after about seven days of use without a visit (its post of 2020, not tested here).
+  So a game longer than one sitting needs "Save to a file" and "Load a file" in the menu. The same save on every device needs a server: `cloudflare.md`.
 - Godot, not run here: JSON gives back every number as float, so use `int()`. Never load a player's save as `.tres`, because it can run code.
 
 ## Long texts

@@ -9,7 +9,13 @@ const channel = (key: 'volume' | 'effects' | 'music', to: AudioNode): GainNode =
   use(key, (v) => { gain.gain.value = v * v; }); // The ear hears the square as an even slider.
   return gain;
 };
-const master = channel('volume', context.destination);
+/** Many sounds at once add up to more than a loudspeaker can play, and that crackles. This presses the loud moments together. A compressor makes everything louder by itself, here to 1.9 times, so the half behind it leaves quiet sounds as they are. */
+export const limiter = (to: BaseAudioContext): AudioNode => {
+  const press = new DynamicsCompressorNode(to, { threshold: -12, knee: 6, ratio: 20, attack: 0.002, release: 0.15 }), down = new GainNode(to, { gain: 0.5 });
+  press.connect(down).connect(to.destination);
+  return press;
+};
+const master = channel('volume', limiter(context));
 export const effects = channel('effects', master), music = channel('music', master);
 // Browsers allow sound only after the first press, and with a finger only when it is lifted.
 for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, () => { void context.resume(); }, true);
