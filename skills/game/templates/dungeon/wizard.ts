@@ -40,7 +40,7 @@ export function createWizard(rough: THREE.Texture) {
   put(cloth([[0.36, 0.03], [0.335, 0.2], [0.29, 0.5], [0.235, 0.85], [0.195, 1.02], [0.2, 1.15], [0.215, 1.3], [0.17, 1.44], [0.07, 1.52]], 11, 0.16), robe);
   // The cape lies over both shoulders and upper arms, and the arms come out of its open front. So no sleeve has to be joined to a shoulder.
   put(cloth([[0.41, 0.36], [0.4, 0.55], [0.375, 0.85], [0.35, 1.08], [0.318, 1.26], [0.285, 1.35], [0.225, 1.43], [0.13, 1.5], [0.1, 1.55]], 9, 0.17, 120, 0.75).translate(0, 0, 0.012), cape);
-  put(new THREE.TorusGeometry(0.115, 0.03, 10, 40).rotateX(Math.PI / 2).scale(1.05, 1.3, 1).translate(0, 1.515, 0.005), cape); // a rolled collar
+  put(new THREE.TorusGeometry(0.088, 0.028, 10, 40).rotateX(Math.PI / 2).scale(1.05, 1.3, 1).translate(0, 1.515, 0.005), cape); // a rolled collar, narrower than the hollows between the locks of hair, or it shows through them
   put(new THREE.TorusGeometry(0.2, 0.018, 8, 40).rotateX(Math.PI / 2).scale(1.02, 1.6, 0.88).translate(0, 1.02, 0), leather);
   put(new THREE.SphereGeometry(0.1, 20, 14).scale(0.92, 1.12, 1).translate(0, 1.63, -0.01), skin);
   // Grey hair under a hat of old felt: a broad, uneven brim, a crown that has sunk into folds, and a tip that has given up.

@@ -41,9 +41,9 @@ const travelled = (t: number) => (0.8 * (T.rockSpeed * t + (T.rockSpeedPerSecond
 
 // ---------------------------------------------------------------- the army
 
-/** Second in which the first one is on its feet, and where: in the free nave, on the other side than the staff and in the light of a torch, 4.6 m in front of the player.
- *  The others begin to climb when it stands, the sooner the nearer they are to it. */
-const FIRST = 4.6, HERALD = { x: -1.35, z: -4.6 }, SQUADS = 14, LONG = 5.2, FILES = 3, DEEP = 5;
+/** Second in which the first one is on its feet, and where: in the free nave, on the other side than the staff and in the light of a torch. The player walks 2.75 m in a second, so it stands 5 m in front of him.
+ *  The others are on their feet from a second later on, the sooner the nearer they are to it. */
+const FIRST = 3.4, HERALD = { x: -1.35, z: -15 }, SQUADS = 14, LONG = 5.2, FILES = 3, DEEP = 5;
 const army = (() => {
   const near = skeletonShape(), far = skeletonShape(true), bones = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide });
   const part = attribute<'float'>('part', 'float') as any, grain = texture(hall.rough, positionGeometry.xy.add(positionGeometry.z.mul(0.7)).mul(1.9)) as any, fine = texture(hall.rough, positionGeometry.zy.mul(vec2(7, 3))) as any;
@@ -69,7 +69,7 @@ const army = (() => {
   return { near, far, bones, model, clips, souls };
 })();
 /** When each body of squad i is on its feet: the further from the first one, the later. */
-const upOf = (i: number, group: Soul[]) => group.map((soul) => FIRST + RISE - 0.4 + Math.hypot(soul.x - HERALD.x, soul.z - Math.floor(i / 2) * LONG - HERALD.z) * 0.1 + dice(i, soul.phase * 1e6) * 0.7);
+const upOf = (i: number, group: Soul[]) => group.map((soul) => FIRST + 1.2 + Math.hypot(soul.x - HERALD.x, soul.z - Math.floor(i / 2) * LONG - HERALD.z) * 0.06 + dice(i, soul.phase * 1e6) * 0.7);
 const baked = !off.has('baked'), crowd = new THREE.Group();
 /** Metres of the whole file. Behind the player a squad goes back to the far end, where it is dark. */
 const FILE = SQUADS * LONG, squads: { at: number; near: THREE.Object3D; far: THREE.Object3D }[] = [], mixers: THREE.AnimationMixer[] = [];
@@ -136,6 +136,7 @@ if (!off.has('army')) scene.add(...graves);
 const NEAR = 11;
 let before = 0;
 function walkArmy(t: number, s: number): void {
+  if (t < before) before = t; // a new round
   crowdBefore.value = before; crowdTime.value = t;
   if (!baked) for (const mixer of mixers) mixer.update(Math.max(0, t - before));
   before = t;
@@ -220,7 +221,7 @@ effects.mesh.material = Object.assign(new THREE.MeshStandardNodeMaterial({ rough
 const timer = new THREE.Timer(), goal = new THREE.Vector3(), tip = new THREE.Vector3();
 /** The pillar that the fireball meets: the next one that is 11 m away or more, on the other side than the player. */
 function aim(s: number, x: number): THREE.Vector3 { return goal.set(x > 0 ? -PILLAR + 0.5 : PILLAR - 0.5, 1.7, -Math.ceil((s + 11) / BAY) * BAY + 0.42); }
-let follow = lane(sim.state.player.x);
+let follow = lane(sim.state.player.x), marched = 0, wasT = 0;
 look.renderer.setAnimationLoop((now) => {
   timer.update(now);
   const dt = timer.getDelta();
@@ -234,7 +235,10 @@ look.renderer.setAnimationLoop((now) => {
   wizard.group.position.set(x, 0, -s); wizard.group.rotation.y = THREE.MathUtils.clamp((follow - x) * 0.5, -0.4, 0.4);
   wizard.update(t, s, state.phase === 'playing' ? 2 : 0);
   hall.follow(s);
-  walkArmy(t, s);
+  // The army has the time of the round. So whoever waits at the title still sees the first one climb out, and after a loss the others go on.
+  marched = state.phase === 'ready' ? 0 : state.phase === 'playing' ? state.time : marched + Math.max(0, t - wasT);
+  wasT = t;
+  walkArmy(marched, s);
   place(rocks, state, state.rocks, s, true);
   place(coins, state, state.coins, s, false);
 

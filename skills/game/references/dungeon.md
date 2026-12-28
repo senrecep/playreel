@@ -87,7 +87,7 @@ and shadows and the pass for ambient occlusion get it for nothing. The same func
 
 With WebGL 2 the second way took 41 ms of the card and 58 of the processor. The comparison favours the crowd a little: far away it uses a lighter shape, and the others do not.
 
-**One becomes many:** the first skeleton climbs out alone as soon as the round begins, in the free space beside the hero, and stands at second 5. Only then the others follow, the later the further away. The clip `rise` runs into `walk` within 0.45 s, and each one
+**One becomes many:** the first skeleton climbs out alone when the round begins, 15 m ahead in the free nave, and stands at second 3.4, when the hero is 5 m away. Along the walls the others follow from a second later on, the later the further away. This runs on the time of the round and not on the clock of the page: before, whoever waited at the title, and after the first round everybody, never saw it. The clip `rise` runs into `walk` within 0.45 s, and each one
 comes up where its place in the rank will be. It is no trick with two models: the first one is a squad of one.
 
 What it cannot do: a body cannot look at the player or fall alone. Take that one out of the squad and draw it as a `SkinnedMesh`. The crowd has 13,000 triangles per body near the eye and 2,800 beyond 11 m, and it changes in one picture.
