@@ -30,7 +30,7 @@ export interface Eye {
   tilt: number;
   spot: P; lead: [x: number, z: number]; floor: number; far: number;
   stay: number; place: P;
-  /** The direction that "ahead" means for the stick. It is the yaw, but it holds still while the camera stays somewhere and the stick is held. */
+  /** The direction that "ahead" means for the stick. It is the yaw, but it holds still while the camera stays somewhere and the stick is held, until the hand turns the camera again. */
   frame: number; held: boolean;
   at: P; look: P;
 }
@@ -104,6 +104,7 @@ export function createEye(who: Walker, yaw: number, place: Place, look: Look = L
 export function follow(eye: Eye, who: Walker, hand: Hand, place: Place, dt: number, look: Look = LOOK): void {
   const [dx, dy] = hand.turn, speed = Math.hypot(who.vx, who.vz);
   eye.rest = hand.hand || dx || dy ? 0 : eye.rest + dt;
+  if (!hand.help) { eye.pitch += eye.tilt; eye.tilt = 0; } // Switched off, the nod belongs to the hand: nothing moves now, and nothing is left over.
   eye.yaw = wrap(eye.yaw + dx);
   eye.pitch = clamp(eye.pitch + dy, look.lowest, look.highest);
 
@@ -162,8 +163,10 @@ export function follow(eye: Eye, who: Walker, hand: Hand, place: Place, dt: numb
   eye.look = at;
   const seen = Math.atan2(eye.at[0] - at[0], eye.at[2] - at[2]);
   if (eye.stay === 1) eye.yaw = seen; // So that it goes on from there and does not swing round when it leaves.
-  eye.held = hand.moving && (eye.held || eye.stay > 0);
+  const gap = wrap(eye.yaw - eye.frame);
+  eye.held = hand.moving && (eye.stay > 0 || (eye.held && Math.abs(gap) > 0.01));
   if (!eye.held) eye.frame = eye.stay > 0 ? seen : eye.yaw;
+  else if (!hand.stay) eye.frame = wrap(eye.yaw - (gap - dx) * Math.exp(-4 * Math.abs(dx))); // The hand wins: after a turn of 1 radian 2 percent of the gap are left, and without a turn nothing changes.
 }
 
 /** The picture between two steps. In front of a wall that has just come up nothing glides, or the camera would be inside it for one picture. */

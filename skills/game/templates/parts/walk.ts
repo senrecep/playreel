@@ -42,11 +42,11 @@ export function walk(body: Body, wish: Wish, frame: number, place: Place, dt: nu
   const wants = Math.hypot(tx, tz) > 0.1;
   if (wants) { const d = wrap(Math.atan2(-tx, -tz) - body.yaw); body.yaw = wrap(body.yaw + Math.sign(d) * Math.min(Math.abs(d), w.turn * dt)); }
 
-  // The slope under him, unless he stands on something.
-  const { x, y, z } = body, bare = body.ground && y - place.ground(x, z) < 0.02;
+  // The slope he touches, in a hop too, unless he stands on something.
+  const { x, y, z } = body, bare = y - place.ground(x, z) < 0.02;
   const gx = bare ? (place.ground(x + 0.15, z) - place.ground(x - 0.15, z)) / 0.3 : 0, gz = bare ? (place.ground(x, z + 0.15) - place.ground(x, z - 0.15)) / 0.3 : 0;
-  const steep = Math.hypot(gx, gz);
-  if (steep > Math.tan(w.slope)) {
+  const steep = Math.hypot(gx, gz), slips = steep > Math.tan(w.slope);
+  if (slips) {
     const up = Math.max(0, (tx * gx + tz * gz) / steep) + w.slide, was = Math.max(0, (body.vx * gx + body.vz * gz) / steep);
     tx -= (gx / steep) * up; tz -= (gz / steep) * up;
     body.vx -= (gx / steep) * was; body.vz -= (gz / steep) * was;
@@ -61,7 +61,7 @@ export function walk(body: Body, wish: Wish, frame: number, place: Place, dt: nu
   let happened: 'hop' | 'land' | undefined;
   const gravity = (2 * w.hop) / w.rise ** 2, leap = (2 * w.hop) / w.rise;
   body.press = wish.jump ? 0 : body.press + dt;
-  body.air = body.ground ? 0 : body.air + dt;
+  body.air = body.ground && !slips ? 0 : body.air + dt; // What is too steep is no ground to hop from, or he hops up where he cannot walk.
   if (body.press <= w.early + 1e-9 && body.air <= w.late + 1e-9) {
     body.vy = leap; body.ground = false; body.rising = true; body.press = body.air = 9;
     happened = 'hop';
@@ -71,12 +71,25 @@ export function walk(body: Body, wish: Wish, frame: number, place: Place, dt: nu
   body.x += body.vx * dt; body.z += body.vz * dt;
   const reach = body.ground ? w.step : 0.1;
   for (const { a, b } of place.boxes) {
-    if (b[1] <= y + reach || a[1] >= y + w.tall) continue;
+    if (b[1] <= y + reach || a[1] >= y + w.tall - 1e-6) continue;
     const cx = Math.min(b[0], Math.max(a[0], body.x)), cz = Math.min(b[2], Math.max(a[2], body.z)), px = body.x - cx, pz = body.z - cz, d = Math.hypot(px, pz);
     if (d >= w.round || d < 1e-9) continue; // shortcut: at 4 m/s nobody gets as deep as the middle of a wall in one step. Faster things need a sweep.
-    body.x = cx + (px / d) * w.round; body.z = cz + (pz / d) * w.round;
+    // Past an edge he has just left he is led out at 2 m/s. At once would be a jerk of 18 cm: he stands until 12 cm beyond the edge, and `round` is 30.
+    const out = !body.ground && y > b[1] - 0.6 ? Math.min(w.round, d + 2 * dt) : w.round;
+    body.x = cx + (px / d) * out; body.z = cz + (pz / d) * out;
     const into = Math.min(0, (body.vx * px + body.vz * pz) / d);
     body.vx -= (px / d) * into; body.vz -= (pz / d) * into;
+  }
+  // Ground or a stair that would lift his head into a ceiling is a wall. He slides along it where one of the two directions is free.
+  const low = (nx: number, nz: number) => {
+    const floor = floorAt(place, nx, nz, y + reach);
+    return floor > y && place.boxes.some(({ a, b }) => a[1] >= y + w.tall - 1e-6 && a[1] < floor + w.tall
+      && Math.hypot(nx - Math.min(b[0], Math.max(a[0], nx)), nz - Math.min(b[2], Math.max(a[2], nz))) < w.round);
+  };
+  if (low(body.x, body.z)) {
+    const alongX = !low(body.x, z), alongZ = !alongX && !low(x, body.z);
+    if (!alongX) { body.x = x; body.vx = 0; }
+    if (!alongZ) { body.z = z; body.vz = 0; }
   }
   const moved = Math.hypot(body.x - x, body.z - z);
 

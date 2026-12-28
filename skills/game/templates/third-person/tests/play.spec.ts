@@ -87,6 +87,27 @@ test('a gamepad walks, looks and hops, and its dead zone is round', async ({ pag
   await expect(page.locator('#menu')).toBeHidden();
 });
 
+test('of two gamepads the one in use counts, and pulling it out pauses', async ({ page }) => {
+  await page.addInitScript(() => {
+    const pad = (index: number, ahead: number) => ({ index, connected: true, mapping: 'standard', axes: [0, ahead, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) });
+    const pads = [pad(0, 0), pad(1, -1)];
+    Object.assign(window, { pads });
+    navigator.getGamepads = () => pads as unknown as Gamepad[];
+  });
+  await open(page);
+  await start(page);
+  expect((await advance(page, 500)).player.z).toBeLessThan(-1);
+  const pull = (index: number) => page.evaluate((i) => {
+    const { pads } = window as unknown as { pads: { connected: boolean }[] };
+    pads[i].connected = false;
+    dispatchEvent(Object.assign(new Event('gamepaddisconnected'), { gamepad: pads[i] }));
+  }, index);
+  await pull(0); // Nobody plays with that one.
+  await expect(page.locator('#menu')).toBeHidden();
+  await pull(1);
+  await expect(page.locator('#menu')).toBeVisible();
+});
+
 test('pauses, can be lost and starts again', async ({ page }) => {
   await open(page);
   await start(page);

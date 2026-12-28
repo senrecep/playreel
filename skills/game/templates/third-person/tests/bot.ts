@@ -143,7 +143,19 @@ stroll(flat(box(0.05, -3, 0.16, 0.16)), 1.2, [0, -4], (eye) => assert.equal(eye.
 {
   const seat: P = [4, 3, -6], eye = stroll(flat(), 4, [0, -1.5], () => {}, (t) => ({ stay: t > 1 && t < 3 ? seat : undefined })), there = stroll(flat(), 2.5, [0, -1.5], () => {}, (t) => ({ stay: t > 1 ? seat : undefined }));
   assert(far(there.at, seat) < 1e-6 && there.frame === 0, 'it stays where it was told, and ahead stays ahead while he walks on');
+  const frames: [number, number, number][] = []; // He holds the stick all the time. The hand turns the camera long after the seat, from 5 to 6 s.
+  stroll(flat(), 7, [0, -4], (e, t) => frames.push([t, e.yaw, e.frame]), (t) => ({ help: false, stay: t > 1 && t < 3 ? seat : undefined, turn: [t > 5 && t < 6 ? 0.026 : 0, 0] }));
+  const gap = (t: number) => { const [, yaw, frame] = frames.find(([s]) => s >= t)!; return Math.abs(wrap(yaw - frame)); };
+  assert(gap(4.9) > 0.5 && gap(6.1) < 0.02, `after a seat the hand turns the camera and not his way: ${gap(6.1)}`);
+  assert(frames.every(([, , frame], i) => !i || Math.abs(wrap(frame - frames[i - 1][2])) < 0.3), 'and his way does not jump');
   assert(Math.abs(eye.far - T.distance) < 1e-6 && eye.stay === 0, 'and it comes back');
+}
+{
+  const hillside: Place = { ground: (_, z) => -z * 0.5, boxes: [] }, eye = createEye(him(), 0, hillside, T), up = (help: boolean) => follow(eye, him(0, 0, 0, -4), { ...hands, help }, hillside, STEP, T);
+  for (let t = 0; t < 3; t += STEP) up(true);
+  const { tilt, at } = eye;
+  up(false);
+  assert(tilt > 0.1 && eye.tilt === 0 && Math.abs(eye.pitch - T.pitch - tilt) < 1e-9 && far(eye.at, at) < 0.05, 'switched off, the help leaves its nod to the hand, without a jump');
 }
 assert(solid({ ...createEye(him(), 0, flat(), T), at: [0, 1.4, 0.4], look: [0, 1.4, 0] }) === 0 && solid(createEye(him(), 0, flat(), T)) === 1);
 assert.equal(sweep(flat(box(0, 5, 2, 2)), [0, 1, 0], [0, 1, 8], T), (4 - T.lens) / 8);
@@ -169,6 +181,33 @@ const go = (body: Body, place: Place, seconds: number, wish: (t: number, body: B
   const easy = climb(0.5), hard = climb(1.2);
   assert(Math.abs(Math.hypot(easy.vx, easy.vz) * Math.hypot(1, 0.5) - T.run) < 0.05, 'the speed over the ground is the same uphill');
   assert(hard.z >= 0, `he climbs what is too steep: ${hard.z}`);
+  // Nor by hopping: one hop from the foot is all he gets, however often he presses.
+  for (const every of [6, 12, 20, 30, 45]) {
+    for (const [name, place, x, z] of [['grade 1.2', { ground: (_, z) => Math.max(0, -z * 1.2), boxes: [] }, 0, 1], ['the mound', PLACE, 10.5, -3]] as [string, Place, number, number][]) {
+      const body = createBody(x, z, 0, place);
+      let i = 0, top = 0;
+      go(body, place, 5, () => ({ move: [0, 1], jump: i++ % every === 0, held: true }), (b) => { top = Math.max(top, b.y); });
+      assert(top < 2, `he hops up what is too steep: ${name}, a press every ${every} steps, ${top} m high`);
+    }
+  }
+  // Stairs, and a slope, that rise under a ceiling: he stops with his head below it, and can go back.
+  const slab = (y: number) => ({ a: [-3, y, -9] as P, b: [3, y + 0.5, -1] as P });
+  for (const [name, place, high] of [['stairs', { ground: () => 0, boxes: [...[1, 2, 3, 4, 5, 6].map((i) => ({ a: [-3, 0, -9] as P, b: [3, i * 0.28, -i * 0.5] as P })), slab(2.3)] }, 2.3], ['a slope', { ground: (_, z) => Math.max(0, -z * 0.3), boxes: [slab(2.2)] }, 2.2]] as [string, Place, number][]) {
+    for (const move of [[0, 1], [0.6, 0.8]] as [number, number][]) for (const every of [1e9, 20]) {
+      const body = createBody(0, 1, 0, place);
+      let i = 0, deep = 0;
+      go(body, place, 1.2, () => ({ move, jump: ++i % every === 0, held: true }), (b) => { if (Math.abs(b.x) < 3 && b.z < -1 && b.z > -9) deep = Math.max(deep, b.y + T.tall - high); });
+      assert(deep < 1e-6, `${name}: his head is ${deep} m in the ceiling`);
+      go(body, place, 2, () => ({ move: [0, -1] }));
+      assert(body.z > 0, `${name}: he is stuck under the ceiling at ${body.z}`);
+    }
+  }
+  {
+    const block: Place = { ground: () => 0, boxes: [{ a: [-2, 0, -2], b: [2, 2, 2] }] }, body = { ...createBody(0, -1.5, 0, block), y: 2 };
+    let most = 0, z = body.z;
+    go(body, block, 5, () => ({ move: [0, 0.1] }), (b) => { most = Math.max(most, z - b.z); z = b.z; });
+    assert(body.y === 0 && most < 0.05, `a slow walk over an edge ends in a jerk of ${most} m`);
+  }
   let drawn = 0, was = 0;
   const stairs: Place = { ground: () => 0, boxes: [1, 2, 3].map((i) => ({ a: [-2, 0, -9] as P, b: [2, i * 0.28, -i] as P })) }, body = createBody(0, 0, 0, stairs);
   go(body, stairs, 1.5, () => ({ move: [0, 1] }), (b) => { drawn = Math.max(drawn, Math.abs(b.y - b.stair - was)); was = b.y - b.stair; });

@@ -760,6 +760,9 @@ save("walker.glb")
       ['follow', 'const free = full * sweep(place, at, behind(full), look);', 'const free = full;', /does not see him/],
       ['follow', 'eye.rest = hand.hand || dx || dy ? 0 :', 'eye.rest =', /after the hand/],
       ['walk', 'body.air <= w.late + 1e-9', 'body.ground', /after the edge/],
+      ['walk', 'body.ground && !slips', 'body.ground', /hops up what is too steep/],
+      ['walk', 'if (low(body.x, body.z))', 'if (false)', /in the ceiling/],
+      ['follow', 'else if (!hand.stay)', 'else if (false)', /not his way/],
     ]) {
       const path = join(game, `src/${file}.ts`), text = readFileSync(path, 'utf8');
       assert.ok(text.includes(right), right);

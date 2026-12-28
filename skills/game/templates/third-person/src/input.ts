@@ -67,7 +67,17 @@ export function createInput(canvas: HTMLElement, pause: (on: boolean) => void) {
 
   const down = (...codes: string[]) => (codes.some((c) => keys.has(c) || taps.has(c)) ? 1 : 0);
   // Asked anew each time: the browser gives a picture of the pad and never changes it. A pad appears only after one of its buttons was pressed.
-  const pad = () => [...(navigator.getGamepads?.() ?? [])].find((p) => p?.connected && p.axes.length >= 2);
+  // The one that was used last counts: a computer may list other things first. With a pad of the standard layout there, only such pads.
+  let mine: number | undefined;
+  const sticks = (p: Gamepad) => [zone(p.axes[0], p.axes[1]), zone(p.axes[2] ?? 0, p.axes[3] ?? 0)];
+  const used = (p: Gamepad) => p.buttons.some((b) => b.pressed) || sticks(p).flat().some(Boolean);
+  const pad = () => {
+    const all = [...(navigator.getGamepads?.() ?? [])].filter((p) => !!p?.connected && p.axes.length >= 2) as Gamepad[], usual = all.filter((p) => p.mapping === 'standard');
+    const pads = usual.length ? usual : all, own = pads.find((p) => p.index === mine), now = own && used(own) ? own : pads.find(used);
+    if (now) mine = now.index;
+    return now ?? own ?? pads[0];
+  };
+  addEventListener('gamepaddisconnected', (e) => { if (e.gamepad.index === mine) { mine = undefined; pause(true); } }); // Its battery is empty: the game waits.
 
   return {
     /** Once for each picture, also while the game is paused. Buttons of a pad send no events. */
@@ -79,7 +89,7 @@ export function createInput(canvas: HTMLElement, pause: (on: boolean) => void) {
       was = now;
     },
     read(): Input {
-      const p = pad(), left = p ? zone(p.axes[0], p.axes[1]) : [0, 0], right = p ? zone(p.axes[2] ?? 0, p.axes[3] ?? 0) : [0, 0];
+      const p = pad(), [left, right] = p ? sticks(p) : [[0, 0], [0, 0]];
       const slow = down('ShiftLeft', 'ShiftRight') ? 0.45 : 1, fine = Math.hypot(right[0], right[1]); // Squared below: fine near the middle, fast at the edge.
       const side = down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'), on = down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown');
       moving = Math.hypot(side, on); looking = down('KeyQ') - down('KeyE');

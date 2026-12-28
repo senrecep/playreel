@@ -22,7 +22,7 @@ export const walls: Box[] = [
 export const roof: Box = box(0, 3.2, -40.2, 6.8, 0.25, 8.8);
 export const steps: Box[] = [
   ...[1, 2, 3, 4].map((i) => box(0, 0, -48.8 - i * 0.45, 3, i * 0.28, 0.45)),
-  box(0, 0, -53.2, 3, 1.4, 4.4), box(0, 0, -60.4, 3, 1.4, 5.2), // Two blocks with 2.4 m between them, and a drop of 1.4 m at the end.
+  box(0, 0, -53.2, 3, 1.4, 4.4), box(0, 0, -60.25, 3, 1.4, 5.5), // Two blocks with 2.1 m between them, 70 percent of a held hop, and a drop of 1.4 m at the end.
 ];
 export const PLACE: Place = { ground, boxes: [...poles, ...walls, roof, ...steps] };
 
