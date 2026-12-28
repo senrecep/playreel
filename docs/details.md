@@ -38,11 +38,27 @@ Models and people:
 - "Model a wooden crate for my game and export it as GLB."
 - "Model this chair from my front and side pictures, and measure how close it is."
 
+## What is in the scenes
+
+These are the techniques that the front page switches off on the left:
+
+- **Lake:** displacement, rock and moss textures, cut-out needles, grass, soft shadows, light through leaves, a mirror, waves, mist and lit windows.
+- **Street:** light from signs, houses that differ, brick, a wet road, rings in the puddles, rooms behind the windows, cones of light, two kinds of shadow, darker doorways, glow, people, drops on the lens and colour grading. The rain is off too.
+- **Dungeon:** displaced stones, torch shadows, light from the walls, moonlight, darker joints, noise, moss, cracks, puddles, glass, mist, halos and grading. Its army has 420 skeletons.
+
+There is also [a hero seen from behind](../skills/game/references/third-person.md), with a camera that gives way to your hand, and [a wide world](../skills/game/references/open-world.md) with far places that you see and walk to.
+
+At 2560x1440 on the RTX 4060 the lake takes 8.0 to 8.7 ms, the street 11.2 and the dungeon 12.8.
+
+The slow town also loaded 295.8 MB, because it came as a model and PNG pictures. That is the worst case. Made by code instead, the town and the game are 1.08 MB. With the processor slowed six times it went from about 1 to between 15 and 29 frames per second.
+
 ## How it works
 
 - **The rules are separate from the picture.** They run without a browser or a window, so a bot can play 100 games in a few
   seconds and show whether the game can be won and lost.
 - **Steps are fixed and random numbers have a seed.** The same input gives the same game, so a bug can be repeated.
+- **Each new game gets a budget.** You agree on [time, draws, triangles and download](../skills/playreel/references/brief.md) before it starts, and a test fails when a picture or the page grows past it.
+- **Each technique is measured.** You get the share of pixels that changed and the time on the graphics card. One that changes nothing is taken out again, and the pages say which those were.
 - **Pictures are part of the test.** Every play test saves screenshots, and Claude has to open them. Scripts count the pixels that an effect changes, and find a
   single wrong frame or flicker in a film.
 - **Your computer is not the only one.** The page tests also slow the processor down six times and press buttons with two fingers on a small screen. For old
@@ -79,9 +95,20 @@ For a large game there is [a way to work with several agents](../skills/playreel
   and one from NVIDIA were tried, not those of AMD and Intel.
 - The cinematic template gives you low sun, haze, long shadows and motion blur without a single downloaded file.
 
+## Work on the repository
+
+```
+node tests/scripts.mjs
+claude plugin validate .
+```
+
+The first command tests the helper scripts and the links between the skills. It needs ffmpeg, npm with a network connection, and a git clone: in a ZIP download the size check fails.
+Where Blender is installed, it tests the model check too. `tools/pictures.mjs` takes the pictures of the front page again.
+
 ## The pictures
 
 The pictures of the front page come from the templates, with their interface hidden and nothing painted in but the captions. `tools/pictures.mjs` plays the games, takes the pictures and lays them out.
 The film grain is off in the moving one, because grain doubles the size of the file. `ride.jpg` is from a game that an agent made from the cinematic template, without downloaded models or pictures.
+`yard.jpg` is from the trial in [the page for existing games](../skills/game/references/existing-game.md). That test game is not in this repository. The two pictures show the same moment, the second with the floor wet all over.
 `techniques.jpg` is the scene of "Twelve for the scene" in [the techniques](../skills/game/references/techniques.md).
 `preview.jpg` is the picture for links to the repository.

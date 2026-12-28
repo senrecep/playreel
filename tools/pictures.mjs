@@ -79,17 +79,20 @@ async function shoot(browser) {
 
 const STYLE = `*{margin:0;box-sizing:border-box}body{background:#15171a;color:#f4f1ea;font:600 36px/1 "Open Sans Condensed","Open Sans",sans-serif;font-stretch:75%}img{display:block;width:100%}
 .bar{height:64px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;white-space:nowrap}.red{color:#ff6a55}.two{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.large .bar{font-size:54px;height:92px}.large .red{color:inherit}
 .cut{position:relative}.cut img+img{position:absolute;inset:0;clip-path:polygon(0 0,57% 0,43% 100%,0 100%)}`;
 const src = (name) => `<img src="/shots/${name}.png">`, bar = (left, right = '') => `<div class="bar"><span>${left}</span><span class="red">${right}</span></div>`;
 const cut = `<div class="cut">${src('race-10')}${src('race-0')}</div>`;
 const pair = (name, off, on) => `<div>${src(`${name}-off`)}${bar(off)}</div><div>${src(name)}${bar(on)}</div>`;
-const number = (picture, big, rows, red) => `<div>${src(picture)}<div style="padding:26px 28px 30px"><div style="font-size:104px;font-weight:800" class="${red}">${big}</div>
-  <div style="margin:10px 0 24px">pictures a second</div>${rows.map((r) => `<div style="border-top:2px solid #3a3e44;padding:13px 0">${r}</div>`).join('')}</div></div>`;
+const number = (picture, big, rows, red) => `<div>${src(picture)}<div style="padding:26px 28px 14px"><div style="font-size:150px;font-weight:800" class="${red}">${big}</div>
+  <div style="margin:12px 0 28px;font-size:54px">frames per second</div>${rows.map((r) => `<div style="border-top:2px solid #3a3e44;padding:18px 0;font-size:54px">${r}</div>`).join('')}</div></div>`;
 const SHEETS = {
   // 7 and 150, and the rows below: the table in fast.md
-  'speed.jpg': [1280, `<div class="two">${number('slow', '7', ['134 ms of the processor', '10,662 draws', '295.8 MB to load'], 'red')}${number('fast', 'over 150', ['5 ms of the processor', '479 draws', '1.08 MB to load'], '')}</div>`],
-  'before-after.jpg': [1280, `<div class="two">${pair('lake', '10 techniques off', 'The same second, all on')}${pair('street', '14 techniques and rain off', 'The same second, all on')}${pair('dungeon', '13 techniques off', 'The same second, all on')}</div>`],
-  'race.jpg': [1280, cut + bar('“This is what I got”', 'Ten words later')],
+  'speed.jpg': [1280, `<div class="two">${number('slow', '7', ['CPU 134 ms', '10,662 draw calls'], 'red')}${number('fast', '150+', ['CPU 5 ms', '479 draw calls'], '')}</div>`],
+  'before-after.jpg': [1280, `<div class="two large">${pair('lake', '10 techniques off', 'All on')}${pair('street', '14 and rain off', 'All on')}${pair('dungeon', '13 techniques off', 'All on')}</div>`],
+  // The trial in existing-game.md. Its game is not in this repository, so without its two shots the old picture stays.
+  ...(existsSync(join(shots, 'yard.png')) && { 'yard.jpg': [1280, `<div class="two large">${pair('yard', 'Before', 'Rain, a mirroring floor')}</div>`] }),
+  'race.jpg': [1280, cut + bar('“This is what I got”', 'Ten techniques later')],
   'preview.jpg': [1280, `<div style="height:640px;overflow:hidden"><div style="height:480px;overflow:hidden">${cut}</div><div style="padding:14px 36px;display:flex;align-items:center;gap:56px"><b style="font-size:112px;font-weight:800">playreel</b>
     <span style="font-size:47px;line-height:1.2">Claude Code builds your game,<br>plays it and looks at the pictures.</span></div></div>`],
 };
