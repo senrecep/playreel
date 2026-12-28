@@ -32,9 +32,10 @@ Open Claude Code in the folder of your game and say one of these:
 
 ![The same second of a small delivery game, twice. Before: a red box van on a flat grey road between plain houses and cone trees. After: tyre-worn asphalt, brick and tiled roofs, fir trees with needles, high grass, long shadows, and hills under a cloudy sky.](docs/van.jpg)
 
-A plain weekend game, written for this trial. "It looks like plastic" brought fourteen techniques, from a tone curve to grass and hills on the horizon, while the rules, the van and the village stayed where they were.
+A plain weekend game, written for this trial. Against "it looks like plastic" we added fourteen techniques in a few batches, from a tone curve to grass and hills on the horizon, while the rules, the van and the village stayed where they were.
 It took six changed lines in the game and one new file, with nothing downloaded, on the usual `WebGLRenderer` of three.js.
-The card now needs 12 ms a frame instead of about 2, on an RTX 4060 at 2560x1440. Each technique has a switch, so you can drop what is too dear.
+We wrote the game and the new look ourselves, and the game already had a name for each material and mesh, so yours may need more than six lines.
+The card now needs about 12 ms a frame instead of about 2, on an RTX 4060 at 2560x1440. Each technique has a switch, so you can drop what is too dear.
 
 [Both versions are here to run](docs/van), and [this page](skills/game/references/existing-game.md) says what each part needs.
 **No large game by somebody else was tried yet,** so start on a branch.

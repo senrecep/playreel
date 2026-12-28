@@ -6,7 +6,7 @@
     {
       "name": "playreel",
       "source": "./",
-      "description": "Make a game, or a game you already have, look better and run faster. Claude adds one technique at a time, plays the game, and shows the change as a picture and a number. Also videos, animations and 3D assets"
+      "description": "Make a game, or a game you already have, look better and run faster. Claude adds one technique at a time, plays the game, and shows the change as a picture and a number. The cures for look and speed are written for three.js. Also videos, animations and 3D assets"
     }
   ]
 }

@@ -20,6 +20,15 @@ beat memory, because most examples on the web are for Phaser 3.
 - Remove listeners on global objects in the `SHUTDOWN` event. Otherwise each restart adds another one.
 - `roundPixels` is off by default. For pixel art set `pixelArt: true` in the game config.
 
+## "It looks flat", "it is slow"
+
+`techniques.md` and `fast.md` are written for three.js, and their code does not run in Phaser. The rule in `techniques.md` holds: one thing at a time, the same moment before and after, switch it off and count.
+In `fast.md` the first table holds: find out whether the processor, the draws or the pixels are the cause. Most of the other words need a 3D scene. For these Phaser has its own way, in its guides and not tried here:
+
+- **Normal maps and lamps:** `lighting`. WebGL only. Call `this.lights.enable()` first, or what is lit turns black.
+- **Bloom, colour grading:** `filters-and-postfx`. Each active filter costs a draw call and a picture of its own, so put it on the camera and not on every sprite.
+- **Object pooling:** `groups-and-containers`.
+
 ## Physics
 
 The template moves things itself, which is enough for arcade rules and keeps the bot fast. When you need slopes, stacks

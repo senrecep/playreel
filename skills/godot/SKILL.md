@@ -91,8 +91,19 @@ draws each thing between its last two places, by `Engine.get_physics_interpolati
 | People, dwarfs, animals: anything with a skeleton | `../assets/references/characters.md` |
 | The player sees through the eyes of the character | `../game/references/first-person.md`, and copy `first-person/viewmodel.gd` (`../game/references/gun-in-view.md`) |
 | A 3D scene that should look like a film, weather, time of day | `../game/references/cinematic.md` |
+| "It looks like plastic", "it is slow" | `../game/references/techniques.md`, `../game/references/fast.md`, and "Look and speed" below |
 | Puzzles, waves of enemies, enemy behaviour, levels, story | `puzzle.md`, `waves.md`, `enemies.md`, `levels.md`, `story.md` in `../game/references/` |
 | None of these covers it: an add-on, a level editor, a large landscape | `../playreel/references/more-tools.md` |
 
 The pages of `playreel:game` show TypeScript. Take the numbers and the logic, and write them in GDScript. Where they say `tuning.ts`, use the
 constants at the top of `sim.gd`. Numbers that only the view needs, such as shake, go to the top of `main.gd`.
+
+### Look and speed
+
+Those two pages are written for three.js. Their code, numbers and `measure.mjs` do not carry over. The words, the order, the usual failures and the rule do: one thing at a time, the same moment before and after, switch it off and count.
+This is from Godot's documentation and was not tried here:
+
+- **Look, in 3D.** `Environment` holds the tone curve (`tonemap_mode`), `ssao_enabled`, `glow_enabled` and `fog_enabled`, and `StandardMaterial3D` the normal and roughness pictures. The Compatibility renderer has no volumetric fog,
+  no screen space reflection and no subsurface scattering.
+- **Speed.** Read `Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)` first. `MultiMeshInstance3D` draws equal things together, but shows all of them or none, so make one for each place.
+  Godot leaves out what is outside the view by itself, and a model imported as glTF gets its levels of detail by itself.
