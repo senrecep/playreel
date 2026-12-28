@@ -122,3 +122,6 @@ Text is a third bigger than the file, so shrink the pictures inside a model with
 
 A budget that runs on phones: under 100 draw calls, under 200,000 triangles in view, textures of 1024 pixels.
 Read `renderer.info.render` for the real numbers.
+
+Count megabytes too. On the card a picture without compression takes width x height x 4 x 1.33 bytes, however small its file is: 2048 squared 22 MB, 1024 squared 5.6. Add them up with the shadow maps and the
+screen buffers, and write the sum into the plan. Too much closes the tab of a phone without an error. No limit was measured here.

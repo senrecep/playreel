@@ -8,6 +8,17 @@ R="<this skill>/templates/rules"
 cp "$R"/src/{search,levels,maps}.ts src/ && cp "$R"/tests/levels.ts tests/ && node tests/levels.ts
 ```
 
+## First minutes
+
+One new thing at a time: tried where nothing can go wrong, then needed, then turned round, then mixed with an older one. Fill this in before you build, one line for each action in the menu:
+
+| Action | Safe to try | Needed | Turned | First used by strangers, s |
+|---|---|---|---|---|
+| Hop | A low step in the open | The gap before the first lamp | A gap with a ceiling | 14, 9, never |
+
+The last column comes from `first` in the last line of `trial.mjs` (`playreel:playtest`). An action that most never use is not found: change its place, not the text. There is no limit in seconds. An AI
+reads the list of keys better than people do, so this shows what nobody discovers, not what is hard to grasp.
+
 ## Jumps
 
 - Measure the jump, do not calculate it. Run 240, jump 420, gravity 980 gives 90 px high and 206 px far on paper. In steps of 1/60 s it is
@@ -15,7 +26,6 @@ cp "$R"/src/{search,levels,maps}.ts src/ && cp "$R"/tests/levels.ts tests/ && no
 - Move the player with `move()` from `levels.ts`, or put your own movement into it. Otherwise the test proves another game.
 - The reach depends on the height of the landing. Measured in tiles of 48 px: 5.1 two tiles lower, 4.2 level, 3.5 one tile higher.
 - Starting values: 70 percent of the reach on the way that everybody must take, up to 95 percent for extras. `finish(rows, 0.7)` checks it.
-- To choose a jump of height h that takes t seconds to the top: gravity = 2h / t², start speed = 2h / t.
 - `finish()` does not see walls and ceilings in the way of a jump. Let the bot play each level as well.
 
 ## Keys, doors and pace
@@ -54,8 +64,7 @@ create(): void {
   `InstancedMesh`. Godot was not tried. Let a test check that the outer wall has no hole.
 
 `generate()` learns from a small example which 3x3 pieces fit together. The idea is from WaveFunctionCollapse by mxgmn (MIT). It knows nothing
-about a way through, so always run `longestWay()` and drop what fails. Measured with the example of rooms and corridors: 100 of 100 maps were
-made, 63 ms each, and only 21 were usable. An example of an island with a closed edge gave 0 of 100. Treat everything outside the map as wall,
+about a way through, so always run `longestWay()` and drop what fails: of 100 maps with rooms and corridors 21 were usable, of an island with a closed edge none. Treat everything outside the map as wall,
 because open ground can touch the edge.
 
 ## Can it be found, not only reached

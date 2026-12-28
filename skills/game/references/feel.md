@@ -1,6 +1,6 @@
 # Feel
 
-Work on this after the rules are fun with circles. The numbers are starting values from taste, not measurements. Put them into
+The rows marked Rules and the camera belong to the first grey version, all else comes after the rules are fun with circles. The numbers are starting values from taste, not measurements. Put them into
 `tuning.ts` (in Godot: the constants at the top of `sim.gd`), press T in the running game and move the sliders.
 
 | Effect | Start with | Where |
@@ -50,7 +50,6 @@ picture to the next, and by less than 0.1 when drawn between two steps. The pric
 
 - **Mix** places, times and turns. A turn goes the short way round, or a body spins once when its angle jumps from 180 to -180 degrees.
 - **Never mix** a pose, the time inside a pose that has just changed, a jump to another place, a cut in a film, or something born in this step. They come from the last step.
-- A jump shorter than a fast step is not seen by its distance. Count jumps in the state, and compare the count.
 - `trembles` in `tests/pace.ts` runs the real loop at 60 to 144 pictures a second, even and uneven, and fails above 1 percent. Call it in `tests/bot.ts` for each thing that moves by itself: a door, the camera, the eye of a film.
 - Where a body leaves a list, those behind it move up. Find the last place of a body by its number and never by its place in the list, in `between()` and in the view: `still` in `parts.md`.
 - The camera reads `harness.shown` too, never `sim.state`. One follows the picture and the other the rules, so together they tremble again.
@@ -58,7 +57,7 @@ picture to the next, and by less than 0.1 when drawn between two steps. The pric
 **A follower stays behind.** A camera, a hip or a door on `x += (goal - x) * (1 - Math.exp(-k * dt))` is `speed / k` late while the goal moves: at 3 m/s and k = 6 half a metre. A stiffer
 one trembles. Aim ahead instead, at `goal + speedOfGoal / k`. Then it arrives without delay and stays soft.
 
-**Never start a running clip again from its beginning.** Two rolls or two shots in a row throw the body from the last pose to the first: "In three.js" in `characters.md` of `playreel:assets`.
+**Never start a running clip again from its beginning,** or the body jumps: "In three.js" in `characters.md` of `playreel:assets`.
 
 ## Rules
 
@@ -69,7 +68,9 @@ one trembles. Aim ahead instead, at `goal + speedOfGoal / k`. Then it arrives wi
   `use('shake', (on) => ...)`. Never flash more than three times per second.
 - Vary repeated sounds: three to five versions, and a random pitch within 5 percent.
 - Send every sound into a channel of `sound.ts`. It also starts the audio at the first tap or key, because browsers block it before.
-- Teach by the first ten seconds of the level, not by a page of text.
+- Teach by the first ten seconds of the level, not by a page of text: "First minutes" in `levels.md`.
+- Movement, jump and camera act on the press, menus on the release. No smoothing on aim or on a camera that a hand moves. Count the steps from the key to the first change:
+  with `advance(17)` it is one, and `tests/play.spec.ts` asks for it. The rest, screen and keyboard, shows only a film of finger and picture at 240 pictures a second.
 
 ## Text and buttons over the game
 
@@ -94,6 +95,5 @@ The web template follows the first three rules, and its tests check them at 390x
 - **Text that is written into** has at least 16 pixels, or the iPhone zooms in to it.
 - **A swipe that begins on a slider moves the list,** not the value. `touch-action` does not do this: Chromium 161 sets the value at the first touch, whatever it says. `touch.ts` remembers
   the value on `pointerdown` and puts it back on `pointercancel`, which comes when the list moves. If you draw your own slider, decide by the direction after the first 8 pixels.
-- Without zoom, people who see badly lose a help. Keep the menu text at 16 pixels or more.
 - Put the buttons on the arc of each thumb, near the lower corners. Keep displays small and at the edges, never over the hero, who stands in the middle.
-- A game that needs width can ask for the phone to be turned, or turn the page with CSS. The second way has a price: Chromium then no longer moved lists and sliders, and both were written by hand.
+- A game that needs width asks for the phone to be turned. Turned with CSS instead, Chromium no longer moved lists and sliders.

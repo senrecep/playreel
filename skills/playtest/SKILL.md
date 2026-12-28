@@ -125,7 +125,13 @@ node "<this skill>/scripts/trial.mjs" start http://localhost:4181 -o trial/1/pla
 - Ask what he saw, where he wanted to go and why. That is the use of it: the first four strangers all failed on a way that 195 of 200 imitated players had climbed.
 - A visible window locks the mouse only while it is in front. For a WebGL game that needs the lock take `--headless`. It needs the hook of the web template. The script was tried by hand on
   Linux with the 2D and the 3D starter and a small first-person walk, where one of six visible windows did not get the lock. The strangers of these numbers used an earlier one.
-- It is cheaper to ask with pictures first: "Can it be found" in `levels.md` of `playreel:game`. A person who has never seen the game still tells you more.
+- It is cheaper to ask with pictures first: "Can it be found" in `levels.md` of `playreel:game`.
+
+**Then real people,** who tell you more. Give the owner these lines, because often only they can do it:
+
+- Say only "please play". Do not help and do not explain. Note the second and the place of each stop. If the game records their way, say so before.
+- Ask afterwards "What happened there?" and "What did you want to do?", never "Did you like it?".
+- Write three columns: what they did, what they said, what we think is the cause. Three to five people, then the repair, then new people.
 
 ## 6. Report
 

@@ -35,43 +35,45 @@ For a hero seen from behind read `references/third-person.md`.
 | `src/sim.ts` | The rules. No engine, no page, no clock |
 | `src/tuning.ts` | Every number a designer would change |
 | `src/main.ts` | The view: draws the state and plays effects |
-| `src/input.ts`, `src/touch.ts` | Keyboard and touch, turned into one neutral input. Buttons that work while the other thumb steers |
+| `src/input.ts`, `src/touch.ts` | Keyboard and touch, turned into one neutral input |
 | `src/harness.ts` | Fixed steps, pause, the saved round, and `window.__GAME__` for tests |
 | `src/steps.ts` | Draws the picture between two steps, so nothing trembles on a screen of 75 to 144 pictures a second |
-| `src/menu.ts`, `src/settings.ts` | The pause menu, its settings and the list of keys |
+| `src/menu.ts`, `src/settings.ts` | The pause menu and its settings. The list of keys comes from `ACTIONS` in `input.ts` |
+| `src/text.ts` | Every word the player reads. For another language translate this file and `index.html` |
 | `src/sound.ts` | A volume for each channel, with placeholder tones |
 | `src/saves.ts` | Saves that survive a full storage, a broken file and an update |
-| `src/loading.ts` | The bar of the loading screen, which is in `index.html` with its error messages |
+| `src/loading.ts` | The bar of the loading screen, which is in `index.html` |
 | `src/update.ts` | Offers a new version while an old one is open. Only in `npm run release` |
 | `src/panel.ts` | Sliders for every number in `tuning.ts`, opened with the T key. A release build leaves it out |
 | `src/replay.ts` | Records a round as a seed, the inputs and the number changes |
 | `tests/bot.ts` | Plays 100 seeded games without a browser |
 | `tests/play.spec.ts` | Plays the real page and saves screenshots |
-| `tests/shell.spec.ts` | Menu by keys and touch, two fingers, two tabs, a slow processor, settings and round after a reload, a start that fails |
+| `tests/shell.spec.ts` | Menu, words, two fingers, two tabs, settings and round after a reload, a start that fails |
 | `tests/replay.ts` | Plays a saved round again without a browser: `npm run replay -- round.json` |
 | `tests/live.mjs` | Plays the built file with real keys and a real clock: `npm run live -- ArrowRight` |
 
 ## Order of work
 
-1. **Rules first.** Write `sim.ts` for the smallest version that can be won and lost. Draw circles and boxes.
+1. **Rules first.** Write `sim.ts` for the smallest version that can be won and lost. Draw circles and boxes. The rows marked Rules and Camera
+   in `references/feel.md` belong here, before anybody judges the core.
 2. **Bot.** Teach `tests/bot.ts` to play it. Run `npm run bot` and read the wins, the losses and the length.
-   Fix the balance in `tuning.ts`. Then let the bot decide from the state of 18 steps ago, which is a
-   reaction time of 300 ms, and compare. If both live equally long, the
-   difficulty is only decoration. If the fast one dies at the first danger, the start is unfair.
+   Fix the balance in `tuning.ts`. Then let the bot decide from the state of 18 steps ago, a reaction time of 300 ms.
+   If both live equally long, the difficulty is only decoration. If the fast one dies at the first danger, the start is unfair.
    `happened` counts how often each entry of `EVENTS` in `sim.ts` came. The bot fails for one that never does, because players would not see it either.
-3. **Play it in the page.** Run `npm run play`, then open the pictures in `shots/`. Make a contact sheet of the
-   burst with `playreel:playtest`.
+3. **Play it in the page.** Run `npm run play`, then open the pictures in `shots/`, the burst as a contact sheet (`playreel:playtest`).
 4. **Show the person the grey version.** Ask whether the core action is worth keeping. Changing it later costs more.
    Give an address that stays still while you work: `npm run stable`, see `references/ship.md`.
    Let them press T, move the sliders and send you "Copy changes". A round that went wrong comes back with "Save replay".
 5. **Art and sound, one at a time**, from `playreel:assets`. Look at each one in the game before you add the next.
-6. **Feel.** Read `references/feel.md`.
+6. **Feel.** The rest of `references/feel.md`.
 7. **Screens.** Title and end. The menu, the settings, the saved round and the loading screen are already there: "What the template already has" in
    `references/parts.md` says what to change with your rules. "No interface" is a wish for the picture during play, so keep the
    menu. Check 390x844, 744x340 (a phone on its side with the bars of the browser) and 1440x900.
 8. **Build and ship.** `npm run typecheck && npm run build`, then `PLAYREEL_BUILD=1 npm run play` against the build.
    In PowerShell: `$env:PLAYREEL_BUILD=1; npm run play; Remove-Item Env:PLAYREEL_BUILD`.
    Run `npm run live` for the real speed. Read `references/ship.md`.
+
+When two rules collide: safety and saves, controls, readability, steady rhythm, look, extras. Speed work beyond the budget waits for a measurement.
 
 ## Rules the tests depend on
 
@@ -99,12 +101,12 @@ For a hero seen from behind read `references/third-person.md`.
 | Writing three.js code, physics or models | `references/three.md` |
 | It should look like a film: low sun, haze, speed | `references/cinematic.md` |
 | It should look like a photograph, or a 3D game needs a frame budget. What a view costs: `scripts/measure.mjs` | `references/photoreal.md` |
-| "Make it realistic", or it looks like plastic: techniques by name, from normal mapping and ambient occlusion to screen space reflection, motion blur and volumetric fog, with code, cost and usual failure | `references/techniques.md` |
+| "Make it realistic", or it looks like plastic: techniques by name, with code, cost and usual failure | `references/techniques.md` |
 | Mountains, forest, meadow, a lake: ten techniques by name, and a place that runs | `references/landscape.md` |
-| A car race with rivals, clouds with a body, light that bounces, a wet road, spray: ten words, one after the other, on one picture | `references/race.md` |
-| The sun goes down while one looks: golden hour, sunset, blue hour, stars and moon | `references/evening.md` |
+| A car race with rivals, clouds with a body, light that bounces, a wet road, spray | `references/race.md` |
+| Golden hour, sunset, blue hour, stars and moon | `references/evening.md` |
 | A car, mud with tyre marks, puddles, spray, hazy distance | `references/offroad.md` |
-| A city, a night, wet ground, many lamps, rooms behind windows, water on the lens: a street in the rain that runs | `references/night-street.md` |
+| A city, a night, wet ground, many lamps, rooms behind windows, water on the lens | `references/night-street.md` |
 | A hall by torchlight, many lamps with shadows, a walking crowd or army, fire that gives light | `references/dungeon.md` |
 | "It is slow", it stutters, it takes long to open, the laptop gets hot: what to measure, and twelve words from frustum culling to procedural generation | `references/fast.md` |
 | One of `templates/parts/` alone: a person made by code, rain rings, wet lens, planar or traced mirror, motion blur, fewer pixels on a slow machine | `references/parts.md` |

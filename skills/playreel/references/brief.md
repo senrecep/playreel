@@ -5,7 +5,7 @@ agents". The plan fits on one page. Show it and get a yes before you build.
 
 ## 1. One sentence
 
-- **Game:** the player does *this* to get *that*, while *something* gets in the way.
+- **Game:** the player does *this* to get *that*, while *something* gets in the way. Two more lines, with your guess: "The player should feel *this*", and "Not in this game: three things". Later wishes are measured against them.
 - **Video:** after watching, the viewer knows or feels *this*.
 
 If the sentence needs an "and also", cut the idea in half and keep the better part.
@@ -106,12 +106,12 @@ List everything that will be seen or heard, the biggest on the screen first:
 
 ## 7. The order
 
-Start with the part you are least sure of: the character that has to walk, the rule that has to be fun, the picture you may not find. Build
+Start with the part you are least sure of: the character that has to walk, the rule that has to be fun, the picture you may not find. Write it as a question first,
+such as "is turning at full speed fun without enemies?", and when you stop. A good sign: the person plays another round without being asked. Then build
 one finished minute or one finished level, show it, and then make the rest like it.
 
 **Never show a grey version alone.** Boxes without surfaces are the right first step, and people take them for the result. Put a target picture next to it:
-a painted frame, a photo with the right light, or one corner that is finished. Say in one line what the grey version is there to answer, such as
-"is the walk too long?".
+a painted frame, a photo with the right light, or one corner that is finished. Say in one line which question it answers.
 
 ## 8. A request that cannot be misread
 

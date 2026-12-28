@@ -14,9 +14,15 @@ Write these as named scenes (`scenario`) before you build the place, and take al
 | Far, where the player first sees it | Outline, haze, patterns that end or repeat |
 | Against the sun | Glare, outline of the hero, glowing dust |
 
-What no scene shows, nobody checks. Two more pictures pay off: footprints and other marks in the ground from two directions of the sun, and a far
-model next to the near one at the
-distance where they change.
+What no scene shows, nobody checks.
+
+**The small grey picture.** Hero, goal and danger must stand out without colour and detail. Show only this one to somebody fresh: "Where is the player? What is dangerous?" Dark scenes fail on purpose.
+
+```
+ffmpeg -i shot.png -vf "scale=160:-1,gblur=1,format=gray,scale=960:-1:flags=neighbor" small.png
+```
+
+Colours of surfaces made in code stay between about 50 and 240 of 255, or no light looks right on them. Metal and lamps are exempt.
 
 ## Numbers first
 
@@ -78,7 +84,6 @@ colours last, because each colour is only right in the light it was chosen in.
 | Ripples stop at a distance, and the ground behind is smooth | One wave size, faded out at 34 m | Three sizes that take over from each other: 0.1 m waves up to 70 to 130 m, 4 times as long from 9 to 420 m, 16 times as long from 90 to 1100 m |
 | Carving looks like corduroy or a wooden board | Lines at even distances | One large motif, a few small ones, and lines that start, fork and end. Look at it from the distance of play |
 | Masonry looks printed | Every block has the same size and place | Courses of 1.8 to 2.4 m, blocks 2.5 to 5 m long, each moved by 1 to 4 cm, brightness 12 percent up or down |
-| Beams are black after baking | Only the corners were sampled, and those sit inside other parts | Start the samples a little towards the middle of the face. `inspect_glb.py` names faces that stayed black |
 | Smears run the wrong way | The vertical motion is upside down in the blur | Check blur with a camera that only looks up |
 | Dust looks like flames | It was coloured in an older, darker light, in round clouds in front of a dark dune | Light it with the same sun as the ground, never brighter than sunny sand. Stretch it along the wind, opacity at most 0.45 |
 | Footprints are neon rings | A low sun hits the steep rim head-on | Flatten the slope for the light only: `slope / (1 + 2.4 * length(slope))`. Break the rim with noise, never a closed ring |

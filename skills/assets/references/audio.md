@@ -6,6 +6,7 @@
   For a claude.ai artifact use MP3 or WAV, as `ship.md` in `playreel:game` says.
 - Browsers start sound only after a tap or a key press.
 - Mix: voice loudest, effects next, music about 12 dB below the voice. Give the player separate volume settings.
+- Rank the sounds: danger is louder than the rest, or the rest gets quieter while it lasts. `sound.ts` of the web template keeps the sum below the limit, and it cannot say what matters.
 
 ## Loops
 
