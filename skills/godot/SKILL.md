@@ -39,6 +39,9 @@ Three results from Godot 4.8 on macOS:
 
 ## Order of work
 
+Before you build, show three lines filled in with your best guess, even when the person brings a finished design: "The player should feel *this*", "Not in this game: three things", and the one question that the first version answers.
+If you write a brief, put them in it, so that one yes covers both. Otherwise go on, and change them when the person objects. Measure later wishes against them.
+
 1. Write the rules in `sim.gd`. In the same step cut `main.gd` down to `extends Node2D`, the `preload` of `sim.gd` and `var sim := Sim.new(1)`.
    The old view names constants that are gone, and then the import fails and no test runs. Keep the names `phase`, `time`, `events`,
    `restart(seed)` and `step()`: the test scripts use them.

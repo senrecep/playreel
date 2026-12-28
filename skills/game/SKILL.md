@@ -70,6 +70,9 @@ What to do when a number is broken, and what each cure gave: `references/fast.md
 
 ## Order of work
 
+Before you build, show three lines filled in with your best guess, even when the person brings a finished design: "The player should feel *this*", "Not in this game: three things", and the one question that the first version answers.
+If you write a brief, put them in it, so that one yes covers both. Otherwise go on, and change them when the person objects. Measure later wishes against them.
+
 1. **Rules first.** Write `sim.ts` for the smallest version that can be won and lost. Draw circles and boxes. The rows marked Rules and Camera
    in `references/feel.md` belong here, before anybody judges the core.
 2. **Bot.** Teach `tests/bot.ts` to play it. Run `npm run bot` and read the wins, the losses and the length.

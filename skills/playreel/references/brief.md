@@ -5,7 +5,7 @@ agents". The plan fits on one page. Show it and get a yes before you build.
 
 ## 1. One sentence
 
-- **Game:** the player does *this* to get *that*, while *something* gets in the way. Two more lines, with your guess: "The player should feel *this*", and "Not in this game: three things". Later wishes are measured against them.
+- **Game:** the player does *this* to get *that*, while *something* gets in the way. Three more lines, with your guess: "The player should feel *this*", "Not in this game: three things", and the question that the first version answers (section 7). Later wishes are measured against them.
 - **Video:** after watching, the viewer knows or feels *this*.
 
 If the sentence needs an "and also", cut the idea in half and keep the better part.
