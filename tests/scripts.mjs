@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { stripTypeScriptTypes } from 'node:module';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { mock } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { createContext, runInContext } from 'node:vm';
@@ -12,6 +12,9 @@ import { createContext, runInContext } from 'node:vm';
 const root = resolve(import.meta.dirname, '..');
 const work = mkdtempSync(join(tmpdir(), 'playreel '));   // the space is deliberate
 const script = (path) => join(root, 'skills', path);
+const all = readdirSync(join(root, 'skills'), { recursive: true }).map((f) => f.replaceAll('\\', '/')).filter((f) => !/node_modules|\.omc/.test(f)), pages = all.filter((f) => f.endsWith('.md'));
+const skills = readdirSync(join(root, 'skills')).filter((n) => !n.startsWith('.')), read = (...path) => readFileSync(join(root, 'skills', ...path), 'utf8');
+const plain = (text) => text.replace(/\s+/g, ' ').replace(/[`*]/g, ''); // how a title reads when somebody quotes it
 const run = (command, args, cwd = work) => {
   const r = spawnSync(command, args, { cwd, encoding: 'utf8', timeout: 120_000, shell: false });
   if (r.error) throw r.error;
@@ -577,21 +580,79 @@ save("walker.glb")
     const entry = JSON.parse(readFileSync(join(work, 'assets.ledger.json'), 'utf8')).find((e) => e.file === 'src/scan.png');
     assert.deepEqual([entry.author, entry.licence, entry.source], ['Author 1', 'CC-BY-4.0', all[0].viewerUrl]);
   },
-  'plugin files and links between skills are intact'() {
+  'plugin files are intact, and no page names a file that is missing'() {
     for (const f of ['plugin.json', 'marketplace.json']) JSON.parse(readFileSync(join(root, '.claude-plugin', f), 'utf8'));
-    for (const name of readdirSync(join(root, 'skills')).filter((n) => !n.startsWith('.'))) {
-      const text = readFileSync(join(root, 'skills', name, 'SKILL.md'), 'utf8');
-      assert.match(text, new RegExp(`^---\\r?\\nname: ${name}\\r?\\ndescription: .{40,}`));
-      for (const [, path] of text.matchAll(/`((?:references|scripts|templates|template)\/[^`\s]*)`/g)) {
-        assert.ok(existsSync(join(root, 'skills', name, path)), `${name}: ${path} is missing`);
-      }
-    }
-  },
-  'every page that a page names exists'() {
-    const pages = readdirSync(join(root, 'skills'), { recursive: true }).filter((f) => f.endsWith('.md') && !/node_modules|\.omc/.test(f));
-    const known = new Set([...pages.map((f) => basename(f)), 'README.md', 'CREDITS.md', 'LICENSE.md', 'facts.md', 'NOTES.md', 'CLAUDE.md', 'AGENTS.md', 'wall-of-shame.md', 'CATALOG.md']);   // files of a project or of another repository
+    for (const name of skills) assert.match(read(name, 'SKILL.md'), new RegExp(`^---\\r?\\nname: ${name}\\r?\\ndescription: .{40,}`));
+    const elsewhere = new Set(['README.md', 'CREDITS.md', 'LICENSE.md', 'facts.md', 'NOTES.md', 'CLAUDE.md', 'AGENTS.md', 'wall-of-shame.md', 'CATALOG.md']);   // files of a project or of another repository
+    const known = new Set(pages.map((f) => basename(f))), lost = [];
     for (const page of pages) {
-      for (const [, name] of readFileSync(join(root, 'skills', page), 'utf8').matchAll(/`(?:[^`\s]*\/)?([\w-]+\.md)`/g)) assert.ok(known.has(name), `${page} names ${name}`);
+      const text = read(page), skill = page.split('/')[0];
+      for (const [, name] of text.matchAll(/`(?:[^`\s]*\/)?([\w-]+\.md)`/g)) if (!known.has(name) && !elsewhere.has(name)) lost.push(`${page}: ${name}`);
+      // Paths from this skill, with or without its name before them. `playreel:game` beside one, or in the line above, means that it stands there. The list of tools names files of others.
+      if (!page.endsWith('tool-list.md')) for (const [n, line] of text.split('\n').entries()) for (const [, own, path] of line.matchAll(/(<this skill>"?\/|[`"/ ])((?:references|scripts|templates|template)\/[\w./{},-]*[\w}])/g)) {
+        if (own === '/' || path.includes('NAME')) continue; // the end of a longer path, of another place
+        const [, before, list, after] = path.match(/^([^{]*)(?:\{([^}]*)\})?(.*)$/), spelled = list ? list.split(',').map((one) => before + one + after) : [path];
+        const homes = [skill, ...skills.filter((other) => (text.split('\n')[n - 1] + line).includes(`playreel:${other}`))];
+        for (const one of spelled) if (!all.some((f) => homes.some((home) => f === `${home}/${one}` || f.startsWith(`${home}/${one}.`)))) lost.push(`${page}: ${one}`);
+      }
+      for (const [, path] of text.matchAll(/\]\((?!https?:|#|mailto:)([^)\s]+)\)/g)) if (!existsSync(join(root, 'skills', dirname(page), path))) lost.push(`${page}: ${path}`);
+    }
+    for (const [, path] of readFileSync(join(root, 'README.md'), 'utf8').matchAll(/\]\((?!https?:)([^)\s]+)\)/g)) if (!existsSync(join(root, path))) lost.push(`README.md: ${path}`);
+    assert.deepEqual(lost, []);
+  },
+  'every page is reached from its SKILL.md, and a title in quotes stands on the page it names'() {
+    const lost = [];
+    for (const page of pages.filter((f) => !f.endsWith('SKILL.md') && f.includes('references'))) if (!read(page.split('/')[0], 'SKILL.md').includes(basename(page))) lost.push(`no way to ${page}`);
+    for (const page of pages) for (const [, title, name] of read(page).replace(/\s+/g, ' ').matchAll(/"([^"]{3,80})" (?:in|of) `(?:[^`\s]*\/)?([\w-]+\.md)`/g)) {
+      const there = pages.filter((f) => basename(f) === name);
+      if (there.length && !there.some((f) => plain(read(f)).includes(plain(title)))) lost.push(`${page}: "${title}" is not in ${name}`);
+    }
+    assert.deepEqual(lost, []);
+  },
+  'one dictionary: every technique of a table has one line in words.md, and each line leads to one place'() {
+    const rows = read('game/references/words.md').split('\n').filter((l) => l.startsWith('| **')).map((l) => l.split('|').map((c) => c.trim())), wrong = [];
+    const names = rows.map((r) => r[1].match(/^\*\*(.+?)\*\*/)[1].toLowerCase());
+    assert.ok(rows.length > 80, `${rows.length} words`);
+    assert.deepEqual(names, [...new Set(names)].sort(), 'each word once, in the order of the alphabet');
+    for (const [, word, , where] of rows) {
+      const [name, ...more] = [...where.matchAll(/`([\w-]+\.md)`/g)].map((m) => m[1]), page = pages.find((f) => basename(f) === name);
+      if (!page || more.length) { wrong.push(`${word} leads to ${where}`); continue; }
+      const title = where.match(/"(.+)"/)?.[1] ?? word.match(/^\*\*(.+?)\*\*/)[1].split(',')[0];
+      if (!plain(read(page)).toLowerCase().includes(plain(title).toLowerCase())) wrong.push(`${word}: ${name} does not say "${title}"`);
+    }
+    const heads = ['Without it', 'Usual failure', 'It works when', 'ms', '%'];
+    for (const page of pages.filter((f) => f.startsWith('game') && !f.endsWith('words.md'))) for (const table of read(page).matchAll(/^\| Technique.*\n\|[-|]+\n(?:\|.*\n)+/gm)) {
+      const [head, , ...lines] = table[0].trim().split('\n'), cells = head.split('|').slice(2, -1).map((c) => c.trim());
+      if (cells.length !== 5 || heads.some((h, i) => !cells[i].startsWith(h))) wrong.push(`${page}: another head, ${head}`);
+      for (const line of lines) for (const name of line.match(/^\| \*\*(.+?)\*\*/)?.[1].split(', ') ?? [line]) if (!rows.some((r) => r[1].toLowerCase().includes(name.toLowerCase()))) wrong.push(`${page}: ${name} is not in words.md`);
+    }
+    assert.deepEqual(wrong, []);
+  },
+  'a switch that a page names is known to a file'() {
+    const code = all.filter((f) => /^game.templates.*\.(ts|mjs|html)$/.test(f)).map((f) => read(f)).join('\n'), wrong = [];
+    const asked = new Set([...code.matchAll(/(?:\b(?:get|has|flag|number|list)\()'([a-z]+)'/g)].map((m) => m[1]));
+    const words = new Set([...code.matchAll(/\b(?:off\.has|on|built|shows|has|fails)\('([a-z]+)'/g)].map((m) => m[1]));
+    for (const [, list] of code.matchAll(/WORDS = \[([\s\S]*?)\] as const/g)) for (const [, word] of list.matchAll(/'([a-z]+)'/g)) words.add(word);
+    for (const page of pages.filter((f) => f.startsWith('game') || f.startsWith('playtest'))) {
+      const text = read(page);
+      for (const [, query] of text.matchAll(/[`/]\?([a-z]+[^`\s"']*)/g)) for (const part of query.split('&')) {
+        const [key, value = ''] = part.split('=');
+        if (!/^[a-z]+$/.test(key) || ['url', 'inline', 'user', 't'].includes(key)) continue; // of Vite, of an address that a page warns of, of a game that is not ours
+        if (!asked.has(key)) wrong.push(`${page}: ?${part}`);
+        else if (['off', 'on', 'fail'].includes(key)) for (const word of value.split(',').filter(Boolean)) if (!words.has(word)) wrong.push(`${page}: ?${key}=${word}`);
+      }
+      for (const [, cell] of text.matchAll(/^\| \*\*[^|]*?\*\* ((?:`[a-z,]+`(?:, )?)+)[^|]*\|/gm)) for (const word of cell.match(/[a-z]+/g)) if (page.includes('references') && !/words\.md|techniques\.md/.test(page) && !words.has(word)) wrong.push(`${page}: the switch ${word}`);
+    }
+    assert.deepEqual(wrong, []);
+  },
+  async 'every scene has a budget with the same five numbers'() {
+    const templates = script('game/templates'), scenes = readdirSync(templates, { recursive: true }).filter((f) => basename(f) === 'main.ts' && !/node_modules/.test(f)).map((f) => join(templates, dirname(f)));
+    assert.ok(scenes.length >= 9, `${scenes.length} scenes`);
+    for (const scene of scenes) {
+      if (basename(scene) === 'three') continue; // the plain view keeps the numbers of the starter
+      const { BUDGET } = await import(pathToFileURL(join(scene, 'budget.ts')));
+      assert.deepEqual(Object.keys(BUDGET), ['device', 'ms', 'draws', 'triangles', 'megabytes'], scene);
+      assert.ok(BUDGET.ms <= 16.7 && BUDGET.draws > 0 && BUDGET.triangles > 0 && BUDGET.megabytes > 0, scene);
     }
   },
   'the repository stays small'() {
@@ -877,6 +938,7 @@ save("walker.glb")
 
 let failed = 0;
 for (const [name, test] of Object.entries(tests)) {
+  if (!name.includes(process.argv[2] ?? '')) continue; // node tests/scripts.mjs dictionary
   try { await test(); console.log(`ok   ${name}`); }
   catch (e) { failed++; console.log(`FAIL ${name}\n     ${String(e.message).slice(0, 800)}`); }
 }
