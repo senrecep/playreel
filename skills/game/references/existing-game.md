@@ -1,6 +1,6 @@
 # One technique or part for a game that exists already
 
-Read this when the game was not made with these templates: "add rain", "make the floor wet", "it is slow". Keep its renderer, its loop and its way of building. Do not move it into the template.
+Read this when the game was not made with these templates: "add rain", "make the floor wet", "it looks like plastic", "it is slow". Keep its renderer, its loop and its way of building. Do not move it into the template.
 
 It was tried on a small game of plain JavaScript with three 0.187.0, `WebGLRenderer` and one loop on the clock of the page: a robot in a yard at night. It first got rain, then a wet floor that mirrors, with rings.
 
@@ -9,7 +9,46 @@ It was tried on a small game of plain JavaScript with three 0.187.0, `WebGLRende
 1. **Which three, which renderer?** `npm ls three`, and search for `WebGLRenderer`, `WebGPURenderer`, `EffectComposer`. The files were written for 0.187.0. In an older version read each imported name first.
 2. **Can the world stand still?** Counting needs the same picture twice. Without a test hook, let the address set the clock: `?t=3` in place of `now`. Then one switch for each new thing, `?off=rain`.
 3. **Take the picture and the numbers of today:** draws and triangles from `renderer.info.render`, and the time if somebody says that it is slow. Follow `fast.md` from its first table, and write no cure before the number.
+   Its script needs Playwright in the folder: `npm install -D @playwright/test && npx playwright install chromium`.
 4. **Look the word up** in `words.md`. If its place is a file in `templates/parts/`, copy that. If it is a function in a scene, copy the function, and find what it reads from its `LOOK` and its noise picture.
+
+## The smallest hook
+
+`measure.mjs` times a game without it, but only as it runs from its first picture. With it a test and a measurement start from the same state and reach any place. Split the loop into `step`, which moves the world, and the drawing:
+
+```js
+const test = new URLSearchParams(location.search).has('test');   // in the loop: if (!test) step(dt); and draw in every frame
+let left = 0;
+if (test) window.__GAME__ = {   // keep it out of the build that you publish
+  ready: true,                  // set the hook after everything is loaded
+  seed() { lift.position.set(0, 0, 9); lift.rotation.y = 0; },   // the start of a round, and random numbers from a seed if there are any
+  state: () => ({ x: lift.position.x, z: lift.position.z }),
+  async advance(ms) {
+    for (left += ms / 1000; left >= 1 / 60; left -= 1 / 60) step(1 / 60);
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  },
+  scenario(name) { if (name === 'crates') lift.position.set(0, 0, -2); },   // one line for each place worth measuring
+  audit: () => [],
+};
+```
+
+`measure.mjs start@2000,crates --keys ArrowUp --url http://localhost:5173` then drives for two seconds and measures both places. What else a hook is good for: `playreel:playtest`.
+
+## It looks like plastic
+
+The rule and the order are in `techniques.md`. Its code needs `WebGPURenderer`. With `WebGLRenderer` these ran in a yard of plain boxes, 1280x720, one at a time:
+
+| What | With `WebGLRenderer` | % |
+|---|---|---|
+| Tone curve | `renderer.toneMapping = THREE.ACESFilmicToneMapping` | 43 |
+| Something to mirror | `scene.environment` from `PMREMGenerator` and `RoomEnvironment`. Then turn the other lights down: here all became too bright | 77 |
+| Soft shadows | `sun.shadow.radius`, a larger `mapSize` | 0.4 |
+| Normal map, on one wall far away | `material.normalMap` | 0.6 |
+| Roughness map, on the same wall | `material.roughnessMap`. Without an environment it changed nothing | 7 |
+| Ambient occlusion | `GTAOPass` between `RenderPass` and `OutputPass` in an `EffectComposer` | 4 |
+| Bloom | `UnrealBloomPass`, same place. With a threshold of 0.3 the sky burnt out, with 0.8 nothing changed: lamps must be brighter than the sky | 78, 0 |
+
+Their time was not measured. Rim, light through cloth, caustics and the wet floor need nodes.
 
 ## What each part needs
 
@@ -71,4 +110,4 @@ floor.material.emissiveNode = mirror.rgb.mul(slant.mul(low));   // a MeshStandar
 - Draws and triangles again. A planar mirror draws the scene twice.
 - The parts are under the MIT licence of this plugin: its notice goes into the credits of the game.
 
-Time was not measured on that yard, and it had no effects of its own. A game with `EffectComposer` was not tried.
+Time was not measured on that yard, and it had no effects of its own. A game that already had an `EffectComposer` was not moved to `WebGPURenderer`.

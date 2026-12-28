@@ -5,7 +5,8 @@
 // --against is the old build and --url the new one: both are opened by turns, old, new, old, new, so heat and other programs hit both alike.
 //   To time one switch give the same address twice: --url 'http://localhost:5173/?off=ao' --against http://localhost:5173
 // A view is `start` or a scenario() of the game; `@2000` plays on for 2000 ms with the --keys held. Then the world stands still.
-// Works without a change to the game: it times every pass from outside, with WebGPU and with WebGL 2.
+// It times every pass from outside, with WebGPU and with WebGL 2. A game with the hook window.__GAME__ is measured from the same state each time.
+//   A game without one is measured as it runs, in the one view `start`, so two runs see different moments. The hook: references/existing-game.md.
 import { execFile } from 'node:child_process';
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -17,11 +18,13 @@ import { parseArgs } from 'node:util';
 const AWAKE = 0.7, TRIES = 3;
 /** So many times of the card make a middle value. A slow game gets up to PATIENCE ms to show them. */
 const ENOUGH = 10, PATIENCE = 30_000;
+/** A page that has drawn so many pictures for so many ms and still has no hook will not get one. A template sets it only when everything is loaded. */
+const ALONE = { pictures: 60, ms: 8000 }, GIVE_UP = 90_000;
 
 /** Runs in the page before the game does. Collects into window.__measure while `on` is true. */
 export function probe() {
   const PASSES = 256;
-  const M = globalThis.__measure = { on: false, card: '', gpu: [], cpu: [], frame: [], draws: 0, triangles: 0, passes: 0, missed: 0 };
+  const M = globalThis.__measure = { on: false, card: '', gpu: [], cpu: [], frame: [], draws: 0, triangles: 0, passes: 0, missed: 0, pictures: 0, since: 0 };
   let device, gl, timer, counting = false, used = 0, draws = 0, corners = 0, last = 0, waiting = null, busy = false, tools, stove, hot = false;
 
   const adapter = globalThis.GPUAdapter?.prototype, plain = adapter?.requestDevice;
@@ -130,6 +133,7 @@ export function probe() {
     for (const [key, call] of now) { now.delete(key); try { call(time); } catch (e) { globalThis.reportError?.(e); } }
     const spent = performance.now() - from;
     end();
+    if (draws && !M.pictures++) M.since = from;
     if (!M.on) { last = 0; return; }
     if (draws) { M.cpu.push(spent); M.draws = draws; M.triangles = Math.round(corners / 3); }
     if (last) M.frame.push(time - last);
@@ -140,13 +144,31 @@ export function probe() {
   globalThis.cancelAnimationFrame = (key) => { next.delete(key); now.delete(key); };
 }
 
+/** Runs in the page of a game without a hook. Such a game plays on by itself, so there is only time to wait for. */
+export function standIn() {
+  globalThis.__GAME__ = { alone: true, ready: true, seed() {}, advance: (ms) => new Promise((done) => {
+    const end = performance.now() + ms;
+    requestAnimationFrame(function next() { if (performance.now() < end) requestAnimationFrame(next); else done(); });
+  }) };
+}
+
+/** What the page has: 'hook', 'alone' for a game that draws and has none, or '' as long as nobody can tell. */
+export function found({ pictures, ms }) {
+  const { __GAME__: hook, __measure: M } = globalThis;
+  if (hook) return hook.ready ? 'hook' : '';
+  return M.pictures >= pictures && performance.now() - M.since >= ms ? 'alone' : '';
+}
+
+/** Why a page cannot be measured. The errors come last: often they are only a missing icon. */
+export const refusal = ({ hook, pictures }, errors) => `${hook ? 'window.__GAME__ is there, but its `ready` never became true.' : `window.__GAME__ is missing${pictures ? '' : ', and the page drew nothing with WebGPU or WebGL 2 in requestAnimationFrame'}.`} A game made with the templates has it on the dev server and in a playtest build. For any other game: references/existing-game.md.${errors.length ? `\nErrors in the page:\n${[...new Set(errors)].join('\n')}` : ''}`;
+
 /** Runs in the page: lets the game go on in real time. Memory that grows is garbage to come, and memory that falls is the collector at work. */
 async function playOn(ms) {
   const heap = () => performance.memory?.usedJSHeapSize ?? 0, next = () => new Promise(requestAnimationFrame);
   let last = await next(), before = heap(), made = 0, longest = 0, pictures = 0;
   const from = last;
   while (last - from < ms) {
-    void __GAME__.advance(Math.min(100, Math.max(0, performance.now() - last)));
+    if (!__GAME__.alone) void __GAME__.advance(Math.min(100, Math.max(0, performance.now() - last)));
     const time = await next(), now = heap();
     made += Math.max(0, now - before); before = now;
     longest = Math.max(longest, time - last); last = time; pictures++;
@@ -215,10 +237,12 @@ async function main() {
   try { ({ chromium } = project('@playwright/test')); } catch { console.error('No Playwright here. Run this in the folder of the game, after npm install.'); return 2; }
   mkdirSync(o.out, { recursive: true });
   const measured = [], turns = [];
-  let blank, idle;
+  let blank, idle, asItRuns = false;
   try {
     if (!home) {
-      const { createServer } = await import(pathToFileURL(project.resolve('vite')));
+      let vite;
+      try { vite = project.resolve('vite'); } catch { console.error('No Vite here. Start the server of the game yourself and give its address: --url http://localhost:8080'); return 2; }
+      const { createServer } = await import(pathToFileURL(vite));
       server = await createServer({ server: { host: '127.0.0.1', port: 5390, watch: null, hmr: false }, logLevel: 'error' }); // takes the next free port
       await server.listen();
       home = server.resolvedUrls.local[0];
@@ -227,7 +251,7 @@ async function main() {
     browser = await chromium.launch({ headless: false, channel: 'chromium', args: ['--enable-unsafe-webgpu', '--enable-webgpu-developer-features', '--ignore-gpu-blocklist', '--enable-precise-memory-info', ...(process.platform === 'linux' ? ['--enable-features=Vulkan'] : [])] });
     const page = await browser.newPage({ viewport: { width, height } }), errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
-    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(`${m.text().slice(0, 300)} ${m.location().url}`.trim()); });
     const empty = page.evaluate(() => new Promise((done) => {
       const times = [], end = performance.now() + 2000;
       let last;
@@ -242,18 +266,21 @@ async function main() {
     const visit = async (home) => {
       const page = await browser.newPage({ viewport: { width, height } }), measured = [];
       page.on('pageerror', (e) => errors.push(String(e)));
-      page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
+      page.on('console', (m) => { if (m.type() === 'error') errors.push(`${m.text().slice(0, 300)} ${m.location().url}`.trim()); });
       const tools = await page.context().newCDPSession(page), brake = (rate) => tools.send('Emulation.setCPUThrottlingRate', { rate });
       await page.addInitScript(probe);
       const address = new URL(home);
       address.search = new URLSearchParams([['test', '1'], ...address.searchParams, ...new URLSearchParams(o.query)]).toString();
       const from = performance.now();
       await page.goto(address.href);
-      const hook = await page.waitForFunction(() => window.__GAME__?.ready, null, { timeout: 90_000 }).then(() => true, () => false);
-      if (!hook) throw new Error(`The game never got ready: ${errors.join('; ') || 'window.__GAME__ is missing. It needs the dev server or a playtest build.'}`);
-      const ready = Math.round(performance.now() - from);
+      const kind = await page.waitForFunction(found, ALONE, { timeout: GIVE_UP }).then((h) => h.jsonValue(), () => page.evaluate(found, { pictures: 1, ms: 0 })); // a very slow game never reaches the 60
+      if (!kind) throw new Error(refusal(await page.evaluate(() => ({ hook: !!window.__GAME__, pictures: __measure.pictures })), errors));
+      const alone = kind === 'alone', other = views.find(([name]) => name !== 'start');
+      if (alone && other) throw new Error(`${other[0]}: window.__GAME__ is missing, so only the view "start" can be measured. The hook: references/existing-game.md.`);
+      if (alone) { asItRuns = true; await page.evaluate(standIn); }
+      const ready = alone ? null : Math.round(performance.now() - from);
       for (const [name, ms = 0] of views) {
-        await page.evaluate(async (v) => { __GAME__.seed(1); if (v !== 'start') await __GAME__.scenario(v); }, name);
+        await page.evaluate(async (v) => { __GAME__.seed?.(1); if (v !== 'start') await __GAME__.scenario(v); }, name);
         const keys = o.keys.split(',').filter(Boolean);
         for (const key of keys) await page.keyboard.down(key);
         await page.evaluate(async (n) => { for (; n > 0; n -= 50) await __GAME__.advance(Math.min(n, 50)); }, +ms);
@@ -292,6 +319,7 @@ async function main() {
   const { rows, problems, notes } = judge(measured, { blank, limit });
   console.log(`${idle.name ?? measured[0]?.card}, ${o.size}. Empty page: ${blank} ms between two pictures. Load from other programs: ${idle.load ?? 'not known'}${idle.load === undefined ? '' : ' %'}.`);
   console.table(rows);
+  if (asItRuns) notes.unshift('The game has no window.__GAME__, so it was measured as it ran, and two runs see different moments. A release build of a template has none either.');
   const change = turns.length ? versus(turns) : null;
   if (change) console.table(change);
   for (const line of [...notes, ...problems.map((p) => `PROBLEM ${p}`)]) console.log(line);

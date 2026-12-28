@@ -8,6 +8,9 @@ WebGPU, an RTX 4060 on Linux at 2560x1440. **No phone and no laptop was measured
 
 ## First find out what is slow
 
+Run it in the folder of the game. **A game that was not made with these templates** needs Playwright there and its own server, `--url http://localhost:5173`. Without the hook `window.__GAME__` the script times only `start`, as the game runs by itself.
+The hook is a dozen lines: "The smallest hook" in `existing-game.md`.
+
 ```bash
 node "<this skill>/scripts/measure.mjs" start --run 10            # card, processor, draws, triangles, garbage, longest pause
 node "<this skill>/scripts/measure.mjs" start --run 10 --slow 6   # the same with the processor slowed six times

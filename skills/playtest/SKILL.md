@@ -23,6 +23,8 @@ window.__GAME__ = {
 };
 ```
 
+  The same filled in for a three.js game: "The smallest hook" in `existing-game.md` of `playreel:game`.
+
 - **A game you must not change:** use real keys and real time with Playwright, and accept that runs differ.
 
 Send real key and pointer events. Calling the game's own functions skips the input code, which is where many bugs are.

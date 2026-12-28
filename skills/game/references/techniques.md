@@ -4,6 +4,9 @@ Read this when the person says "make it realistic", or when a scene works and lo
 Every word a person may say is in `words.md`, with the one place that explains it. This page has the rule for all of them, and eighteen that fit any scene: twelve for the scene, four for the lens, two for rain.
 The code that ran is in `techniques-code.md`. Faults and their numbers: `look.md` in `playreel:playtest`. Speed and size: `fast.md`.
 
+**First look which renderer the game has.** All that comes from `three/tsl` or `three/addons/tsl/` needs `WebGPURenderer`. With `WebGLRenderer`, as in the plain 3D starter, `normalNode` changed 0 pixels without a word, and a node material
+stopped the page: `Cannot read properties of undefined (reading 'replace')`. `existing-game.md` has both ways: "From WebGLRenderer to WebGPURenderer", and "It looks like plastic" for a game that stays. A young game from the plain starter takes the view of `cinematic.md`.
+
 ## The rule for every technique
 
 The other pages point here and add only what is different there.

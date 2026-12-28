@@ -420,7 +420,7 @@ const tests = {
     assert.ok(broken.status === 1 && broken.err.includes('not a picture'), broken.err);
   },
   async 'measure times the passes of a page from outside, and refuses what proves nothing'() {
-    const { judge, probe, versus } = await import(pathToFileURL(script('game/scripts/measure.mjs')));
+    const { found, judge, probe, refusal, versus } = await import(pathToFileURL(script('game/scripts/measure.mjs')));
     // A stand-in for the browser: every pass of this card takes 2 ms.
     const kept = {}, frames = [], times = [];
     const fake = (name, value) => { kept[name] = Object.getOwnPropertyDescriptor(globalThis, name); Object.defineProperty(globalThis, name, { value, configurable: true, writable: true }); };
@@ -450,6 +450,15 @@ const tests = {
       assert.equal(plan.timestampWrites, undefined, 'the plan of the game is as it was');
       const seen = { view: 'start', ...structuredClone(__measure) };
       assert.ok(seen.gpu.length > 10 && seen.gpu.every((ms) => ms === 6), `3 passes of 2 ms, not ${seen.gpu}`);
+      const wait = { pictures: 20, ms: 0 };
+      assert.deepEqual([found(wait), found({ ...wait, pictures: 21 }), found({ ...wait, ms: 60_000 })], ['alone', '', ''], 'a game without a hook, as soon as it has drawn enough');
+      fake('__GAME__', { ready: false });
+      assert.equal(found(wait), '', 'a hook that is not ready is waited for, whatever was drawn');
+      __GAME__.ready = true;
+      assert.equal(found(wait), 'hook');
+      const icon = 'Failed to load resource: 404';
+      assert.match(refusal({ hook: false, pictures: 0 }, [icon, icon]), /^window.__GAME__ is missing, and the page drew nothing.*\nErrors in the page:\nFailed to load resource: 404$/);
+      assert.match(refusal({ hook: true, pictures: 9 }, []), /^window.__GAME__ is there, but its `ready` never became true/);
       const good = judge([{ ...seen, mhz: 2800, most: 3000 }], { blank: 16.7, limit: 11 });
       assert.deepEqual([good.rows[0].gpuMs, good.rows[0].draws, good.rows[0].frameMs, good.problems, good.notes], [6, 3, 16, [], []]);
       const wrong = (more, limit = 11) => judge([{ ...seen, ...more }], { blank: 16.7, limit }).problems.join();
