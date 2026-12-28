@@ -72,7 +72,7 @@ const spray = built('particles') ? createSpray(air, sky, field, world.at, look.d
 
 // What everything mirrors: the sky, the dark line of the forest that every bonnet shows, and a grey ground. The same picture is drawn over, so no shader is made again.
 const pmrem = new THREE.PMREMGenerator(look.renderer), dome = new THREE.Scene(), ball = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, fog: false }));
-(ball.material as THREE.MeshBasicNodeMaterial).colorNode = Fn(() => { 
+(ball.material as THREE.MeshBasicNodeMaterial).colorNode = Fn(() => {
   const d = positionWorld.normalize(), low = sky.seen(vec3(d.x, 0.1, d.z).normalize(), 6).rgb.toVar(), around_ = atan(d.x, d.z).div(6.2832);
   const line = world.at(vec2(around_.mul(4), 0.3), 1).a.mul(0.24).add(world.at(vec2(around_.mul(23), 0.7), 1).a.mul(0.05)).add(0.02), woods = mix(low.mul(0.3), low.mul(vec3(0.1, 0.13, 0.07)), level('instancing'));
   return vec4(mix(low.mul(0.22), mix(woods, sky.seen(d, 2).rgb, d.y.smoothstep(line, line.add(0.02))), d.y.smoothstep(-0.02, 0.01)) as any, 1);
