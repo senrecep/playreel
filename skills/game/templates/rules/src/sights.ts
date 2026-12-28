@@ -7,8 +7,10 @@ export interface Trip {
   speed: number;
   /** Eye above the ground, metres. */
   eye?: number;
-  /** The camera: `fov` as in three.js, upright and in degrees, and how far to the left and right of the way the player looks. 43 is the edge of a 16:9 picture with a fov of 55. */
-  fov?: number; sides?: number;
+  /** The camera as in three.js: `fov` upright and in degrees, `aspect` width by height, 16 / 9 without it. An upright phone sees far less to the sides. */
+  fov?: number; aspect?: number;
+  /** Degrees to the left and right of the way, in place of the edge of the picture: 180 looks all round. */
+  sides?: number;
   /** Smaller than this in a picture of 1080 lines is not noticed: the side of a square as large as what is seen. Starting value: hide the interface, look at pictures, and set your own. */
   pixels?: number;
   /** Where the haze has swallowed everything, metres. */
@@ -28,25 +30,28 @@ export interface Sights {
 }
 
 /**
- * How large a place stands in the picture, in pixels, seen from an eye at this height. 0 when the ground hides it.
+ * How large a place stands in the picture, in pixels. 0 when the ground hides it. `eyeY` counts from zero like the heights: `height(x, z) + 1.6`.
  * shortcut: the ground hides, other places and trees do not. Add a forest to the height function where it stands close.
+ * shortcut: one line to the middle decides, and the upper edge of the picture cuts nothing. A narrow rock can hide a whole mountain: list a broad mark as two or three places, left, middle and right.
  */
-export function sizeFrom(height: (x: number, z: number) => number, x: number, eye: number, z: number, p: Place, fov = 55): number {
+export function sizeFrom(height: (x: number, z: number) => number, x: number, eyeY: number, z: number, p: Place, fov = 55): number {
   const dx = p.x - x, dz = p.z - z, away = Math.hypot(dx, dz), wide = p.wide ?? 5, ground = height(p.x, p.z);
   if (away <= wide / 2) return Infinity;
   const top = p.land ? ground : ground + p.tall, scale = 540 / Math.tan((fov * Math.PI) / 360) / away;
   // The steepest line over the ground on the way there. Fine steps at both ends, coarse ones in the middle: a ridge narrower than 1 m, or than 2 % of its distance, can slip through.
   let steepest = -Infinity;
   for (let d = 1; d < away - wide / 2; d += Math.max(1, Math.min(d, away - d) * 0.02)) {
-    steepest = Math.max(steepest, (height(x + (dx * d) / away, z + (dz * d) / away) - eye) / d);
-    if (eye + steepest * away >= top) return 0;
+    steepest = Math.max(steepest, (height(x + (dx * d) / away, z + (dz * d) / away) - eyeY) / d);
+    if (eyeY + steepest * away >= top) return 0;
   }
-  return Math.sqrt(Math.min(p.tall, top - eye - steepest * away) * wide) * scale;
+  return Math.sqrt(Math.min(p.tall, top - eyeY - steepest * away) * wide) * scale;
 }
 
 /** Walks the way at an even speed and looks at every place once a second. It judges nothing: how long nothing new may come is a mood and no rule. An arrival is not counted. */
 export function sights(height: (x: number, z: number) => number, places: Place[], way: [x: number, z: number][], trip: Trip): Sights {
-  const { speed, eye = 1.6, fov = 55, sides = 43, pixels = 12, far = Infinity, every = 5 } = trip;
+  const { speed, eye = 1.6, fov = 55, aspect = 16 / 9, pixels = 12, far = Infinity, every = 5 } = trip;
+  const { sides = (Math.atan(Math.tan((fov * Math.PI) / 360) * aspect) * 180) / Math.PI } = trip;
+  if (way.length < 2 || !(speed > 0)) throw new Error(`sights needs a way of two points or more and a speed above 0, not ${way.length} and ${speed}`);
   const legs = way.slice(1).map(([x, z], i) => Math.hypot(x - way[i][0], z - way[i][1])), length = legs.reduce((a, b) => a + b, 0);
   const at = (metres: number) => {
     let i = 0, left = Math.min(metres, length);
@@ -76,9 +81,9 @@ export function sights(height: (x: number, z: number) => number, places: Place[]
   return { lines, longest: widest(news), empty: widest(full), places: kept.map(({ last, ...k }) => k) };
 }
 
-/** From each place all round: which others can one see? Whoever is stuck there needs a second one to go to. A peak is left out, because nobody stands on it. */
+/** From each place all round: which others can one see? Whoever is stuck there needs a second one to go to. A peak (`land`) is left out on both sides: nobody stands on it, and a mark that is seen from everywhere is no choice. */
 export const around = (height: (x: number, z: number) => number, places: Place[], { eye = 1.6, fov = 55, pixels = 12, far = Infinity }: Partial<Trip> = {}): Record<string, string[]> =>
-  Object.fromEntries(places.filter((p) => !p.land).map((p) => [p.name, places.filter((o) => o !== p && Math.hypot(o.x - p.x, o.z - p.z) <= far
+  Object.fromEntries(places.filter((p) => !p.land).map((p) => [p.name, places.filter((o) => o !== p && !o.land && Math.hypot(o.x - p.x, o.z - p.z) <= far
     && sizeFrom(height, p.x, height(p.x, p.z) + eye, p.z, o, fov) >= pixels).map((o) => o.name)]));
 
 /** The same as text, to read or to compare before and after a change. */

@@ -38,3 +38,16 @@ assert.deepEqual(around(wall, PLACES).hut, ['gate', 'tower']);
 assert.deepEqual(around((x, z) => (Math.hypot(x - 60, z + 160) < 4 ? -9 : 0), PLACES.slice(0, 2)).hut, []);
 // The haze ends the view.
 assert.equal(sights(() => 0, [PLACES[0]], WAY, { speed: 1, far: 100 }).places[0].first, 90);
+
+// The edge of the picture follows the camera. Straight ahead over flat ground, at 1 m/s, a hut 60 m aside and 160 m on leaves it at atan(tan(fov / 2) * aspect).
+const leaves = (trip: object) => sights(() => 0, [PLACES[1]], WAY, { speed: 1, ...trip }).places[0].seconds; // in view from the start until 160 - s = 60 / (tan(fov / 2) * aspect)
+const edge = (fov: number, aspect: number) => 160 - 60 / (Math.tan((fov * Math.PI) / 360) * aspect);
+assert(Math.abs(leaves({}) - edge(55, 16 / 9)) <= 1.5, `${leaves({})}`);
+assert(Math.abs(leaves({ fov: 75 }) - edge(75, 16 / 9)) <= 1.5, `${leaves({ fov: 75 })}`);
+assert.equal(leaves({ fov: 70, aspect: 390 / 844 }), 0); // an upright phone: 17.9 degrees, and the hut stands at 20.6 from the start
+assert.equal(leaves({ fov: 70, aspect: 390 / 844, sides: 180 }), 201); // all round
+// A mark seen from everywhere is not one of the others.
+assert.deepEqual(around(() => 0, [...PLACES.slice(0, 2), { name: 'peak', x: 0, z: -400, tall: 90, wide: 90, land: true }]), { gate: ['hut'], hut: ['gate'] });
+// What cannot be walked says so.
+assert.throws(() => sights(() => 0, PLACES, [[0, 0]], { speed: 1 }), /two points/);
+assert.throws(() => sights(() => 0, PLACES, WAY, { speed: 0 }), /speed above 0/);
