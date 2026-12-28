@@ -1,7 +1,7 @@
 # Levels that can be finished
 
 Read this for platforms, rooms with keys, and maps made of tiles. A level is data, and a script proves that it has a way to the exit.
-**For a place in 3D, a climb or open ground** go to "Can it be found" and "Tests of the ground" below, before you build the way.
+**For a place in 3D, a climb or open ground** go to "Can it be found" and "Tests of the ground" below, before you build the way. Where things go in a wide world: `open-world.md`.
 
 ```bash
 R="<this skill>/templates/rules"

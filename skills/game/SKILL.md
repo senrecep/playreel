@@ -108,6 +108,7 @@ For a hero seen from behind read `references/third-person.md`.
 | A hall by torchlight, many lamps with shadows, a walking crowd or army, fire that gives light | `references/dungeon.md` |
 | "It is slow", it stutters, it takes long to open, the laptop gets hot: what to measure, and twelve words from frustum culling to procedural generation | `references/fast.md` |
 | One of `templates/parts/` alone: a person made by code, rain rings, wet lens, planar or traced mirror, motion blur, fewer pixels on a slow machine | `references/parts.md` |
+| Open land to walk or ride through: where places, hills and rest go, what is in view on a way, far from zero | `references/open-world.md` |
 | Rain (`templates/parts/rain.ts`), snow, fog, night, another hour of the day | `references/weather.md` |
 | A figure that walks and hops, a camera behind it, a thumb stick, a gamepad | `references/third-person.md` |
 | Hands and a gun in view, aiming, a shooting range | `references/first-person.md` |
