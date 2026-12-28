@@ -2,7 +2,7 @@
 // Replace this file for another place, and keep the pattern: a height function, one ring of grass, shared materials.
 import * as THREE from 'three/webgpu';
 import {
-  attribute, bumpMap, cameraPosition, color, float, hash, instanceIndex, mix, mx_fractal_noise_float, mx_noise_float,
+  attribute, bumpMap, cameraPosition, color, float, hash, instanceIndex, mix, mx_fractal_noise_float, mx_noise_float, mx_noise_vec3,
   normalWorld, positionLocal, positionWorld, sin, time, transformNormalToView, uniform, uv, vec2, vec3,
 } from 'three/tsl';
 import { still } from './picture.ts';
@@ -70,16 +70,17 @@ export function buildWorld(scene: THREE.Scene, sunDirection: THREE.Vector3): (s:
   const ground = new THREE.Mesh(strip(offsets, 3, groundY), earth);
   ground.receiveShadow = ground.castShadow = true;
 
-  const water = new THREE.MeshStandardNodeMaterial({ color: 0x0d3440, roughness: 0.16 });
+  const water = new THREE.MeshStandardNodeMaterial({ color: 0x0d3440 });
   {
     const p = positionWorld.xz, t = time.mul(0.6);
-    const h = mx_fractal_noise_float(vec3(p.mul(0.09), t.mul(0.3)), 3).add(mx_noise_float(vec3(p.mul(0.6).add(t), t)).mul(0.35));
-    const near = positionWorld.distance(cameraPosition).smoothstep(1800, 100);
-    water.normalNode = bumpMap(h, near.mul(2.2).add(0.4) as any);
+    // Three noises are the slope of the waves at once. `bumpMap` asks the next pixel for it, and out at sea that one is 30 m away: the water was a grey board with a flame on it.
+    const waves = (size: number, pace: number) => mx_noise_vec3(vec3(p.div(size), t.mul(pace))).xy as any, far = positionWorld.distance(cameraPosition);
+    const lean = waves(19, 0.5).mul(0.1).add(waves(3.1, 1.3).mul(0.13)).add(waves(0.8, 2.2).mul(0.12).mul(far.smoothstep(30, 250).oneMinus())).toVar();
+    water.normalNode = transformNormalToView(vec3(lean.x, 1, lean.y).normalize());
+    water.roughnessNode = mix(float(0.12), float(0.3), far.smoothstep(60, 900)); // what is smaller than a pixel spreads the light instead
   }
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), water);
-  sea.rotation.x = -Math.PI / 2;
-  scene.add(road, ground, sea);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2), water);
+    scene.add(road, ground, sea);
 
   props(scene, random);
   return grass(scene, random, sunDirection);
@@ -106,7 +107,7 @@ function grass(scene: THREE.Scene, random: () => number, sunDirection: THREE.Vec
   m.positionNode = still(positionLocal.add(vec3(gust.mul(0.16), 0, gust.mul(0.1)).mul(up.mul(up)))); // without it the whole sway counts as the way of one picture
   m.normalNode = transformNormalToView(vec3(0, 1, 0));
   const dry = mix(color(0x7d6a2c), color(0xc9a95a), vary);
-  m.colorNode = mix(dry.mul(0.35), dry, up);
+  m.colorNode = mix(dry.mul(0.55), dry, up);
   // Thin leaves let the low sun through: bright when you look towards it.
   const back = positionWorld.sub(cameraPosition).normalize().dot(uniform(sunDirection)).max(0).pow(5);
   m.emissiveNode = color(0xffa040).mul(back).mul(up.mul(up)).mul(1.1);
