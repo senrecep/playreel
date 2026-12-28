@@ -3,6 +3,7 @@
 Read this when the game was not made with these templates: "add rain", "make the floor wet", "it looks like plastic", "it is slow". Keep its renderer, its loop and its way of building. Do not move it into the template.
 
 It was tried on a small game of plain JavaScript with three 0.187.0, `WebGLRenderer` and one loop on the clock of the page: a robot in a yard at night. It first got rain, then a wet floor that mirrors, with rings.
+A second trial answered "it looks like plastic": a delivery van in a village by day, 100 lines, fourteen techniques. It kept `WebGLRenderer`, and only six lines of the game changed. Both versions are in `docs/van` of the plugin's repository.
 
 ## Before you copy
 
@@ -10,7 +11,7 @@ It was tried on a small game of plain JavaScript with three 0.187.0, `WebGLRende
 2. **Can the world stand still?** Counting needs the same picture twice. Without a test hook, let the address set the clock: `?t=3` in place of `now`. Then one switch for each new thing, `?off=rain`.
 3. **Take the picture and the numbers of today:** draws and triangles from `renderer.info.render`, and the time if somebody says that it is slow. Follow `fast.md` from its first table, and write no cure before the number.
    Its script needs Playwright in the folder: `npm install -D @playwright/test && npx playwright install chromium`.
-4. **Look the word up** in `words.md`. If its place is a file in `templates/parts/`, copy that. If it is a function in a scene, copy the function, and find what it reads from its `LOOK` and its noise picture.
+4. **Look the word up** in `words.md`. If its place is a file in `templates/parts/`, copy that. If it is a function in a scene, copy the function, and find what it reads from its `LOOK` and its noise picture. The materials there are nodes and need `WebGPURenderer`. What only makes a picture or a shape runs with both: `noiseTile`, `drawBranch`, `cutOut` and `treeShape` in `landscape/world.ts`, and the blades in `grass`.
 
 ## The smallest hook
 
@@ -48,7 +49,34 @@ The rule and the order are in `techniques.md`. Its code needs `WebGPURenderer`. 
 | Ambient occlusion | `GTAOPass` between `RenderPass` and `OutputPass` in an `EffectComposer` | 4 |
 | Bloom | `UnrealBloomPass`, same place. With a threshold of 0.3 the sky burnt out, with 0.8 nothing changed: lamps must be brighter than the sky | 78, 0 |
 
-Their time was not measured. Rim, light through cloth, caustics and the wet floor need nodes.
+The time of each was not measured. Rim, light through cloth, caustics and the wet floor need nodes.
+
+**A whole list, by day.** The van, at 1280x720, without the one thing against with all, ambient occlusion off in both except in its own row. Light comes first, then surfaces and plants, then the lens:
+
+| Switch | With `WebGLRenderer` | % |
+|---|---|---|
+| `tone` | As above, and `toneMappingExposure` | 63 |
+| `sky`, `clouds` | `Sky.js` from `three/addons/objects`, once as the sky and once through `PMREMGenerator` as the light. The `AmbientLight` goes to 0, the sun gets warm and stands lower | 98, 68 |
+| `haze` | `FogExp2` in the colour of the horizon | 5 |
+| `shadow` | A shadow camera that fits the view, 4096 wide, `radius` | 1.6 |
+| `textures`, `normal`, `rough` | Brick, tiles, asphalt and dust: one function gives height, colour and roughness for each point, and three pictures come from it | 60, 19, 0.8 |
+| `paint` | `MeshPhysicalMaterial` with `clearcoat`, `RoundedBoxGeometry` in the same size, windows that mirror the sky | 7 |
+| `needles` | Trees of cards with `alphaTest`, as high and wide as the cones | 5 |
+| `grass` | 90,000 tufts in one draw, moved with the camera in `onBeforeCompile` | 12 |
+| `hills` | Land and forest beyond the edge of the map | 5 |
+| `ao` | `GTAOPass`, see below | 17 |
+| `grade` | A small `ShaderPass` after `OutputPass` | 97 |
+
+`UnrealBloomPass` changed as much as two equal pictures differ, and was taken out again. With everything the card took 12 ms at 2560x1440 on an RTX 4060 where the plain game took about 2, `ao` 2.0 of them and `grass` 0.6, each measured once. Triangles went from 13,000 to 3.5 million, draws from 353 to 232.
+
+What went wrong, or was known from the other pages and would have:
+
+- **A brick as large as its wall.** A box has a `uv` from 0 to 1 on every side. Write it anew in metres, from position and normal, before the first picture goes on.
+- **Every second frame was darker.** `EffectComposer` changes its two pictures by turns. `GTAOPass` read the depth of one of them, and the number of passes was odd. Draw the scene into a target of your own with a `depthTexture`, begin the chain with `TexturePass`, and hand that depth to `setGBuffer`.
+- **Grass without dark roots.** Left alone, `GTAOPass` draws the scene again with its own material, which does not know what your shader moves. The depth from above cures this too.
+- **Two equal pictures differed in 2 %.** `GTAOPass` makes its noise with `Math.random()`. Switch it off in both while you count the others: then it was 0.
+- **Blue shadows.** A deep blue sky as the only light. The sky that lights got a `rayleigh` of 0.6, the one that is seen 1.8.
+- **Black needles and blades.** On the back of a card three turns the normal over. Replace `#include <normal_fragment_begin>` with the plain `vNormal`.
 
 ## What each part needs
 
@@ -110,4 +138,4 @@ floor.material.emissiveNode = mirror.rgb.mul(slant.mul(low));   // a MeshStandar
 - Draws and triangles again. A planar mirror draws the scene twice.
 - The parts are under the MIT licence of this plugin: its notice goes into the credits of the game.
 
-Time was not measured on that yard, and it had no effects of its own. A game that already had an `EffectComposer` was not moved to `WebGPURenderer`.
+Time was not measured on the yard, and neither game had effects of its own. A game that already had an `EffectComposer` was not moved to `WebGPURenderer`.
