@@ -1,6 +1,6 @@
 // People on the pavement: some walk under umbrellas, some wait near the wall. A few bodies follow the hero along the road, so the longest street costs no more. ?off=people takes them away.
 import * as THREE from 'three/webgpu';
-import { attribute, color, mix, positionGeometry, texture } from 'three/tsl';
+import { attribute, color, mix, positionGeometry, texture, uv, vec2 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { off } from './look.ts';
 import { createPerson, personPaint, walk, type Wear } from './person.ts';
@@ -40,9 +40,12 @@ export function createPeople(scene: THREE.Scene, surroundings: THREE.Texture): (
   const noise = noiseTile(), paint = personPaint((p, size) => texture(noise, p.div(size)));
   paint.envMap = surroundings;
   paint.roughnessNode = (paint.roughnessNode as any).mul(0.62); // everybody is wet
+  // Only the hero throws a true shadow. Without this dark spot under their feet the others hang in the air.
+  const spot = new THREE.MeshBasicNodeMaterial({ color: 0x000000, transparent: true, depthWrite: false }), ground = new THREE.PlaneGeometry(1.2, 1).rotateX(-Math.PI / 2).translate(0, 0.006, 0.02);
+  spot.opacityNode = (uv().distance(vec2(0.5)) as any).smoothstep(0.12, 0.5).oneMinus().pow(1.3).mul(0.8);
   const roof = umbrella(), cloths = new Map<number, THREE.Material>();
   const people = WHO.map((who) => {
-    const body = createPerson({ cell: 0.02, ...who.wear }, paint), group = new THREE.Group(); group.add(body.mesh); scene.add(group);
+    const body = createPerson({ cell: 0.02, ...who.wear }, paint), group = new THREE.Group(); group.add(body.mesh, new THREE.Mesh(ground, spot)); scene.add(group);
     if (who.shade !== undefined) {
       let m = cloths.get(who.shade) as THREE.MeshStandardNodeMaterial | undefined;
       if (!m) {
