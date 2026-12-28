@@ -10,6 +10,7 @@ import { createHarness, hidden, testMode } from './harness.ts';
 import { auditHud, showHud } from './hud.ts';
 import { createInput } from './input.ts';
 import { createLook, LOOK, off } from './look.ts';
+import { createMoon } from './moon.ts';
 import { BAY, dice, HALF, PILLAR } from './plan.ts';
 import { use } from './settings.ts';
 import { between, Sim, type Body, type State } from './sim.ts';
@@ -26,7 +27,7 @@ const harness = createHarness(sim, createInput(), () => {
   return [...auditHud(), ...hidden(((x + 1) / 2) * innerWidth, ((1 - y) / 2) * innerHeight)];
 }, between);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.1, 90);
-const hall = buildHall(scene), torches = createTorches(scene, hall.rough), fireball = createFireball(scene, hall.rough), wizard = createWizard(hall.rough);
+const hall = buildHall(scene), torches = createTorches(scene, hall.rough), fireball = createFireball(scene, hall.rough), wizard = createWizard(hall.rough), moon = createMoon(scene, hall.rough);
 scene.add(wizard.group);
 const look = await createLook(scene, camera, hall.rough, lamps);
 // WebGL tells the page about a lost graphics card by itself, WebGPU does not. index.html shows the message.
@@ -251,7 +252,7 @@ look.renderer.setAnimationLoop((now) => {
     if (event === 'hit') { effects.burst(here, t, { color: 0x5a544b, count: 40, size: 0.1, speed: 5, life: 0.9 }); effects.kick(0.7); }
   }
   fireball.update(t);
-  torches.update(t, s, [wizard.lamp, fireball.lamp]);
+  moon(s, wizard.group.position); torches.update(t, s, [wizard.lamp, fireball.lamp]);
   effects.update(t);
   effects.shake(camera, t, 0.15);
   if (!testMode) look.keepUp(dt);

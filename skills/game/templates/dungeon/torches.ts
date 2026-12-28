@@ -6,6 +6,7 @@ import * as THREE from 'three/webgpu';
 import { attribute, cameraPosition, Fn, Loop, mix, mrt, normalWorld, positionGeometry, positionWorld, sin, texture, uniform, uniformArray, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type Lamps, live, LOOK, off } from './look.ts';
+import { moonAlong, moonAt, moonBack } from './moon.ts';
 import { BAY, dice, takeSeats, torchAt, type Seat } from './plan.ts';
 
 const ask = new URLSearchParams(location.search), number = (key: string, usual: number) => Number(ask.get(key) ?? usual);
@@ -20,7 +21,7 @@ export const lamps: Lamps = {
   glow: Fn(([p]: any) => {
     const sum = vec3(0).toVar();
     Loop(LAMPS, ({ i }: any) => { const l = placeNode.element(i), d = l.xyz.sub(p); sum.addAssign(tintNode.element(i).rgb.mul(l.w.div(d.dot(d).add(0.6)))); });
-    return sum;
+    return sum.add(moonAt(p));
   }) as any,
   // Dust along a ray under a lamp has an exact answer, so the halo of a torch needs no steps: the angle under which the lamp sees the ray, over its distance.
   along: Fn(([from, way, far]: any) => {
@@ -29,7 +30,7 @@ export const lamps: Lamps = {
       const l = placeNode.element(i), to = l.xyz.sub(from), t = to.dot(way), h = to.sub(way.mul(t)).length().max(0.25);
       sum.addAssign(tintNode.element(i).rgb.mul(l.w).mul(far.sub(t).div(h).atan().add(t.div(h).atan())).div(h));
     });
-    return sum;
+    return sum.add(moonAlong(from, way, far));
   }) as any,
 };
 
@@ -54,7 +55,7 @@ export function createTorches(scene: THREE.Scene, rough: THREE.Texture) {
       const l = placeNode.element(i), d = l.xyz.sub(positionWorld), far = d.dot(d);
       sum.addAssign(tintNode.element(i).rgb.mul(vec3(0.92, 0.88, 0.84)).mul(l.w.div(far.add(5))).mul(normalWorld.dot(d.div(far.sqrt())).mul(0.35).add(0.65)));
     });
-    return sum.mul(live('bounce')).mul(2.6).add(vec3(0.55, 0.75, 1).mul(live('dark')));
+    return sum.mul(live('bounce')).mul(2.6).add(moonBack(positionWorld, normalWorld)).add(vec3(0.55, 0.75, 1).mul(live('dark')));
   })()) as any;
   scene.add(back);
 

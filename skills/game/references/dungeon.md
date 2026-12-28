@@ -9,7 +9,7 @@ walks, and for fire that gives light. For a street, a wall or a cloth by day rea
 After the 3D step in `SKILL.md`, which also copies `effects.ts` and `hud.ts`:
 
 ```bash
-cp "<skill>/templates/dungeon/"*.ts "<skill>/templates/parts/picture.ts" src/     # nine files and a shared one. The rules, the tests and the menu stay
+cp "<skill>/templates/dungeon/"*.ts "<skill>/templates/parts/picture.ts" src/     # ten files and a shared one. The rules, the tests and the menu stay
 npm run typecheck && npm run bot && npm run play
 ```
 

@@ -4,6 +4,7 @@ import * as THREE from 'three/webgpu';
 import { attribute, cameraViewMatrix, color, float, mix, normalWorldGeometry, positionWorld, select, texture, vec2, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { off } from './look.ts';
+import { open as holes } from './moon.ts';
 import { BAY, BEHIND, courses, dice, PILLAR, RING, ROOF, SPRING, WALL } from './plan.ts';
 
 const on = (name: string) => !off.has(name);
@@ -227,6 +228,7 @@ export function buildHall(scene: THREE.Scene): Hall {
     const s = slope(big).mul(1.3).add(slope(small)).mul(on('noise') ? 1 : 0) as any, lean = vec3(any(own.add(1)), any(own.add(2)), any(own.add(3))).sub(0.5).mul(0.3); // no stone lies quite like the next one
     vaulted.colorNode = tint(0x35363a, 0x97958f, own.mul(0.45).add(big.r.mul(0.5)).add(small.r.mul(0.35)).sub(0.2)).mul(open.mul(0.8).add(0.2)).mul(p.y.smoothstep(3.5, 6.5).oneMinus().mul(0.4).add(0.6)).mul(on('wet') ? damp.mul(0.4).oneMinus() : float(1)) as any;
     vaulted.normalNode = view((n.add(lean).sub(U.mul(s.x)).sub(V.mul(s.y)) as any).normalize()); vaulted.roughnessNode = float(0.9);
+    holes(vaulted, rough);
   }
   const paving = new THREE.MeshStandardNodeMaterial();
   {

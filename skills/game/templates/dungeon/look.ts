@@ -12,6 +12,7 @@ import { createSize } from './picture.ts';
 
 export const LOOK = {
   exposure: 1.2, torch: 80, bounce: 1, dark: 0.1, // `torch` in candela, `bounce` is the light that comes back from the walls, `dark` what is left without any lamp
+  moon: 7, shaft: 8, // the cold light through the holes in the vault, and how much of it hangs in the dust
   mist: 0.5, air: 0.0035, brightest: 8, bloom: 0.07, vignette: 0.4,
 };
 /** A number of LOOK that the shaders read again for every picture, so a slider can change it. */
@@ -65,8 +66,8 @@ export async function createLook(scene: THREE.Scene, camera: THREE.PerspectiveCa
       }
       let lit: any = clear.rgb;
       if (!off.has('air')) {
-        const thin = exp(far.mul(live('air')).negate());
-        lit = lit.mul(thin).add(lamps.along(from, way, far).mul(live('air')));
+        const thin = exp(far.mul(live('air')).negate()), deep = far.smoothstep(18, 70); // the far end is night, not brown
+        lit = lit.mul(thin).mul(deep.mul(0.6).oneMinus()).add(vec3(0.012, 0.022, 0.045).mul(deep)).add(lamps.along(from, way, far).mul(live('air')));
       }
       return vec4(lit.mul(left).add(sum), 1);
     })();

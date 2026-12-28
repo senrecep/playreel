@@ -10,12 +10,13 @@ import type { Extra } from './torches.ts';
 export function createWizard(rough: THREE.Texture) {
   const group = new THREE.Group(), stride = uniform(0), last = uniform(0), pace = uniform(0);
   const put = (g: THREE.BufferGeometry, m: THREE.Material, to: THREE.Object3D = group) => { const mesh = new THREE.Mesh(g, m); mesh.castShadow = mesh.receiveShadow = true; to.add(mesh); return mesh; };
-  /** A turned shape with folds that get deeper towards the hem. `open`: half the angle that stays free in front, as a cape does. */
-  const cloth = (line: number[][], folds: number, deep: number, sides = 96, open = 0) => {
-    const g = new THREE.LatheGeometry(line.map(([r, y]) => new THREE.Vector2(r, y)), sides, Math.PI + open, 2 * (Math.PI - open)), p = g.attributes.position, low = Math.min(...line.map((l) => l[1])), high = Math.max(...line.map((l) => l[1]));
+  /** A turned shape with folds that get deeper towards the hem: narrow valleys between round pipes, no two alike, some of which end halfway up. A plain sine makes a painted bell. `open`: half the angle that stays free in front, as a cape does. */
+  const cloth = (line: number[][], folds: number, deep: number, sides = 200, open = 0) => {
+    const g = new THREE.LatheGeometry(new THREE.SplineCurve(line.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(40), sides, Math.PI + open, 2 * (Math.PI - open)), p = g.attributes.position, low = Math.min(...line.map((l) => l[1])), high = Math.max(...line.map((l) => l[1]));
     for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), z = p.getZ(i), a = Math.atan2(x, z), down = 1 - (p.getY(i) - low) / (high - low), k = 1 + deep * down * (Math.sin(a * folds + Math.sin(a * 3) * 1.3) * 0.7 + Math.sin(a * (folds * 2 + 1) + 1) * 0.3);
-      p.setXYZ(i, x * k, p.getY(i) - down * 0.03 * Math.sin(a * folds + 1), z * k * 0.86);
+      const x = p.getX(i), z = p.getZ(i), a = Math.atan2(x, z), down = 1 - (p.getY(i) - low) / (high - low), way = a * folds * 0.5 + Math.sin(a * 3 + 0.4) * 0.9 + Math.sin(a * 5 + 2) * 0.35, starts = 0.12 + 0.3 * (0.5 + 0.5 * Math.sin(a * 4 + 1)), much = THREE.MathUtils.smoothstep(down, starts * 0.4, starts + 0.5),
+        k = 1 + deep * much * (0.55 - 1.5 * (1 - Math.abs(Math.sin(way))) ** 2.2 + 0.18 * Math.sin(a * (folds * 2 + 1) + down * 2)) - 0.03 * Math.sin(Math.PI * down) * Math.sin(down * 9 + a * 2);
+      p.setXYZ(i, x * k, p.getY(i) - down * 0.014 * Math.sin(way * 2 + 1), z * k * 0.86);
     }
     g.computeVertexNormals();
     return g;
@@ -36,10 +37,10 @@ export function createWizard(rough: THREE.Texture) {
     }
     return m;
   };
-  const robe = wool(0x1a2238, 0x5a6d98, 0x57492f), cape = wool(0x231d30, 0x685a86, 0x4d4029), leather = new THREE.MeshStandardNodeMaterial({ color: 0x3a2618, roughness: 0.6 }), skin = new THREE.MeshStandardNodeMaterial({ color: 0xb07a58, roughness: 0.6 });
+  const robe = wool(0x1a2238, 0x5a6d98, 0x57492f), cape = wool(0x1f1a26, 0x5c4c68, 0x4d4029), leather = new THREE.MeshStandardNodeMaterial({ color: 0x3a2618, roughness: 0.6 }), skin = new THREE.MeshStandardNodeMaterial({ color: 0xb07a58, roughness: 0.6 });
   put(cloth([[0.36, 0.03], [0.335, 0.2], [0.29, 0.5], [0.235, 0.85], [0.195, 1.02], [0.2, 1.15], [0.215, 1.3], [0.17, 1.44], [0.07, 1.52]], 11, 0.16), robe);
   // The cape lies over both shoulders and upper arms, and the arms come out of its open front. So no sleeve has to be joined to a shoulder.
-  put(cloth([[0.41, 0.36], [0.4, 0.55], [0.375, 0.85], [0.35, 1.08], [0.318, 1.26], [0.285, 1.35], [0.225, 1.43], [0.13, 1.5], [0.1, 1.55]], 9, 0.17, 120, 0.75).translate(0, 0, 0.012), cape);
+  put(cloth([[0.43, 0.3], [0.4, 0.55], [0.36, 0.85], [0.325, 1.08], [0.3, 1.24], [0.278, 1.34], [0.225, 1.43], [0.13, 1.5], [0.1, 1.55]], 9, 0.19, 260, 0.75).translate(0, 0, 0.012), cape);
   put(new THREE.TorusGeometry(0.088, 0.028, 10, 40).rotateX(Math.PI / 2).scale(1.05, 1.3, 1).translate(0, 1.515, 0.005), cape); // a rolled collar, narrower than the hollows between the locks of hair, or it shows through them
   put(new THREE.TorusGeometry(0.2, 0.018, 8, 40).rotateX(Math.PI / 2).scale(1.02, 1.6, 0.88).translate(0, 1.02, 0), leather);
   put(new THREE.SphereGeometry(0.1, 20, 14).scale(0.92, 1.12, 1).translate(0, 1.63, -0.01), skin);
