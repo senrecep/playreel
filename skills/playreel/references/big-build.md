@@ -4,7 +4,7 @@ Read this when a game has three or more large parts that touch different files, 
 a grey version. For anything smaller stay alone: one agent that plans, builds and looks is faster, costs less and has nothing to join. Say before you start how
 many agents you want and for how long, and wait for a yes.
 
-The numbers come from one desert game in the browser. They are one project, not a rule.
+The numbers come from one game in the browser. They are one project, not a rule.
 
 | Round | Agents | Time | Where the time went |
 |---|---|---|---|

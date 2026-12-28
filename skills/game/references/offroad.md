@@ -40,7 +40,7 @@ What the land brings, such as displacement, grass, soft shadows and mist, is in 
 | **People** `people`, who wave | An empty valley | All wave in step, in one coat | Each starts when you come near, turns to you, and has clothes and a wave of its own | 0 | 0.2, 4 |
 | **Soft shadows** `shadow` | Things float | In `landscape.md`. Here with the car in it | The wheel meets its shadow | 2.0 | 56, 24 |
 
-**The whole frame:** 13.9 ms in the mud and 17.2 ms at a pool (16.9 to 17.6 again with the new people and trees, at 300 m), at 2560x1440 on an RTX 4060 with WebGPU. So near a pool this size is too large for that card and 60 pictures a second. `keepUp()` then lowers
+**The whole frame:** 13.9 ms in the mud and 17 to 19 ms at a pool (at 300 m, over several runs), at 2560x1440 on an RTX 4060 with WebGPU. So near a pool this size is too large for that card and 60 pictures a second. `keepUp()` then lowers
 the resolution, and `?off=puddle` brings 2.1 back for less than 1 % of the picture: take it off first. With half the pixels the same place takes 11.2 ms. Most of it is the land: at 300 m the mist takes 4.0, the shadow 3.1 and the grass 1.7. `skyline` works once every 150 m of the way, which the table does not show.
 The time of the processor was not measured.
 

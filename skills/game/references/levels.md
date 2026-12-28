@@ -69,7 +69,7 @@ because open ground can touch the edge.
 
 ## Can it be found, not only reached
 
-A script that arrives proves that a way exists. It does not prove that anybody finds it. The numbers come from one climb in a desert game, where the first plan had a way that a search had found:
+A script that arrives proves that a way exists. It does not prove that anybody finds it. The numbers come from one climb in one game, where the first plan had a way that a search had found:
 it went through a spot of 40 by 20 cm, and of 150 imitated players 1 got up.
 
 | Step, cheapest first | What it told there |
