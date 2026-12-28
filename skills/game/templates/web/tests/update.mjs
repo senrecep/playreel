@@ -46,7 +46,8 @@ try {
   await playing();
   assert.equal(await version(), versions.old);
   await page.keyboard.press('Space');
-  await page.waitForTimeout(1000);
+  // Until the saved round is old enough. Not one second by the clock: with pictures of more than 100 ms the game runs slower than that.
+  await page.waitForFunction(() => { dispatchEvent(new Event('pagehide')); return JSON.parse(localStorage.getItem('round:/') ?? 'null')?.data.state.time > 0.8; }, null, { polling: 100 });
   await comeBack();
   assert(await page.locator('#update').isHidden(), 'the same version is no news');
 
