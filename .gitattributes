@@ -1,0 +1,2 @@
+# Windows checks files out with other line ends, and the tests read the sources
+* text=auto eol=lf
