@@ -102,13 +102,14 @@ test('no picture flashes while the race runs live', async ({ page, context }) =>
   test.setTimeout(180_000);
   await page.goto('/?film=1&words=4&off=grain'); // no rain and no spray, which are new in every picture
   await page.waitForFunction(() => /^4 /.test(document.querySelector('#word')?.textContent ?? ''), null, { timeout: 60_000 });
-  const cdp = await context.newCDPSession(page), film: string[] = [];
-  cdp.on('Page.screencastFrame', ({ data, sessionId }) => { film.push(data); cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {}); });
+  const cdp = await context.newCDPSession(page), film: { data: string; at: number }[] = [];
+  cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => { film.push({ data, at: metadata.timestamp ?? 0 }); cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {}); });
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 80 });
   await page.waitForTimeout(12_000);
   await cdp.send('Page.stopScreencast');
   await page.goto('about:blank'); // the race would take the time that the pictures need
   test.skip(film.length < 180, `only ${film.length} pictures in 12 s, too slow to judge`);
+  film.sort((a, b) => a.at - b.at); // some arrive after the next one, and out of its place a picture looks like a flash
   const small: number[][] = [];
   for (let i = 0; i < film.length; i += 40) small.push(...await page.evaluate(async (list) => {
     const pen = new OffscreenCanvas(320, 90).getContext('2d', { willReadFrequently: true })!, out: number[][] = [];
@@ -119,12 +120,12 @@ test('no picture flashes while the race runs live', async ({ page, context }) =>
       out.push(Array.from({ length: 320 * 90 }, (_, k) => rgba[k * 4 + 1]));
     }
     return out;
-  }, film.slice(i, i + 40)));
+  }, film.slice(i, i + 40).map((picture) => picture.data)));
   const apart = (a: number[], b: number[]) => a.reduce((sum, v, k) => sum + Math.abs(v - b[k]), 0) / a.length;
   // A flash differs from the picture before and from the one after, while those two are alike.
   const flashes = small.slice(1, -1).filter((now, i) => Math.min(apart(now, small[i]), apart(now, small[i + 2])) - apart(small[i], small[i + 2]) > 0.5).length;
   console.log(`${flashes} flashes in ${small.length} pictures`);
-  expect(flashes).toBeLessThan(small.length * 0.02); // a busy machine gave up to 1.1 %, the fault itself 3 to 7 %
+  expect(flashes).toBeLessThan(small.length * 0.01); // 0 in eight runs, some on a busy machine. The fault itself gave 2 to 7 %
 });
 
 test('records a burst of one second for a contact sheet', async ({ page }) => {
