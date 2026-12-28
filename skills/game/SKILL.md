@@ -1,9 +1,11 @@
 ---
 name: game
-description: Build a browser game, 2D with Phaser 4 or 3D with three.js, that is played by a script, tested and shipped as one HTML file. Use for "make a game", platformer, first-person shooter, shooting range, tower defence, puzzle, arcade, web game or game jam requests, and to put a web game online with saves, scores or rooms for several players. For desktop or mobile engines use playreel:godot.
+description: Build a browser game, 2D with Phaser 4 or 3D with three.js, that is played by a script, tested and shipped as one HTML file, or make an existing web game look better and run faster. Use for "make a game", platformer, first-person shooter, shooting range, tower defence, puzzle, arcade, web game or game jam requests, for "it looks like plastic", "make it realistic", "add rain", "it is slow" or "it stutters", and to put a web game online with saves, scores or rooms for several players. For desktop or mobile engines use playreel:godot.
 ---
 
 # Web game
+
+For a game that exists already read `references/existing-game.md` first, and keep its renderer, its loop and its build. This page is for a new one.
 
 You get a playable game early and prove each step by playing it. The template already holds a small complete game, its
 tests and a build. Replace its rules, not its structure.

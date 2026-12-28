@@ -1,7 +1,7 @@
 {
   "name": "playreel",
-  "description": "Make web games, Godot games, videos, animations and 3D assets with Claude, and check them by playing and looking at the result.",
+  "description": "Say \"it looks like plastic\" or \"it is slow\", and Claude finds the technique, adds it, plays the game and shows the change as a picture and a number. For browser games (Phaser, three.js), Godot games, videos and 3D assets, with templates that run.",
   "author": { "name": "senrecep" },
   "license": "MIT",
-  "keywords": ["game", "video", "animation", "phaser", "three.js", "godot", "hyperframes", "blender", "playwright"]
+  "keywords": ["game", "game-development", "webgpu", "rendering", "performance", "playtest", "video", "animation", "phaser", "three.js", "godot", "hyperframes", "blender", "playwright"]
 }

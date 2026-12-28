@@ -11,7 +11,7 @@ Pick the tool, check the machine, then hand over to the skill that does the work
 
 | The person wants | Use |
 |---|---|
-| A game that opens from a link, 2D or 3D | `playreel:game` |
+| A game that opens from a link, 2D or 3D, new or to be made better | `playreel:game` |
 | A desktop, mobile or larger game | `playreel:godot` |
 | A video, an animated explainer, a GIF, edited footage | `playreel:video` |
 | People, animals, models, textures, sprites, sound, music, a voice | `playreel:assets` |
