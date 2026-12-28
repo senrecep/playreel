@@ -267,7 +267,7 @@ function shadowOfTheLand(pos: Float32Array, trees: Trees) {
 interface Tree { x: number; y: number; z: number; size: number; turn: number; tint: number }
 interface Trees { all: Tree[]; follow: (s: number) => void }
 /** Metres from the camera: up to `near` every branch is there, up to `mid` fewer and larger ones, and behind that one flat picture. */
-const LEVELS = { near: 55, mid: 240 };
+const LEVELS = { near: 55, mid: 240 }, PARTS = 8;
 
 function plant(): Trees {
   const random = makeRng(11), all: Tree[] = [];
@@ -359,12 +359,13 @@ function forest(scene: THREE.Scene, trees: Trees, needles: number): THREE.Object
   closeUp.normalNode = normalViewGeometry; // turned with the tree, but not turned over on the back of a card, or half of the needles go black
   closeUp.positionNode = still(positionLocal); // follow() gives a tree another place in the list, and three.js takes the matrix that stood there for its past
   closeUp.receivedShadowNode = Fn(([shadow]: any) => shadow.mul(0.75).add(0.25)) as any; // needles let some sun past
-  const sets = ([[near.g, LEVELS.near, 160], [mid.g, LEVELS.mid, 2600]] as const).map(([g, reach, most]) => {
-    const mesh = new THREE.InstancedMesh(g, closeUp, most), tints = new THREE.InstancedBufferAttribute(new Float32Array(most), 1);
+  // One mesh for each stretch of the road, or the whole forest is one thing and three.js can leave out nothing: not what is behind you, nor what throws no shadow into the picture.
+  const sets = ([[near.g, LEVELS.near, 100], [mid.g, LEVELS.mid, 600]] as const).map(([shape, reach, most]) => ({ reach, most, parts: Array.from({ length: PARTS }, () => {
+    const g = shape.clone(), mesh = new THREE.InstancedMesh(g, closeUp, most), tints = new THREE.InstancedBufferAttribute(new Float32Array(most), 1);
     g.setAttribute('tint', tints);
-    mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh);
-    return { mesh, tints, reach, most };
-  });
+    mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
+    return { mesh, tints, count: 0 };
+  }) }));
 
   // Far trees never move from one list to another: each is one card that turns to the camera, and closes when the camera comes near.
   const card = new THREE.PlaneGeometry(TREE * 0.512, TREE * 1.024).translate(0, TREE * 0.5, 0), v = card.attributes.uv;
@@ -386,18 +387,21 @@ function forest(scene: THREE.Scene, trees: Trees, needles: number): THREE.Object
   trees.follow = (s) => {
     if (Math.abs(s - last) < 3) return;
     last = s;
-    const x = roadX(s - 4), z = 4 - s, counts = [0, 0];
+    const x = roadX(s - 4), z = 4 - s;
+    for (const set of sets) for (const part of set.parts) part.count = 0;
     for (const t of trees.all) {
       if (t.z - z > LEVELS.mid) continue;
       if (z - t.z > LEVELS.mid) break;
-      const gap = Math.hypot(t.x - x, t.z - z), k = gap < LEVELS.near ? 0 : gap < LEVELS.mid ? 1 : 2;
-      if (k === 2 || counts[k] >= sets[k].most) continue;
+      const gap = Math.hypot(t.x - x, t.z - z), set = sets[gap < LEVELS.near ? 0 : 1];
+      if (gap >= LEVELS.mid) continue;
+      const part = set.parts[Math.floor(((z - t.z) / set.reach + 1) * PARTS / 2)];
+      if (part.count >= set.most) continue;
       o.position.set(t.x, t.y - 0.1, t.z); o.rotation.y = t.turn; o.scale.setScalar(t.size); o.updateMatrix();
-      sets[k].mesh.setMatrixAt(counts[k], o.matrix); sets[k].tints.setX(counts[k]++, t.tint);
+      part.mesh.setMatrixAt(part.count, o.matrix); part.tints.setX(part.count++, t.tint);
     }
-    sets.forEach((set, k) => { set.mesh.count = counts[k]; set.mesh.instanceMatrix.needsUpdate = set.tints.needsUpdate = true; });
+    for (const { parts } of sets) for (const { mesh, tints, count } of parts) { mesh.count = count; mesh.instanceMatrix.needsUpdate = tints.needsUpdate = true; mesh.computeBoundingSphere(); }
   };
-  return [...sets.map((set) => set.mesh), wall];
+  return [...sets.flatMap((set) => set.parts.map((part) => part.mesh)), wall];
 }
 
 /** Tufts of grass and flowers in a ring of chunks: the one that falls behind is filled again in front. */
