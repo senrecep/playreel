@@ -3,7 +3,7 @@
 Read this when the game was not made with these templates: "add rain", "make the floor wet", "it looks like plastic", "it is slow". Keep its renderer, its loop and its way of building. Do not move it into the template.
 
 It was tried on a small game of plain JavaScript with three 0.187.0, `WebGLRenderer` and one loop on the clock of the page: a robot in a yard at night. It first got rain, then a wet floor that mirrors, with rings.
-A second trial answered "it looks like plastic": a delivery van in a village by day, 100 lines, fourteen techniques. It kept `WebGLRenderer`, and only six lines of the game changed. Both versions are in `docs/van` of the plugin's repository.
+A second trial answered "it looks like plastic": a delivery van in a village by day, 100 lines, fourteen techniques. It kept `WebGLRenderer`, and only six lines of the game changed. The same agent wrote the game and then the look, in a few batches, and the game already had a table of named materials and a name on every mesh. Expect more lines in a game without them. Both versions are in `docs/van` of the plugin's repository.
 
 ## Before you copy
 
@@ -51,23 +51,23 @@ The rule and the order are in `techniques.md`. Its code needs `WebGPURenderer`. 
 
 The time of each was not measured. Rim, light through cloth, caustics and the wet floor need nodes.
 
-**A whole list, by day.** The van, at 1280x720, without the one thing against with all, ambient occlusion off in both except in its own row. Light comes first, then surfaces and plants, then the lens:
+**A whole list, by day.** The van, at 1280x720, without the one thing against with all, ambient occlusion off in both except in its own row. Counted 3.7 s after the start with the up arrow held. Light comes first, then surfaces and plants, then the lens:
 
 | Switch | With `WebGLRenderer` | % |
 |---|---|---|
-| `tone` | As above, and `toneMappingExposure` | 63 |
-| `sky`, `clouds` | `Sky.js` from `three/addons/objects`, once as the sky and once through `PMREMGenerator` as the light. The `AmbientLight` goes to 0, the sun gets warm and stands lower | 98, 68 |
+| `tone` | As above, and `toneMappingExposure` | 60 |
+| `sky`, `clouds` | `Sky.js` from `three/addons/objects`, once as the sky and once through `PMREMGenerator` as the light. The `AmbientLight` goes to 0, the sun gets warm and stands lower | 97, 72 |
 | `haze` | `FogExp2` in the colour of the horizon | 5 |
-| `shadow` | A shadow camera that fits the view, 4096 wide, `radius` | 1.6 |
-| `textures`, `normal`, `rough` | Brick, tiles, asphalt and dust: one function gives height, colour and roughness for each point, and three pictures come from it | 60, 19, 0.8 |
-| `paint` | `MeshPhysicalMaterial` with `clearcoat`, `RoundedBoxGeometry` in the same size, windows that mirror the sky | 7 |
+| `shadow` | A shadow camera that fits the view, 4096 wide, `radius` | 1.5 |
+| `textures`, `normal`, `rough` | Brick, tiles, asphalt and dust: one function gives height, colour and roughness for each point, and three pictures come from it | 60, 19, 1.1 |
+| `paint` | `MeshPhysicalMaterial` with `clearcoat`, `RoundedBoxGeometry` in the same size, windows that mirror the sky, dust and dark seams | 8 |
 | `needles` | Trees of cards with `alphaTest`, as high and wide as the cones | 5 |
 | `grass` | 90,000 tufts in one draw, moved with the camera in `onBeforeCompile` | 12 |
 | `hills` | Land and forest beyond the edge of the map | 5 |
 | `ao` | `GTAOPass`, see below | 17 |
 | `grade` | A small `ShaderPass` after `OutputPass` | 97 |
 
-`UnrealBloomPass` changed as much as two equal pictures differ, and was taken out again. With everything the card took 12 ms at 2560x1440 on an RTX 4060 where the plain game took about 2, `ao` 2.0 of them and `grass` 0.6, each measured once. Triangles went from 13,000 to 3.5 million, draws from 353 to 232.
+`UnrealBloomPass` changed as much as two equal pictures differ, and was taken out again. With everything the card took about 12 ms at 2560x1440 on an RTX 4060 where the plain game took about 2, `ao` 2.0 of them and `grass` 0.6, each measured once. Triangles went from 13,000 to 3.5 million, draws from 353 to 232.
 
 What went wrong, or was known from the other pages and would have:
 
@@ -75,7 +75,8 @@ What went wrong, or was known from the other pages and would have:
 - **Every second frame was darker.** `EffectComposer` changes its two pictures by turns. `GTAOPass` read the depth of one of them, and the number of passes was odd. Draw the scene into a target of your own with a `depthTexture`, begin the chain with `TexturePass`, and hand that depth to `setGBuffer`.
 - **Grass without dark roots.** Left alone, `GTAOPass` draws the scene again with its own material, which does not know what your shader moves. The depth from above cures this too.
 - **Two equal pictures differed in 2 %.** `GTAOPass` makes its noise with `Math.random()`. Switch it off in both while you count the others: then it was 0.
-- **Blue shadows.** A deep blue sky as the only light. The sky that lights got a `rayleigh` of 0.6, the one that is seen 1.8.
+- **Blue shadows.** A deep blue sky as the only light. The sky that lights got a `rayleigh` of 0.6, the one that is seen 1.8. That was not enough: the shaded road was still 49, 56, 66. With the light also multiplied by 1.22, 1, 0.8 it is 61, 56, 53.
+- **A van of red plastic.** A strong red, a sharp clear coat and dust that nobody saw. What cured it: a darker red with less colour, `clearcoat` 0.3 with a roughness of 0.28, dust that is thick at the lower edge and thin above, dark seams with dirt beside them, and a few chips.
 - **Black needles and blades.** On the back of a card three turns the normal over. Replace `#include <normal_fragment_begin>` with the plain `vNormal`.
 
 ## What each part needs

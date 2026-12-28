@@ -52,16 +52,21 @@ const SURFACES = {
   brick: () => surface(2, 5, (u, v) => { const [deep, own] = rows(u, v, 8, 24, 8), n = rough(u, v, 40, 2); return [deep * 0.8 + n * 0.25, ...(deep > 0.5 ? shade([0.66 + own * 0.12, 0.34 + own * 0.08, 0.25], 0.7 + own * 0.3 + n * 0.2) : shade([0.66, 0.61, 0.54], 0.8 + n * 0.3)), 0.95 - 0.15 * deep]; }),
   roof: () => surface(2.4, 7, (u, v) => { const [, own, up] = rows(u, v, 9, 8, 8), wave = Math.abs(Math.sin((u * 9 + (Math.floor(v * 8) % 2) / 2) * Math.PI)) ** 0.6, n = rough(u, v, 24, 3); return [wave * 0.6 + (1 - up) * 0.7, ...shade([0.62 + own * 0.14, 0.27 + own * 0.08, 0.2], (0.55 + 0.35 * wave + 0.25 * n) * (0.55 + 0.45 * smoothstep(1 - up, 0, 0.25))), 0.8]; }),
   wood: () => surface(1.2, 3, (u, v) => { const plank = (u * 6) % 1, n = noise(u, v * 0.125, 64, Math.floor(u * 6)) * 0.6 + 0.4 * noise(u, v, 128, 3), gap = smoothstep(Math.min(plank, 1 - plank), 0.02, 0.08); return [gap + n * 0.2, ...shade([0.42, 0.27, 0.16], (0.6 + 0.6 * n) * (0.4 + 0.6 * gap)), 0.7]; }, 256),
-  van: () => surface(4, 1.2, (u, v) => { const x = u > 0.5 ? u - 1 : u, y = (v > 0.5 ? v - 1 : v) * 4, n = rough(u, v, 9, 2), fine = noise(u, v, 128, 5), dust = clamp(smoothstep(-y, 0.05, 0.85) * (0.35 + 0.9 * n) + 0.12 * n * fine, 0, 1) * 0.95, seam = smoothstep(Math.abs(x), 0.002, 0.005);
-    return [seam, ...[0.62, 0.1, 0.06].map((c, k) => lerp(c, [0.4, 0.34, 0.26][k], dust) * (0.35 + 0.65 * seam)), 0.35 + 0.6 * dust]; }),
+  van: (N, ...paint) => surface(4, 0.8, (u, v) => {   // the sides lie at v = 0 and the lids two metres above, see inMetres
+    const x = Math.abs(u > 0.5 ? u - 1 : u) * 4, y = (v > 0.5 ? v - 1 : v) * 4, lid = Math.abs(y) > 0.95, n = rough(u, v, 9, 2), fine = noise(u, v, 128, 5), run = noise(u, v * 0.25, 64, 9);
+    const line = lid ? Math.min(x, Math.abs(Math.abs(y) - 1.2)) : Math.min(x, Math.abs(x - 0.86), Math.abs(y + 0.42)), seam = smoothstep(line, 0.005, 0.017), near = smoothstep(line, 0.09, 0.01);
+    const splash = lid ? 0 : smoothstep(-y + 0.35 * (n - 0.5) + 0.12 * (run - 0.5), 0.05, 0.75), dust = clamp(0.04 + 0.26 * n * n + 0.2 * near * n + 0.25 * run * n * !lid + splash * (0.55 + 0.5 * n) + 0.08 * (fine - 0.5), 0, 0.95);
+    const chip = noise(u, v, 128, 11) * (0.5 + noise(u, v, 32, 13)) + 0.42 * near + 0.12 * splash > 1.34, worn = 0.86 + 0.28 * rough(u, v, 6, 8);
+    return [seam + 1.2 * noise(u, v, 7, 3) - 0.2 * chip, ...paint.map((c, k) => lerp(chip ? [0.24, 0.15, 0.1][k] : c * worn, [0.5, 0.43, 0.34][k], dust) * (0.3 + 0.7 * seam)), 0.36 + 0.6 * dust + 0.1 * fine];
+  }, N),
   parcel: () => surface(1, 1, (u, v) => { const n = rough(u, v, 30, 2), tape = Math.min(u, 1 - u) < 0.07; return [tape ? 0.5 : n * 0.3, ...shade(tape ? [0.74, 0.6, 0.4] : [0.71, 0.52, 0.33], 0.85 + 0.25 * n), tape ? 0.3 : 0.9]; }, 256),
 };
 /** Pictures are laid in metres, from the side that each face looks to. Without this a brick is as large as its wall. */
-function inMetres(mesh) {
-  const g = mesh.geometry, p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2);
+function inMetres(mesh, onVan) {
+  const g = mesh.geometry, low = onVan ? mesh.position.y - 1.45 : 0, p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2);
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.abs(n.getX(i)), b = Math.abs(n.getY(i)), c = Math.abs(n.getZ(i));
-    uv.set(mesh.name === 'roof' && c < 0.5 ? [z, Math.hypot(x, y - 3.4)] : a > b && a > c ? [z, y] : b > c ? [x, z] : [x, y], i * 2);
+    const x = p.getX(i), y = p.getY(i) + low, z = p.getZ(i), a = Math.abs(n.getX(i)), b = Math.abs(n.getY(i)), c = Math.abs(n.getZ(i));
+    uv.set(mesh.name === 'roof' && c < 0.5 ? [z, Math.hypot(x, y - 3.4)] : a > b && a > c ? [z, y] : b > c ? [onVan ? z : x, onVan ? x + 2 : z] : [x, y], i * 2);
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
@@ -167,11 +172,12 @@ export function dress({ renderer, scene, camera, sun, van, parcels, TREES, MATER
   if (on('sky')) {
     const sky = new Sky(), u = sky.material.uniforms;
     sky.scale.setScalar(900); u.sunPosition.value.copy(toSun).normalize(); u.turbidity.value = 2; u.rayleigh.value = 0.6; u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.8;
-    u.cloudCoverage.value = on('clouds') ? 0.46 : 0; u.cloudDensity.value = 0.5; u.cloudScale.value = 0.00022; u.showSunDisc.value = 0;
-    sky.material.fragmentShader = sky.material.fragmentShader.replace('gl_FragColor = vec4( texColor, 1.0 );', 'gl_FragColor = vec4( texColor * 0.42, 1.0 );');   // a sky as bright as this one glows, and burns out behind the houses
+    u.cloudCoverage.value = on('clouds') ? 0.46 : 0; u.cloudDensity.value = 0.5; u.cloudScale.value = 0.00022; u.showSunDisc.value = 0; u.tint = { value: new THREE.Color(1.22, 1, 0.8) };
+    sky.material.fragmentShader = 'uniform vec3 tint;' + sky.material.fragmentShader.replace('gl_FragColor = vec4( texColor, 1.0 );', 'gl_FragColor = vec4( texColor * tint * 0.42, 1.0 );');   // a sky as bright as this one glows, and burns out behind the houses
     const around = new THREE.Scene(), floor = new THREE.Mesh(new THREE.CircleGeometry(400, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x3a3f22 }));
     floor.position.y = -8; around.add(sky, floor);
-    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(around, 0, 0.1, 1000).texture; scene.environmentIntensity = 1.15; u.rayleigh.value = 1.8;   // a deep blue sky as the only light turns every shadow blue
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(around, 0, 0.1, 1000).texture; scene.environmentIntensity = 1.15;
+    u.rayleigh.value = 1.8; u.tint.value.setRGB(1, 1, 1);   // a blue sky as the only light turns every shadow blue, so the one that lights is paler and warmer than the one that is seen
     scene.background = null; scene.add(sky);
     scene.traverse((o) => { if (o.isAmbientLight) o.intensity = 0; });
     sun.color.set(0xffd6a0); sun.intensity = 5.5;
@@ -181,20 +187,23 @@ export function dress({ renderer, scene, camera, sun, van, parcels, TREES, MATER
 
   // Surfaces
   for (const mesh of meshes) if (!van.getObjectById(mesh.id)) inMetres(mesh);
-  if (on('textures')) for (const [name, material] of Object.entries({ grass: MATERIAL.grass, road: MATERIAL.road, line: MATERIAL.line, wall: MATERIAL.wall, brick: MATERIAL.brick, roof: MATERIAL.roof, wood: MATERIAL.door, parcel: MATERIAL.parcel })) {
-    const { map, normalMap, roughnessMap } = SURFACES[name]();
-    Object.assign(material, { map, roughness: 1, roughnessMap: on('rough') ? roughnessMap : null, normalMap: on('normal') ? normalMap : null }); material.color.set(0xffffff);
+  if (on('textures')) {
+    for (const [name, material] of Object.entries({ grass: MATERIAL.grass, road: MATERIAL.road, line: MATERIAL.line, wall: MATERIAL.wall, brick: MATERIAL.brick, roof: MATERIAL.roof, wood: MATERIAL.door, parcel: MATERIAL.parcel })) {
+      const { map, normalMap, roughnessMap } = SURFACES[name]();
+      Object.assign(material, { map, roughness: 1, roughnessMap: on('rough') ? roughnessMap : null, normalMap: on('normal') ? normalMap : null }); material.color.set(0xffffff);
+    }
+    MATERIAL.trunk.map = MATERIAL.door.map; MATERIAL.trunk.color.set(0xa09080); MATERIAL.trunk.roughness = 1;
   }
-  MATERIAL.trunk.map = MATERIAL.door.map; MATERIAL.trunk.color.set(0xa09080); MATERIAL.trunk.roughness = 1;
   if (on('paint')) {
-    const shell = new THREE.MeshPhysicalMaterial({ ...SURFACES.van(), specularIntensity: 0.15, roughness: 1, clearcoat: 0.5, clearcoatRoughness: 0.06 }), glass = new THREE.MeshStandardMaterial({ color: 0x7f95a3, roughness: 0.06, metalness: 1 });
+    const painted = (...look) => new THREE.MeshPhysicalMaterial({ ...SURFACES.van(...look), roughness: 1, clearcoat: 0.3, clearcoatRoughness: 0.28 }), shell = painted(512, 0.42, 0.13, 0.1), stripe = painted(256, 0.7, 0.67, 0.6), glass = new THREE.MeshStandardMaterial({ color: 0x7f95a3, roughness: 0.06, metalness: 1 });
     for (const mesh of meshes) {
-      const { width, height, depth } = mesh.geometry.parameters, small = Math.min(width, height, depth);
-      if ((van.getObjectById(mesh.id) || parcels.includes(mesh)) && width) { mesh.geometry = new RoundedBoxGeometry(width, height, depth, 4, Math.min(0.16, small * 0.3)); inMetres(mesh); }
+      const { width, height, depth } = mesh.geometry.parameters, onVan = !!van.getObjectById(mesh.id), small = Math.min(width, height, depth);
+      if ((onVan || parcels.includes(mesh)) && width) { mesh.geometry = new RoundedBoxGeometry(width, height, depth, 4, Math.min(0.16, small * 0.3)); inMetres(mesh, onVan); }
       if (mesh.name === 'van') mesh.material = shell;
+      if (mesh.name === 'white' && onVan && width > 1) mesh.material = stripe;
       if (mesh.name === 'glass') mesh.material = glass;
     }
-    MATERIAL.tyre.roughness = 0.9;
+    MATERIAL.tyre.roughness = 0.95; MATERIAL.tyre.color.set(0x39342d);
   }
 
   // Plants
@@ -235,6 +244,6 @@ export function dress({ renderer, scene, camera, sun, van, parcels, TREES, MATER
       c *= mix(vec3(1.06, 1.0, 0.86), vec3(1.05, 1.0, 0.94), grey); gl_FragColor = vec4(c * (1.0 - 0.45 * pow(distance(at, vec2(0.5)), 2.5)), 1.0); }` }));
   return {
     size() { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); view.setSize(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio()); },
-    render(seconds) { clock.value = seconds; sun.position.copy(toSun).add(van.position); renderer.setRenderTarget(view); renderer.render(scene, camera); renderer.setRenderTarget(null); composer.render(); },
+    render(seconds) { clock.value = seconds; if (on('sky')) sun.position.copy(toSun).add(van.position); renderer.setRenderTarget(view); renderer.render(scene, camera); renderer.setRenderTarget(null); composer.render(); },
   };
 }
