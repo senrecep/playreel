@@ -118,7 +118,7 @@ test('no picture flashes while the race runs live', async ({ page, context }) =>
   // A flash differs from the picture before and from the one after, while those two are alike.
   const flashes = small.slice(1, -1).filter((now, i) => Math.min(apart(now, small[i]), apart(now, small[i + 2])) - apart(small[i], small[i + 2]) > 0.5).length;
   console.log(`${flashes} flashes in ${small.length} pictures`);
-  expect(flashes).toBeLessThan(small.length * 0.01);
+  expect(flashes).toBeLessThan(small.length * 0.02); // a busy machine gave up to 1.1 %, the fault itself 3 to 7 %
 });
 
 test('records a burst of one second for a contact sheet', async ({ page }) => {

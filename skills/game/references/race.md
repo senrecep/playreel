@@ -88,7 +88,7 @@ The bot also checks that nobody leaves the road, that a seed ends the same and t
 
 ## What went wrong here, and why
 
-- **The forest flashed.** For the smoothing three.js keeps the last place of each copy by its number in the list. The list of near trees is sorted anew as you drive, so a tree got the way of another one. `still()` now says that it stands. Watched live: 36 bad pictures in 511 before, 5 weak ones in 945 after (two of them looked at: spray). Test mode hid it, because it draws one moment many times. So a play test films 12 s of the running race: 16 flashes without the line, 0 with it.
+- **The forest flashed.** For the smoothing three.js keeps the last place of each copy by its number in the list. The list of near trees is sorted anew as you drive, so a tree got the way of another one. `still()` now says that it stands. Watched live: 36 bad pictures in 511 before, 5 weak ones in 945 after (two of them looked at: spray). Test mode hid it, because it draws one moment many times. So a play test films 12 s of the running race: 16 flashes without the line, 0 with it. On a busy machine it counts up to 6 in 549, so it fails from 2 % on.
 - **Holding the gas won.** Rails led the car round every bend. A hard hit now takes speed and stops the engine for 2 s.
 - **White patches on the wet road.** Puddles mirrored a sun that stands behind a closed cloud. In the rain it now gives no beam (`sunRain`).
 - **Dotted rain.** A streak thinner than a pixel breaks into dots. It is now never thinner than 1.6 pixels, and fainter instead.
