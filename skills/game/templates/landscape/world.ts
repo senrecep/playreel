@@ -84,7 +84,7 @@ function drawBranch(): CanvasRenderingContext2D {
   const twig = (x: number, y: number, a: number, long: number) => {
     line(x, y, a, long, 2.2, '#4d4032');
     for (let i = 0; i < long; i += 3.1) for (const side of [-1, 1]) {
-      line(x + Math.cos(a) * i, y + Math.sin(a) * i, a + side * (0.55 + random() * 0.5), (11 + random() * 6) * (1 - 0.4 * (i / long)), 1.7, `hsl(${92 + random() * 34} ${24 + random() * 14}% ${17 + random() * 11 + (i / long) * 12}%)`);
+      line(x + Math.cos(a) * i, y + Math.sin(a) * i, a + side * (0.55 + random() * 0.5), (11 + random() * 6) * (1 - 0.4 * (i / long)), 1.7, `hsl(${112 + random() * 46} ${13 + random() * 13}% ${15 + random() * 11 + (i / long) * 9}%)`);
     }
   };
   for (let t = 0.05; t < 0.95; t += 0.083) for (const side of [-1, 1]) {
@@ -120,8 +120,8 @@ const ROWS = lines(-700, LENGTH + 1700, 4, 0.02, 16, LENGTH + 150), COLS = lines
 /** Square map of the land for the shaders: metres per side, and its corner. */
 const MAP = { cells: 512, size: LENGTH + 2400, x: -2100, z: 600 };
 
-/** Call what it returns with the metres travelled and the clock of the game. The rest is for a game that paints on this ground. */
-export function buildWorld(scene: THREE.Scene, sunDirection: THREE.Vector3) {
+/** Call what it returns with the metres travelled and the clock of the game. The rest is for a game that paints on this ground. `needles` makes the forest lighter where a grey sky is all the light there is, as in the rain of the race. */
+export function buildWorld(scene: THREE.Scene, sunDirection: THREE.Vector3, needles = 1) {
   const tile = noiseTile(), pebbles = pebbleTile(), at = (p: any, size: number) => texture(tile, p.div(size)) as any, slope = (t: any) => t.gb.sub(0.5) as any;
 
   const pos = new Float32Array(ROWS.length * COLS.length * 3), across = new Float32Array(ROWS.length * COLS.length * 2), index: number[] = [];
@@ -170,7 +170,10 @@ export function buildWorld(scene: THREE.Scene, sunDirection: THREE.Vector3) {
     const snow = high.smoothstep(430, 560).mul(n.y.add(crag.r.sub(0.5).mul(0.35)).smoothstep(0.5, 0.66));
     const beach = p.y.add(mid.a.sub(0.5).mul(0.7)).smoothstep(0.75, 0.35), path = d.add(mid.a.sub(0.5).mul(1.1)).smoothstep(HALF + 0.35, HALF - 0.35);
     const ruts = d.sub(1.25).abs().smoothstep(0.75, 0.2);
-    const pebble = texture(pebbles, flat.div(0.8)) as any, gravel = mix(color(0x453e36), color(0xa89d8e), pebble.a.mul(0.75).add(pebble.r.mul(0.25))).mul(ruts.mul(0.2).add(0.72)).mul(mid.a.mul(0.4).add(0.8));
+    // Gravel: two pictures of stones that take turns, one of them turned round, so no row repeats. Dust fills the gaps and buries most stones where wheels run.
+    const stones = mix(texture(pebbles, flat.div(0.8)), texture(pebbles, vec2(flat.x.mul(0.8).add(flat.y.mul(0.6)), flat.y.mul(0.8).sub(flat.x.mul(0.6))).div(0.53)), mid.r.smoothstep(0.42, 0.6)) as any;
+    const bare = stones.r.add(mid.a.sub(0.5).mul(0.9)).sub(ruts.mul(0.22)).add(fine.r.sub(0.5).mul(0.35)).smoothstep(0.3, 0.62), dust = mix(color(0x5d5143), color(0x85765f), fine.r.mul(0.6).add(mid.r.mul(0.4)));
+    const pebble = { gb: stones.gb.sub(0.5).mul(bare).add(0.5) }, gravel = mix(dust, mix(color(0x4a433b), color(0xa1968a), stones.a), bare.mul(0.85)).mul(ruts.mul(0.14).add(0.74)).mul(mid.a.mul(0.4).add(0.8));
     let c: any = mix(moss, scree, high.smoothstep(270, 420));
     c = mix(mix(c, gravel, beach.max(path)), stone, steep);
     c = mix(c, color(0xe9eef5), snow);
@@ -188,7 +191,7 @@ export function buildWorld(scene: THREE.Scene, sunDirection: THREE.Vector3) {
   terrain.receiveShadow = true; // it throws none: the map of shadows does that for the whole land at once
   scene.add(terrain);
 
-  const woods = forest(scene, trees);
+  const woods = forest(scene, trees, needles);
   hut(scene, at);
   stones(scene, at);
   const meadow = grass(scene);
@@ -200,7 +203,7 @@ export function buildWorld(scene: THREE.Scene, sunDirection: THREE.Vector3) {
     if (step) follow(step(seconds));
     else if (!last.equals(sunDirection)) cast(last.copy(sunDirection));
     meadow.follow(s); trees.follow(s);
-  }, { terrain, water, at, pebbles, meadow: meadow.meshes, woods, map: maps[0], tile, sunlit: (p: any) => sunlit(p, field(p)) });
+  }, { terrain, water, at, pebbles, meadow: meadow.meshes, woods, map: maps[0], tile, rim: hour ? live('edge', 0) : null, sunlit: (p: any) => sunlit(p, field(p)) });
 }
 
 /** How high the shade reaches above every place, found in one walk away from the sun: the ridge seen so far sinks with the angle of the sun.
@@ -328,7 +331,7 @@ const cutOff = (material: THREE.MeshSSSNodeMaterial, image: THREE.Texture, tint:
   material.specularIntensity = 0;
   // The shadow pass reads the edge from the alpha of colorNode. It does not look at opacityNode, and a card would throw a square shadow.
   material.colorNode = vec4(paint, on('needles') ? seen.a : 1); material.alphaTest = 0.5;
-  if (on('sss')) thin(material, paint.mul(vec3(1.4, 1.2, 0.7)), 0.4);
+  if (on('sss')) thin(material, paint.mul(vec3(1.4, 1.05, 0.7)), 0.1);
   return material;
 };
 /** Light that comes through a thin leaf from behind. */
@@ -337,7 +340,7 @@ function thin(material: THREE.MeshSSSNodeMaterial, paint: any, much: number): vo
   material.thicknessPowerNode = float(3) as any; material.thicknessScaleNode = float(1) as any; material.thicknessAttenuationNode = float(much) as any;
 }
 
-function forest(scene: THREE.Scene, trees: Trees): THREE.Object3D[] {
+function forest(scene: THREE.Scene, trees: Trees, needles: number): THREE.Object3D[] {
   const branch = drawBranch(), near = treeShape(30, 7, 0.34, 5), mid = treeShape(17, 5, 0.42, 6);
   // The flat picture for far away is painted with the same branches, so both have one outline.
   const pen = canvas(256, 512), scale = 500 / TREE;
@@ -348,7 +351,8 @@ function forest(scene: THREE.Scene, trees: Trees): THREE.Object3D[] {
     pen.filter = `brightness(${0.5 + 0.28 * (b.depth + 1)})`; pen.drawImage(branch.canvas, 0, 0, 512, 256, 0, -long * 0.3 - 5, long, long * 0.6 + 10); pen.restore();
   }
   const cards = cutOut(branch, 256), picture = cutOut(pen);
-  const tint = (v: any) => mix(mix(vec3(0.5, 0.52, 0.72), vec3(0.78, 0.7, 0.8), v), vec3(3, 1.6, 0.42), v.step(0.93).oneMinus()) as any; // every 14th is a larch in autumn
+  // No two trees alike: a blue spruce, a green one, a dry brownish one, each darker or brighter. Every 25th is a larch in autumn.
+  const tint = (v: any) => { const own = hash(v.mul(9973).floor()) as any; return mix(mix(vec3(0.74, 0.86, 1), vec3(0.98, 0.83, 0.7), own), vec3(2.6, 1.35, 0.4), v.step(0.96).oneMinus()).mul(v.mul(0.5).add(0.62).mul(needles)) as any; };
   const out = positionGeometry.xz.length();
 
   const closeUp = cutOff(new THREE.MeshSSSNodeMaterial({ side: THREE.DoubleSide, roughness: 0.85 }), cards, tint(attribute('tint', 'float')), out.smoothstep(0.1, 2.2).mul(0.75).add(0.35));
@@ -428,6 +432,7 @@ function grass(scene: THREE.Scene) {
   const vary = hash(instanceIndex), tip = attribute('tip', 'float') as any;
   const bend = tip.abs().mul(positionGeometry.y).mul(sin(positionWorld.xz.dot(vec2(0.22, 0.31)).add(time.mul(1.3))).mul(0.12));
   const leaf = new THREE.MeshSSSNodeMaterial({ side: THREE.DoubleSide, roughness: 0.8 }), petal = new THREE.MeshSSSNodeMaterial({ side: THREE.DoubleSide, roughness: 0.6 });
+  leaf.specularIntensity = 0.25; // all blades have a normal that points up, and with a full mirror a meadow in the shade shows the sky as frost
   // A blade thinner than a pixel flickers. Far away it gets wider.
   const root = attribute('root', 'vec3') as any, wider = root.xz.distance(cameraPosition.xz).div(18).clamp(1, 4);
   leaf.positionNode = still(root.add(positionLocal.sub(root).mul(vec3(wider, 1, wider))).add(vec3(bend, 0, bend.mul(0.6))));

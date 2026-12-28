@@ -31,7 +31,7 @@ const harness = createHarness(sim, read, () => {
 Object.assign(LOOK, DAY);
 for (const name of ['mist', 'mirror']) off.add(name);
 const look = await createLook(scene, air, camera);
-const world = buildWorld(scene, look.sunDirection);
+const world = buildWorld(scene, look.sunDirection, 2.2);
 world(START, 0); // the first call finds the shadows of the mountains, and light.ts reads them
 look.renderer.setClearColor(0, 0);
 // WebGL tells the page about a lost graphics card by itself, WebGPU does not. index.html shows the message.
@@ -67,7 +67,7 @@ lake.colorNode = Fn(() => { const wave = world.at(positionWorld.xz, 37).gb.sub(0
 
 const field = createField(TEAMS.map((t) => new THREE.Color(t.main)));
 createBounce(scene, world.map, look.sunDirection, field, clear);
-const road = createRoad(scene, world.at, world.pebbles), cars = await createCars(scene, field, world.at, world.pebbles);
+const road = createRoad(scene, world.at, world.pebbles), cars = await createCars(scene, field, world.at);
 const spray = built('particles') ? createSpray(air, sky, field, world.at, look.depth) : undefined;
 
 // What everything mirrors: the sky, the dark line of the forest that every bonnet shows, and a grey ground. The same picture is drawn over, so no shader is made again.
