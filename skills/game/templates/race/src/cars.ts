@@ -2,7 +2,7 @@
 // A real model instead: load its GLB here, give its materials the names below, and record its licence (playreel:assets).
 import * as THREE from 'three/webgpu';
 import {
-  attribute, color, float, floor, Fn, hash, mix, normalGeometry, normalView, positionGeometry, positionView, select, sin, texture, transformNormalToView, varying, vec2, vec3, vec4,
+  attribute, color, float, floor, Fn, hash, mix, normalGeometry, normalView, positionGeometry, positionView, select, sin, texture, transformNormalToView, uniform, varying, vec2, vec3, vec4,
 } from 'three/tsl';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -29,8 +29,8 @@ function numbers(): THREE.Texture {
   return t;
 }
 
-export async function createCars(scene: THREE.Scene, field: ReturnType<typeof createField>, at: (p: any, size: number) => any, pebbles: THREE.Texture) {
-  const model = await new GLTFLoader().parseAsync(bytes('./art/car.glb'), ''), rain = level('ssr'), bumps = level('normal');
+export async function createCars(scene: THREE.Scene, field: ReturnType<typeof createField>, at: (p: any, size: number) => any) {
+  const model = await new GLTFLoader().parseAsync(bytes('./art/car.glb'), ''), rain = level('ssr'), bumps = level('normal'), time = uniform(0);
   const who = varying(attribute('who', 'float') as any) as any, p = positionGeometry as any, n = normalGeometry as any, far = positionView.z.negate();
   const mainOf = field.paint.element(who.add(0.5).toInt()) as any, seconds = TEAMS.map((t) => new THREE.Color(t.second));
   const secondOf = seconds.reduce((rest: any, c, i) => select(who.sub(i).abs().lessThan(0.5), vec3(c.r, c.g, c.b), rest), vec3(1)) as any;
@@ -61,12 +61,19 @@ export async function createCars(scene: THREE.Scene, field: ReturnType<typeof cr
   // All of a white sky in the coat makes red paint pink. In the dry it mirrors less than real lacquer does.
   (coat as any).clearcoatNode = gaps.max(slots).max(dirt).oneMinus().mul(mix(float(0.42), float(0.9), rain));
   const grain = floor(p.mul(520)) as any, g1 = hash(grain.x.add(grain.y.mul(57)).add(grain.z.mul(131)).add(9000)), g2 = hash(grain.x.mul(3).add(grain.y.mul(17)).add(grain.z.mul(29)).add(7000));
-  const flakes = vec3(g1.sub(0.5), g2.sub(0.5), g1.add(g2).fract().sub(0.5)).mul(0.15).mul(far.smoothstep(4, 16).oneMinus());
+  const flakes = vec3(g1.sub(0.5), g2.sub(0.5), g1.add(g2).fract().sub(0.5)).mul(0.07).mul(far.smoothstep(4, 16).oneMinus()); // so little that nobody sees single grains: more looks like cast iron
   const dent = vec3(0, 0, 1).mul(p.z.add(0.74).sign().mul(gap(p.z.add(0.74))).add(p.z.sub(0.70).sign().mul(gap(p.z.sub(0.70))))).mul(0.6);
-  // Beads of water on the clear coat, once it rains.
-  const bead = (texture(pebbles, select(side.greaterThan(0.5), p.zy, p.xz).div(0.21)) as any).gb.sub(0.5).mul(rain).mul(far.smoothstep(5, 22).oneMinus()).mul(0.5);
+  // Water on the clear coat, once it rains. Round drops with smooth lacquer between them: each cell of a grid may hold one, at a place and of a size of its own. A noise picture instead makes hammered metal.
+  const drops = (q: any, cell: number, share: number) => {
+    const c = q.div(cell).floor().toVar(), pick = (k: number) => hash(c.x.mul(37).add(c.y.mul(911)).add(k).add(50000)) as any, r = pick(1).mul(0.17).add(0.12), to = q.div(cell).fract().sub(0.5).sub(vec2(pick(2), pick(3)).sub(0.5).mul(0.42)).div(r) as any;
+    return to.mul(to.dot(to).lessThan(1).select(float(1), float(0))).mul(pick(4).lessThan(share).select(float(1), float(0)));
+  };
+  // Runs: the wind of the ride pushes a drop back over the car, and it leaves a thin wet line.
+  const flat2 = select(side.greaterThan(0.5), p.zy, p.zx).toVar() as any, lane = flat2.y.add(at(flat2, 0.8).r.sub(0.5).mul(0.03)).div(0.045).toVar(), own = hash(lane.floor().add(4000).add(who.mul(60))) as any, run = flat2.x.div(1.1).sub(time.mul(own.mul(0.5).add(0.25))).add(own.mul(7)).fract(), across = lane.fract().sub(0.5).div(mix(float(0.09), float(0.2), run.smoothstep(0.955, 0.985))).toVar();
+  const running = across.mul(across.abs().lessThan(1).select(float(1), float(0))).mul(run.smoothstep(0.55, 0.95)).mul(own.lessThan(0.45).select(float(1), float(0))).mul(run.smoothstep(0.988, 1).oneMinus());
+  const water = drops(flat2, 0.034, 0.62).add(drops(flat2.add(0.31), 0.019, 0.5).mul(0.8)).add(vec2(0, running)).mul(rain).mul(far.smoothstep(4, 12).oneMinus()).mul(0.62).toVar() as any;
   coat.normalNode = mix(normalView, transformNormalToView(n.add(flakes).add(dent).normalize()), bumps).normalize() as any;
-  coat.clearcoatNormalNode = mix(normalView, transformNormalToView(n.add(dent).add(vec3(bead.x, 0, bead.y)).normalize()), bumps).normalize() as any;
+  coat.clearcoatNormalNode = mix(normalView, transformNormalToView(n.add(dent).add(select(side.greaterThan(0.5), vec3(0, water.y, water.x), vec3(water.y, 0, water.x))).normalize()), bumps).normalize() as any;
 
   // ---- carbon: threads over and under, two by two, seen through a thin coat
   const weave = Fn(() => {
@@ -138,6 +145,7 @@ export async function createCars(scene: THREE.Scene, field: ReturnType<typeof cr
   return {
     place, body: o,
     update({ cars }: State, dt: number, clock: number, eye: THREE.Vector3): void {
+      time.value = clock;
       // Each car keeps its place in the lists, also while it is not drawn: another place would give it the past of another car, and the motion blur smears it for one picture.
       const real = shows('blender'), count = { close: 0, away: 0, wheels: 0 };
       cars.forEach((car, i) => {

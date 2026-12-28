@@ -24,13 +24,13 @@ export function createSoftRain(air: THREE.Scene, { depth, light, streak = 0.6, s
     list.setUsage(THREE.DynamicDrawUsage);
     ['wide', 'along', 'mid'].forEach((name, i) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(list, 3, [0, 4, 12][i])));
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false, premultipliedAlpha: true, side: THREE.DoubleSide }), wide = (attribute('wide', 'vec3') as any).length(), long = attribute('along', 'vec3') as any, mid = attribute('mid', 'vec3') as any;
-    const q = positionGeometry as any, eye = (p: any) => cameraViewMatrix.mul(vec4(p, 1)).xyz as any, half = falls ? long.add(pace.mul(1 / 60)).mul(0.5) : vec3(0, long.length().mul(0.7), 0);
+    const q = positionGeometry as any, eye = (p: any) => cameraViewMatrix.mul(vec4(p, 1)).xyz as any, half = falls ? long.add(pace.mul(1 / 80)).mul(0.5) : vec3(0, long.length().mul(0.7), 0);
     const a = eye(mid.sub(half)).toVar(), b = eye(mid.add(half)).toVar(), at = (mix(a, b, q.y.add(0.5)) as any).toVar(), far = at.z.negate().max(0.05), pixel = far.mul(2).div((cameraProjectionMatrix as any).element(1).y).div(screenSize.y);
     const way = b.xy.div(b.z.negate().max(0.05)).sub(a.xy.div(a.z.negate().max(0.05))), across = vec2(way.y, way.x.negate()).div(way.length().max(1e-5));
     const real = falls ? float(0.0016).add((instanceIndex as any).mul(0.618).fract().pow(3).mul(0.004)) : wide.mul(1.1), drawn = real.max(pixel.mul(1.6));
     const there = falls ? wide.div(far.mul(0.0015)).clamp(0, 1).mul(far.smoothstep(0.8, 2.2)) : wide.mul(1e3).min(1).mul(far.smoothstep(2.5, 6)).mul(far.smoothstep(9, 14).oneMinus());
     m.vertexNode = cameraProjectionMatrix.mul(vec4(at.x.add(across.x.mul(q.x).mul(drawn)), at.y.add(across.y.mul(q.x).mul(drawn)), at.z, there.greaterThan(0.001).select(float(1), float(0)))) as any;
-    const c = uv().sub(0.5).mul(2) as any, z = varying(at.z) as any, dim = varying(real.div(drawn).pow(0.7).mul(there)) as any;
+    const c = uv().sub(0.5).mul(2) as any, z = varying(at.z) as any, dim = varying(real.div(drawn).pow(0.7).mul(there).mul(falls ? long.length().div(half.length().mul(2)).min(1) : 1)) as any; // a longer streak is the same water, so it is fainter: else fast rain looks like scratches
     const clear = z.sub(perspectiveDepthToViewZ(depth.sample(screenUV).r, cameraNear, cameraFar)).step(0) as any, soft = c.x.mul(c.x).oneMinus().max(0).mul(c.y.mul(c.y).oneMinus().max(0).sqrt());
     m.colorNode = vec4(light(mid), soft.mul(dim).mul(clear).mul(falls ? streak : splash)) as any;
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 2; air.add(mesh);
