@@ -14,9 +14,11 @@ export interface Plane {
   /** Is the mirror needed for this camera now? It costs one more drawing of the scene. */
   when?: (camera: THREE.Camera) => boolean;
 }
+/** One for all mirrors. three.js keeps what it has built for a drawing by the kind of its target, so two mirrors share it, and with a context each everything was built anew in every picture: 170 ms. */
+const plain = context({});
 /** A level mirror at the height of `mirror.target`. Read it in a material as `mirror.rgb`, and push `mirror.uvNode` with the waves. */
 export function planarMirror(scene: THREE.Scene, { scale = 0.5, smooth = true, out = () => false, sun, when = () => true }: Plane = {}): any {
-  const mirror = reflector({ resolutionScale: scale, generateMipmaps: smooth, bounces: false }) as any, base = mirror.reflector, draw = base.updateBefore.bind(base), plain = context({});
+  const mirror = reflector({ resolutionScale: scale, generateMipmaps: smooth, bounces: false }) as any, base = mirror.reflector, draw = base.updateBefore.bind(base);
   mirror.target.rotation.x = -Math.PI / 2; scene.add(mirror.target);
   base.updateBefore = (frame: any) => {
     if (!when(frame.camera)) return;
