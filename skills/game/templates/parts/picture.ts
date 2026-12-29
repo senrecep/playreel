@@ -15,18 +15,33 @@ export const shutter = (sharp: any, motion: any, open: any) => Fn(() => {
   return vec4(sum.div(9), 1);
 })();
 
-/** Slow machines get fewer pixels instead of fewer frames. `share` makes every size smaller, to measure with. */
+/** Slow machines get fewer pixels instead of fewer frames, and get them back when it was only a busy moment. `share` makes every size smaller, to measure with. */
 export function createSize(renderer: THREE.WebGPURenderer, share = 1) {
-  // It starts below zero, because shaders compile in the first seconds.
-  let ratio = Math.min(devicePixelRatio, 1.5) * share, slow = -3, usual = 0, tried = 0, given = ratio;
+  // `slow` starts below zero, because shaders compile in the first seconds. `full` is the size of the chosen quality.
+  let full = Math.min(devicePixelRatio, 1.5) * share, ratio = full, slow = -3, usual = 0, tried = 0, given = ratio;
+  // The way back up: quiet seconds so far, how many it takes, whether the last step up still has to prove itself, long pictures one after the other.
+  let calm = 0, wait = 30, rose = false, long = 0;
   const resize = () => { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); };
-  const setQuality = (quality: Settings['quality']) => { ratio = Math.min(devicePixelRatio, { low: 0.75, medium: 1.5, high: 2 }[quality]) * share; slow = -3; tried = 0; resize(); };
+  const setQuality = (quality: Settings['quality']) => { ratio = full = Math.min(devicePixelRatio, { low: 0.75, medium: 1.5, high: 2 }[quality]) * share; slow = -3; tried = calm = 0; wait = 30; rose = false; resize(); };
   /** Call it for every picture with the seconds since the last one, but not in a test. */
   const keepUp = (dt: number) => {
-    usual += (dt - usual) * 0.1;
-    slow = dt > (settings.pictures === '30' ? 1 / 22 : 1 / 45) ? slow + dt : slow > 0 ? Math.max(0, slow - dt) : slow;
+    long = dt > 1 ? long + 1 : 0;
+    if (long && long < 4) return; // a hidden tab or a laptop that slept, not a slow card
+    usual += (dt - usual) * Math.min(1, dt * 3); // by time and not by picture, or a very slow card has too few pictures to show that a step helped
+    const late = dt > (settings.pictures === '30' ? 1 / 22 : 1 / 45);
+    slow = late ? slow + dt : slow > 0 ? Math.max(0, slow - dt) : slow;
+    calm = late ? Math.max(0, calm - dt * 10) : calm + dt; // one late picture costs a little, many leave nothing
     if (!slow) tried = 0; // fast enough again
+    if (calm >= (rose ? 30 : wait)) {
+      if (rose) wait = 30; // the last step up has held
+      calm = slow = tried = 0;
+      rose = ratio < full;
+      if (rose) { ratio = Math.min(full, ratio / 0.8); resize(); }
+      return;
+    }
     if (slow < 1.5) return;
+    if (rose) { wait = Math.min(240, wait * 2); rose = false; } // too early: a card that is always slow must not change its size all the time
+    calm = 0;
     if (tried && usual > tried * 0.92) { ratio = given; slow = -Infinity; resize(); return; } // fewer pixels did not help: a browser that saves battery draws 30 pictures a second whatever they cost
     if (ratio <= 0.6) return;
     given = ratio; tried = usual; slow = 0.5; ratio = Math.max(0.6, ratio * 0.8); resize();

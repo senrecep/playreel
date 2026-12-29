@@ -755,14 +755,15 @@ save("walker.glb")
     assert.ok(new Set(houses.map((h) => `${h.floors} ${h.style} ${h.width}`)).size > 20);
     assert.ok(beside(LENGTH, 0).z === -LENGTH);
   },
-  'a slow card gets fewer pixels, and a browser held at 30 pictures a second loses none'() {
+  'a slow card gets fewer pixels and gets them back, and a browser held at 30 pictures a second loses none'() {
     const part = stripTypeScriptTypes(readFileSync(script('game/templates/parts/picture.ts'), 'utf8')), from = part.indexOf('function createSize');
     assert.ok(from > 0);
-    const ends = (seconds, pictures = 'all') => {
+    /** Draws for this long and gives the size at the end. `seconds(size, time)` says how long the next picture takes, `seen` hears of each. */
+    const ends = (seconds, pictures = 'all', length = 120, seen = () => {}) => {
       let ratio;
       const renderer = { setPixelRatio: (to) => { ratio = to; }, setSize() {} }, page = createContext({ settings: { pictures }, devicePixelRatio: 1, innerWidth: 1600, innerHeight: 900 }), { resize, keepUp } = runInContext(`${part.slice(from)}; createSize`, page)(renderer);
       resize();
-      for (let t = 0; t < 120;) { const s = seconds(ratio); t += s; keepUp(s); }
+      for (let t = 0; t < length;) { const s = seconds(ratio, t); t += s; keepUp(s); seen(ratio, t); }
       return ratio;
     };
     assert.equal(ends(() => 1 / 30), 1, 'a limit of 30');
@@ -770,6 +771,19 @@ save("walker.glb")
     const calls = (cost, pictures) => { let n = 0, seen = 1; ends((r) => { n += seen !== r; seen = r; return cost; }, pictures); return n; };
     assert.equal(calls(1 / 30, '30'), 0, 'a player who asked for 30 loses no pixel, not even for a try');
     assert.ok(ends((r) => 0.02 + 0.04 * r * r, '30') < 0.8, 'a card that is too slow for 30');
+    // Pixels come back. A card that another program keeps busy for a while, on a screen of 60 pictures a second.
+    const busy = (until) => (r, t) => (t < until ? Math.max(1 / 60, 0.05 * r * r) : 1 / 60);
+    let least = 1;
+    assert.equal(ends(busy(20), 'all', 200, (r) => { least = Math.min(least, r); }), 1, 'the full size after 20 busy seconds');
+    assert.ok(least < 0.7, `the load took only ${least}`);
+    assert.equal(ends(busy(1200), 'all', 1200 + 400), 1, 'the full size after 20 busy minutes');
+    const away = new Set([10, 60]); // two times behind another tab, each comes as one long picture
+    assert.equal(ends((r, t) => { for (const s of away) if (t > s) { away.delete(s); return s; } return 1 / 60; }), 1, 'a hidden tab');
+    assert.ok(ends((r) => 1.5 * r * r) < 1, 'pictures of more than a second, one after the other, do count');
+    const changes = (cost) => { let n = 0, last = 1; ends(cost, 'all', 3600, (r) => { n += last !== r; last = r; }); return n; };
+    const slow = changes((r) => Math.max(1 / 60, 0.035 * r * r));
+    assert.ok(slow > 2 && slow < 45, `a card that is always slow changed its size ${slow} times in an hour`);
+    assert.ok(changes(() => 1 / 30) <= 2, 'a limit of 30 is tried once and not again');
   },
   'the words around the game are the same in every text.ts, and the copy for the person has the sliders'() {
     const words = (path) => {
