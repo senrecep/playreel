@@ -23,6 +23,12 @@ Games:
 - "Make a game where developers fight AI agents."
 - "Put my game online without a server of my own, and let two friends play in one room."
 - "Add rain and a wet floor to the three.js game in this folder."
+- "Give my game coins, a shop and tasks, and tell me after how many minutes a player can buy the car."
+- "Make a card duel by turns, and tell me which card is too strong."
+- "The enemies are stupid. Let them search for me after they lose sight of me, and flee when they are hurt."
+- "It stops for a moment at the first shot. Find out why."
+- "The camera of my 2D game shakes with every small step."
+- "I have forty lamps and it is slow."
 
 Videos and films:
 

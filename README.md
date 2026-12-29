@@ -80,6 +80,17 @@ Say one of these, and Claude starts from a small game that already runs. The lon
 
 For a 2D game, Claude starts from a small complete one with a menu, a saved round and touch.
 
+A game is also rules. For these, Claude starts from tested parts and puts your numbers in:
+
+| Say | What it starts from |
+|---|---|
+| "A card duel with a deck and energy." | [Rules by turns](skills/game/references/puzzle.md), and a test that plays 10,000 random duels and says what each card is worth |
+| "Add coins, a shop and tasks." | [One table](skills/game/references/progress.md) for prices, levels and tasks, and a forecast of what a player can afford after how many minutes |
+| "The enemies are stupid." | [Enemies that see, search and attack](skills/game/references/enemies.md), decided by a table that you can read |
+| "Waves of enemies, and towers against them." | [A forecast](skills/game/references/waves.md) that finds the wave nobody can survive, and the stretch that bores, before anybody plays |
+
+Not sure what your idea needs? [Nineteen kinds of games](skills/game/references/genres.md), from racing to horror, each with two questions to answer first and the page to start from. It also says for which kinds playreel has no rules yet.
+
 ## Claude plays it before it says "done"
 
 ```mermaid
