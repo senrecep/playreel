@@ -25,7 +25,7 @@ still pass. It downloads nothing, and the build is one HTML file of about 0.9 MB
 
 On an M3 Pro it ran at 60 frames per second at 2560x1440, with WebGPU and with WebGL 2. Phones and weaker machines
 were not measured. On an RTX 4060 the graphics card needs 4.7 to 5.4 ms for a picture of that size.
-`keepUp()` lowers the resolution when frames take too long.
+`keepUp()` lowers the resolution when frames take too long, and after 30 quiet seconds it goes one step back up.
 
 Headless Chromium on Linux draws with the processor unless flags tell it to use the card. The tests set them when they see a card. With the
 RTX 4060 all page tests then took 34 seconds, drawn with WebGL 2, because that browser offered no WebGPU.

@@ -762,11 +762,12 @@ save("walker.glb")
   'a slow card gets fewer pixels and gets them back, and a browser held at 30 pictures a second loses none'() {
     const part = stripTypeScriptTypes(readFileSync(script('game/templates/parts/picture.ts'), 'utf8')), from = part.indexOf('function createSize');
     assert.ok(from > 0);
-    const ends = (seconds, pictures = 'all') => {
+    /** Draws for this long and gives the size at the end. `seconds(size, time)` says how long the next picture takes, `seen` hears of each. */
+    const ends = (seconds, pictures = 'all', length = 120, seen = () => {}) => {
       let ratio;
       const renderer = { setPixelRatio: (to) => { ratio = to; }, setSize() {} }, page = createContext({ settings: { pictures }, devicePixelRatio: 1, innerWidth: 1600, innerHeight: 900 }), { resize, keepUp } = runInContext(`${part.slice(from)}; createSize`, page)(renderer);
       resize();
-      for (let t = 0; t < 120;) { const s = seconds(ratio, t); t += s; keepUp(s); }
+      for (let t = 0; t < length;) { const s = seconds(ratio, t); t += s; keepUp(s); seen(ratio, t); }
       return ratio;
     };
     assert.equal(ends(() => 1 / 30), 1, 'a limit of 30');
@@ -776,12 +777,23 @@ save("walker.glb")
     assert.ok(ends((r) => 0.02 + 0.04 * r * r, '30') < 0.8, 'a card that is too slow for 30');
     const screen = (cost) => (r, t) => Math.ceil(cost(r, t) * 60) / 60; // a screen of 60 pictures a second shows 17, 33 or 50 ms and nothing between
     for (const ms of [26, 30]) { let last; ends(screen((r) => last = (ms / 1000) * (0.2 + 0.8 * r * r))); assert.ok(last <= 1 / 60, `${ms} ms on a screen of 60: it still takes ${last * 1000} ms`); }
-    assert.equal(ends(screen((r, t) => (t > 20 && t < 40 ? 0.03 : 0.012) * (0.2 + 0.8 * r * r))), 1, 'a load that went away');
-    let changes = 0, before = 1;
-    ends(screen((r) => { changes += before !== r; before = r; return 0.022 * (0.2 + 0.8 * r * r); }));
-    assert.ok(changes <= 5, `${changes} changes in two minutes: tries come less and less often`);
-    let stop = 0;
-    ends((r, t) => { assert.equal(r, 1, 'one long picture takes no pixel'); return t > stop ? (stop = t + 2, 0.12) : 1 / 60; });
+    // Pixels come back. A card that another program keeps busy for a while, on a screen of 60 pictures a second.
+    const busy = (until) => (r, t) => (t < until ? Math.max(1 / 60, 0.05 * r * r) : 1 / 60);
+    let least = 1;
+    assert.equal(ends(busy(20), 'all', 200, (r) => { least = Math.min(least, r); }), 1, 'the full size after 20 busy seconds');
+    assert.ok(least < 0.7, `the load took only ${least}`);
+    assert.equal(ends(busy(1200), 'all', 1200 + 400), 1, 'the full size after 20 busy minutes');
+    const away = new Set([10, 60]); // two times behind another tab, each comes as one long picture
+    assert.equal(ends((r, t) => { for (const s of away) if (t > s) { away.delete(s); return s; } return 1 / 60; }), 1, 'a hidden tab');
+    assert.ok(ends((r) => 1.5 * r * r) < 1, 'pictures of more than a second, one after the other, do count');
+    const changes = (cost) => { let n = 0, last = 1; ends(cost, 'all', 3600, (r) => { n += last !== r; last = r; }); return n; };
+    const slow = changes((r) => Math.max(1 / 60, 0.035 * r * r));
+    assert.ok(slow > 2 && slow < 45, `a card that is always slow changed its size ${slow} times in an hour`);
+    assert.ok(changes(() => 1 / 30) <= 4, 'a limit of 30 is tried once, three steps down and back, and not again');
+    assert.equal(ends((r, t) => (t < 300 ? Math.ceil(3 * r * r) / 60 : 1 / 60), 'all', 300 + 100), 1, 'the full size 100 seconds after a load that stayed too much for the smallest picture');
+    let more; // The load grows after fewer pixels have helped: that does not prove that they do not help.
+    ends((r, t) => Math.max(1 / 60, (t < 20 ? 0.03 : 0.09) * r * r), 'all', 40, (r) => { more = r; });
+    assert.ok(more <= 0.64, `under a growing load it went back to ${more}`);
   },
   'the words around the game are the same in every text.ts, and the copy for the person has the sliders'() {
     const words = (path) => {

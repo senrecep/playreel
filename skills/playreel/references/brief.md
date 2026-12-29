@@ -56,7 +56,7 @@ so settle that now. A web game writes the numbers into `src/budget.ts`, where a 
 
 ## 3. The form
 
-For a game, find the verb in the subject and let it choose the form:
+For a game, find the verb in the subject and let it choose the form. When the kind is known, `genres.md` in `playreel:game` has two questions for each of 19:
 
 | The subject is about | Try |
 |---|---|

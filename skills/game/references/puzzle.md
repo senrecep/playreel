@@ -1,7 +1,7 @@
 # Puzzles with levels
 
 Read this when each level has an answer: boxes, sliding tiles, match-3, logic grids. A script solves each level, because a share of games
-won says nothing here. For a game against an opponent go to "Against the computer" at the end.
+won says nothing here. For cards go to "Cards and turns", for another game against an opponent to "Against the computer" at the end.
 
 ```bash
 R="<this skill>/templates/rules"   # an example with boxes to push, three levels and the solver
@@ -60,6 +60,26 @@ function solvable(tiles: number[], width: number): boolean {
 ```
 
 Check: keep a level that cannot be solved in the test, so that you know the solver can say no. Then press its moves as real keys in Playwright.
+
+## Cards and turns
+
+For a duel with a deck, a hand and energy, or any game in which two sides act one after the other.
+
+```bash
+R="<this skill>/templates/rules"
+cp "$R"/src/{search,puzzle,turns}.ts src/ && cp "$R"/tests/turns.ts tests/ && node tests/turns.ts
+```
+
+Rules and a test, without a page to play. `CARDS` and `RULES` in `turns.ts` are the example. `apply(state, move)` works as above: a move is the place of a card in the hand, or `'end'`. `moves(state)` lists what is allowed, for the buttons and for a bot.
+
+- **Order:** the effects of a card run from left to right and stop when somebody is beaten. The view shows `events` one by one in that order.
+- **It must end.** Two shields could go on for ever, so after turn 30 each turn costs health, one more every time. Two free cards that draw each other could too, so a side plays at most 10 cards in a turn.
+- **A card that draws** goes to the used cards after its effects. Before them, it could draw itself.
+- **Undo** gives back the deck and the generator, so the same moves bring the same cards. But the player has seen them: after a draw or a shuffle, empty the history.
+- **The computer** must not read the order of the deck, which stands in the state.
+- **What a card is worth:** the test gives both sides random decks of 12, plays random moves and prints how often a deck won, counted once for each copy of a card. 10,000 duels gave 0.44 (`study`) to 0.57 (`smash`), at most 175 moves each, in 5 seconds.
+  Random players waste cards that need a plan, so read a low number as a question. Then let your own bot play in place of `pick`.
+- **Who begins** won 58 percent. With 6 guard for the other side on its first turn it is 53.
 
 ## Against the computer
 

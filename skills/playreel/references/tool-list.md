@@ -1,6 +1,6 @@
 # Tool list
 
-Read this when you follow `more-tools.md`, or to look up the address of a tool. Sources, versions and licences were checked on 2026-12-23 and 24. Only
+Read this when you follow `more-tools.md`, or to look up the address of a tool. Sources, versions and licences were checked on 2026-12-23 and 24, Mirror, LLM for Unity and Autopilot on 2026-12-29. Only
 the browser libraries with a size were also tried. For the rest, prove it with something small first. Newer versions exist by now: take the version named here, or do
 step 3 of `more-tools.md` again.
 
@@ -67,6 +67,9 @@ The last one is the older library. There `cost` holds the licence, `/asset-libra
 | Need | Tool | Take it | Mind |
 |---|---|---|---|
 | Unity or Unreal | Tools by Unity, Epic and CoplayDev | `unity-unreal.md` | |
+| Several players in Unity | [Mirror](https://github.com/MirrorNetworking/Mirror) v96.11.6, MIT | From the Unity Asset Store, as its README says | Read, not run. Its README names Unity 2019 to 2022 LTS and 6000.1 |
+| Characters in Unity that talk through a language model | [LLM for Unity](https://github.com/undreamai/LLMUnity) v3.0.3, Apache-2.0 | The steps in its README. It loads a `.gguf` model | Read, not run. The language model has its own licence: read it before you ship. Models take gigabytes |
+| An agent plays a game in the editor and reports | [Autopilot](https://github.com/ramenvr/autopilot) v1.0.0-0a8a6a3, Apache-2.0 | The build for Unreal 5, Unity 6, Godot 4.7 or newer, or Roblox Studio, from the page its README names | Read, not run. Builds only for Windows and macOS. Needs an account or a key. Not for browser games: `playreel:playtest` |
 | The person wants Rust | [Bevy](https://github.com/bevyengine/bevy) 0.20.1, MIT or Apache-2.0 | `cargo add bevy@=0.20.1`, Rust 1.97.1 or newer | Breaking changes about every three months. Read the examples of the same tag, not of `main` |
 | Roblox, Defold, LÖVE, pygame, PixiJS, Ebitengine | A skill for that engine | "Skill packs" below | |
 
@@ -101,7 +104,7 @@ The choice between them, the price and the steps are in `generate.md` and `audio
 | Pictures on the person's own machine | [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) `master-1288-addada6`, MIT | One program from that release, and the weights named in `generate.md` | Several GB. The licence of the weights is separate |
 | Many generators in one place | [ComfyUI](https://github.com/Comfy-Org/ComfyUI) v0.49.0, GPL-3.0 | In a virtual environment: `pip install comfy-cli==1.33.0`, then `comfy --skip-prompt --workspace=./comfy install --version 0.49.0` with `--nvidia`, `--m-series` or `--cpu` | Custom nodes run any code. Start it with `--offline`, and never with `--listen` |
 | Pixel explosions, spells, weather as sprite sheets | [pixelfx](https://github.com/patch-gg/pixelfx) at commit `5294518`, MIT | The steps in `generate.md` | It is not on npm. Its skill offers to install a tool and publish the game: skip that part |
-| A 3D model from a picture | [TRELLIS.2](https://github.com/microsoft/TRELLIS.2), [TRELLIS](https://github.com/microsoft/TRELLIS), [Pixal3D](https://github.com/TencentARC/Pixal3D) | Linux, NVIDIA card with 16 to 24 GB | The code is MIT, but the normal setup needs parts that forbid commercial use |
+| A 3D model from a picture | [TRELLIS.2](https://github.com/microsoft/TRELLIS.2), [TRELLIS](https://github.com/microsoft/TRELLIS), [Pixal3D](https://github.com/TencentARC/Pixal3D) | Linux, NVIDIA card with 16 to 24 GB. TRELLIS.2 needs at least 24 GB by its README | The code is MIT, but the normal setup needs parts that forbid commercial use |
 | The same, paid | [Tripo](https://developers.tripo3d.ai/en/docs/introduction) | A key from the person, in an environment variable | On the free plan the result belongs to Tripo. Files disappear after 7 days |
 | Pictures, music and speech, paid | [Gemini API](https://ai.google.dev/gemini-api/docs) | A key from the person, in an environment variable | The terms bar apps that are aimed at people under 18 |
 | Music on the person's own machine | [ACE-Step 1.5](https://github.com/ACE-Music/ACE-Step-1.5) at commit `2e59c9d`, MIT | `uv sync`, then `uv run acestep` | About 10 GB. The `start_*` scripts look for updates, this command does not. The PyPI package `ace-step` is an old version |

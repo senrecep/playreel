@@ -116,6 +116,7 @@ When two rules collide: safety and saves, controls, readability, steady rhythm, 
 
 | When | Read |
 |---|---|
+| The kind of game is known and the plan is not: two questions, two things to look at, where to start | `references/genres.md` |
 | Writing Phaser code. Phaser 3 habits break here | `references/phaser.md` |
 | Writing three.js code, physics or models | `references/three.md` |
 | It should look like a film: low sun, haze, speed | `references/cinematic.md` |
@@ -139,7 +140,9 @@ When two rules collide: safety and saves, controls, readability, steady rhythm, 
 | Enemies that see and shoot, weapon numbers, enemy AI that grows: a table of states, a behaviour tree or GOAP | `references/enemies.md` |
 | Enemies that find their way around walls | "Around walls" in `references/enemies.md` |
 | Waves, tower defence, arena survival, money | `references/waves.md` |
+| Something stays after a round: money, levels, a shop, tasks, the next goal | `references/progress.md` |
 | Puzzle with levels, sliding tiles, match-3 | `references/puzzle.md` |
+| Cards, a deck, turns with energy | "Cards and turns" in `references/puzzle.md` |
 | Chess, checkers or another board game against the computer | "Against the computer" in `references/puzzle.md` |
 | Platforms, keys and doors, tile maps. A way the player must find, a climb, open ground in 3D | `references/levels.md` |
 | Story with choices, and saves for any game | `references/story.md` |

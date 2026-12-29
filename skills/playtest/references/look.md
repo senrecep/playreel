@@ -13,6 +13,8 @@ Write these as named scenes (`scenario`) before you build the place, and take al
 | Near, 3 to 4 m | Texture size, edges, the line where things touch the ground |
 | Far, where the player first sees it | Outline, haze, patterns that end or repeat |
 | Against the sun | Glare, outline of the hero, glowing dust |
+| The narrowest place | A camera in the wall, a hero who fills the picture, a way that cannot be read |
+| The most crowded moment | Hero, danger and text lost under effects, numbers and bodies |
 
 What no scene shows, nobody checks.
 
