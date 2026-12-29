@@ -115,6 +115,7 @@ When two rules collide: safety and saves, controls, readability, steady rhythm, 
 
 | When | Read |
 |---|---|
+| The kind of game is known and the plan is not: two questions, two things to look at, where to start | `references/genres.md` |
 | Writing Phaser code. Phaser 3 habits break here | `references/phaser.md` |
 | Writing three.js code, physics or models | `references/three.md` |
 | It should look like a film: low sun, haze, speed | `references/cinematic.md` |
