@@ -60,6 +60,8 @@ Write the answers as a brief of about ten lines and get a yes before you build.
 - **Turn telemetry off.** Set `DO_NOT_TRACK=1` and `HYPERFRAMES_NO_TELEMETRY=1` before you run these tools.
 - **Ask before you spend.** A paid API call or a download over 1 GB needs a yes first, with the price or the size.
 - **Keys stay in environment variables.** Never ask for a key in chat, and never read shell profiles to find one.
+- **What goes into a prompt has left this computer.** A chat, an agent, a generator for pictures or voices and every service between them may write it down, whatever they promise about deleting. So paste no keys, no passwords, no letters or
+  data of players, and private code only where its owner agreed. Write `API_KEY` for a key and invent the names in an example. A key that was in a prompt once counts as known: make a new one and end the old one.
 - **Record every asset when you download it.** See `playreel:assets`.
 - **Somebody else's skill is code that runs as you.** Before you install one, read `SKILL.md` and every script, pin the commit you have read, and get a yes: step 4 of
   `references/more-tools.md`.

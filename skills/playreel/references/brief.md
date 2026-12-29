@@ -10,6 +10,22 @@ agents". The plan fits on one page. Show it and get a yes before you build.
 
 If the sentence needs an "and also", cut the idea in half and keep the better part.
 
+### The core loop
+
+What the player does again and again. It carries the game, and no picture repairs a weak one. Write one line for each step before the first rule, with your guess:
+
+| Step | Ask | A night with torches |
+|---|---|---|
+| Wish | What does he want now? | The dark door at the end of the hall |
+| Action | What does he do for it, and what gets in the way? | Carries the fire there, while it burns down |
+| Answer | What does he see and hear at once? | The flame ducks when he runs: "How strong each event is" in `feel.md` of `playreel:game` |
+| Reward | What does he have now that he had not before? | The door burns open, and behind it are two ways |
+
+- **The reward makes the next wish.** A number that only goes up does not.
+- **Two rounds differ by a choice of the player,** and not only by chance.
+- **Build it in grey first.** If nobody plays a second round without being asked, change the loop and not the picture.
+- **Ask after a silent round:** "What did you want to do next?" No answer means that the reward leads nowhere. A bot shows that a loop can be won, and never that it is fun.
+
 ## 2. The first questions
 
 Ask those that the request leaves open, in one message, and give your own guess with each:
