@@ -164,9 +164,8 @@ if (!flag('cold')) for (const s of [40, 300, 600]) {
   look.follow(roadX(s), -s); world.update(camera.position, 1, inTunnel(s)); look.render();
   await progress(0.9 + s / 6000);
 }
-// The card still works on what the start gave it. Without this line the first seconds of play had a pause of half a second or more. WebGL has no such call.
-await (renderer.backend as any).device?.queue.onSubmittedWorkDone();
 look.renderer.setAnimationLoop(frame);
+if (!flag('cold')) await look.warm(scene, look.render); // Three places do not show everything. It also waits for the card, or the first seconds of play had a pause of half a second or more.
 harness.ready({ Look: LOOK });
 Object.assign(window, testMode ? { __SLOW__: { renderer, scene, seen: world.seen, go: (s: number) => { start = s; }, openMs: performance.now() - opened, write: async () => (await import('./files.ts')).write(),
   /** How bright the walls and the floor are, from 0 to 255: the scene without the lens. */

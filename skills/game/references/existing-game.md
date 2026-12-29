@@ -86,7 +86,7 @@ What went wrong, or was known from the other pages and would have:
 | `rain.ts`, `effects.ts` | Both | `rng.ts` from `templates/web/src`, and `settings.ts` as below |
 | `cloth.ts` | Both | |
 | `ragdoll.ts` | Both | Rapier: `parts.md` |
-| `pool.ts`, `occlusion.ts`, `engine.ts`, `record.ts`, `follow.ts`, `stick.ts`. `walk.ts` needs `follow.ts` | None | |
+| `pool.ts`, `occlusion.ts`, `engine.ts`, `record.ts`, `follow.ts`, `glide.ts`, `lamps.ts`, `stick.ts`. `walk.ts` needs `follow.ts` | None | |
 | `mirror.ts`, `wet.ts`, `levels.ts`, `bake-light.ts`, `sculpt.ts` | `WebGPURenderer` | |
 | `person.ts` | `WebGPURenderer` | `sculpt.ts` |
 | `picture.ts`. `impostor.ts` needs it | `WebGPURenderer` | `settings.ts` |

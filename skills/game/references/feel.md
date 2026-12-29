@@ -13,7 +13,7 @@ The rows marked Rules and the camera belong to the first grey version, all else 
 | Squash and stretch | 1.15 high at take-off, 0.9 at landing, back in 180 ms | View |
 | Flash on damage | 60 to 80 ms | View |
 | Wider lens on a boost | 4 to 8 degrees more, never above 10, back in about 0.2 s | View |
-| Camera follow | Look a little ahead, never snap. Behind a figure: `third-person.md` | View |
+| Camera follow | Look a little ahead, never snap. Behind a figure: `third-person.md`. From the side or from above: `glide.ts`, in `phaser.md` | View |
 
 ## How strong each event is
 

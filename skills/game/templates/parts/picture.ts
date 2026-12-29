@@ -15,35 +15,47 @@ export const shutter = (sharp: any, motion: any, open: any) => Fn(() => {
   return vec4(sum.div(9), 1);
 })();
 
-/** Slow machines get fewer pixels instead of fewer frames. `share` makes every size smaller, to measure with. */
+/** Slow machines get fewer pixels instead of fewer frames, and get them back when the load is gone. `share` makes every size smaller, to measure with. */
 export function createSize(renderer: THREE.WebGPURenderer, share = 1) {
   // It starts below zero, because shaders compile in the first seconds.
-  let ratio = Math.min(devicePixelRatio, 1.5) * share, slow = -3, usual = 0, tried = 0, given = ratio;
+  let full = Math.min(devicePixelRatio, 1.5) * share, ratio = full, slow = -3, usual = 0, tried = 0, given = full, calm = 0, wait = 30;
   const resize = () => { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight); };
-  const setQuality = (quality: Settings['quality']) => { ratio = Math.min(devicePixelRatio, { low: 0.75, medium: 1.5, high: 2 }[quality]) * share; slow = -3; tried = 0; resize(); };
-  /** Call it for every picture with the seconds since the last one, but not in a test. */
+  const setQuality = (quality: Settings['quality']) => { ratio = full = Math.min(devicePixelRatio, { low: 0.75, medium: 1.5, high: 2 }[quality]) * share; slow = -3; tried = calm = 0; wait = 30; resize(); };
+  /** Call it for every picture with the seconds since the last one, but not in a test. One long picture changes nothing: fewer pixels cannot cure a stop. */
   const keepUp = (dt: number) => {
     usual += (dt - usual) * 0.1;
     slow = dt > (settings.pictures === '30' ? 1 / 22 : 1 / 45) ? slow + dt : slow > 0 ? Math.max(0, slow - dt) : slow;
     if (!slow) tried = 0; // fast enough again
+    calm = slow > 0.5 ? 0 : calm + dt;
+    // A screen that waits for its next picture hides how much time is left, so the only way to know is to try. A try that fails doubles the wait.
+    if (calm > wait && ratio < full) { ratio = Math.min(full, ratio / 0.8); calm = slow = 0; wait *= 2; resize(); return; }
     if (slow < 1.5) return;
-    if (tried && usual > tried * 0.92) { ratio = given; slow = -Infinity; resize(); return; } // fewer pixels did not help: a browser that saves battery draws 30 pictures a second whatever they cost
-    if (ratio <= 0.6) return;
-    given = ratio; tried = usual; slow = 0.5; ratio = Math.max(0.6, ratio * 0.8); resize();
+    if (ratio <= 0.6) {
+      if (tried && usual > tried * 0.92) { ratio = given; slow = -Infinity; resize(); } // fewer pixels did not help: a browser that saves battery draws 30 pictures a second whatever they cost
+      return;
+    }
+    if (!tried) { given = ratio; tried = usual; } // Asked only at the end: at 60 pictures a second one step from 30 to 22 ms still shows as 33.
+    slow = 0.5; ratio = Math.max(0.6, ratio * 0.8); resize();
   };
   /** Resolves when the card has really drawn what was asked for so far. Behind the loading screen: the first pictures make all shaders, and the game would start and then stand still. */
   const settled = async () => { await new Promise(requestAnimationFrame); const { device, gl } = renderer.backend as any; if (device) await device.queue.onSubmittedWorkDone(); else gl.finish(); };
-  /** Once behind the loading screen, when the loop runs: draws everything there is, also what stands behind the camera and the pools that are still empty. Else each shader is made in the moment its thing comes into view, and the game stands still for it. */
+  /** Once behind the loading screen, when the loop runs: draws everything there is, also what is hidden, what stands behind the camera and the pools that are still empty. Else each shader is made in the moment its thing comes into view, and the game stands still for it. */
   const warm = async (scene: THREE.Scene, render: () => void) => {
     await settled(); // By now the loop has put the camera and the light in place.
-    const before: (() => void)[] = [];
-    scene.traverse((o) => {
-      const mesh = o as THREE.InstancedMesh, { frustumCulled, count } = mesh;
-      if (frustumCulled) { mesh.frustumCulled = false; before.push(() => { mesh.frustumCulled = true; }); }
-      if (mesh.isInstancedMesh && !count) { mesh.count = 1; before.push(() => { mesh.count = count; }); }
-    });
-    render();
-    for (const back of before) back();
+    const loop = renderer.getAnimationLoop();
+    // It takes the place of one picture of the loop. Drawn beside the loop it would have no shadows: three.js draws a shadow map once for each picture of the loop, and that was over.
+    await new Promise<void>((done) => renderer.setAnimationLoop(() => {
+      renderer.setAnimationLoop(loop);
+      const before: (() => void)[] = [];
+      scene.traverse((o) => {
+        const mesh = o as THREE.InstancedMesh, { frustumCulled, count } = mesh;
+        if (!o.visible && !o.getObjectByProperty('isLight', true)) { o.visible = true; before.push(() => { o.visible = false; }); } // One more light would make every shader again.
+        if ((o as THREE.PointLight).castShadow && (o as THREE.PointLight).isLight) (o as THREE.PointLight).shadow.needsUpdate = true; // Lamps whose shadows are drawn by turns.
+        if (frustumCulled) { mesh.frustumCulled = false; before.push(() => { mesh.frustumCulled = true; }); }
+        if (mesh.isInstancedMesh && !count) { mesh.count = 1; before.push(() => { mesh.count = count; }); }
+      });
+      try { render(); } finally { for (const back of before) back(); done(); }
+    }));
     for (let i = 0; i < 4; i++) await settled();
   };
   return { resize, setQuality, keepUp, settled, warm };

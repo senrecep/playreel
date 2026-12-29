@@ -463,6 +463,9 @@ const tests = {
       assert.deepEqual([good.rows[0].gpuMs, good.rows[0].draws, good.rows[0].frameMs, good.problems, good.notes], [6, 3, 16, [], []]);
       const wrong = (more, limit = 11) => judge([{ ...seen, ...more }], { blank: 16.7, limit }).problems.join();
       assert.match(wrong({}, 5), /6 ms, the limit is 5/);
+      const stood = (longest) => judge([{ ...seen, run: { longest: 180 } }], { blank: 16.7, longest }).problems.join();
+      assert.match(stood(50), /stood for 180 ms, the limit is 50/);
+      assert.equal(stood(), '', 'without a limit the longest picture is only shown');
       assert.match(wrong({ card: 'google swiftshader' }), /software/);
       assert.match(wrong({ gpu: [] }), /only 0 times/);
       const slow = judge([{ ...seen, gpu: [9, 9, 9], frame: [800, 800, 800, 800] }], { blank: 16.7 });
@@ -480,6 +483,7 @@ const tests = {
     assert.equal(versus(turns([4, null], [4, 4]))[0].verdict, 'not measured');
     assert.equal(node('game/scripts/measure.mjs', 'start', '--against', 'http://localhost:1').status, 2, 'the new build needs an address too');
     assert.equal(node('game/scripts/measure.mjs', 'start', '--limit', 'fast').status, 2);
+    assert.equal(node('game/scripts/measure.mjs', 'start', '--longest', '50').status, 2, 'without --run nobody plays');
     assert.match(node('game/scripts/measure.mjs', 'start', '--url', 'http://localhost:1', '--against', 'http://localhost:2', '--rounds', '3').err, /4 or more/, 'three rounds find a difference between equal builds in one line of ten');
     assert.equal(node('game/scripts/measure.mjs').status, 2, 'no game in this folder');
   },
@@ -755,14 +759,14 @@ save("walker.glb")
     assert.ok(new Set(houses.map((h) => `${h.floors} ${h.style} ${h.width}`)).size > 20);
     assert.ok(beside(LENGTH, 0).z === -LENGTH);
   },
-  'a slow card gets fewer pixels, and a browser held at 30 pictures a second loses none'() {
+  'a slow card gets fewer pixels and gets them back, and a browser held at 30 pictures a second loses none'() {
     const part = stripTypeScriptTypes(readFileSync(script('game/templates/parts/picture.ts'), 'utf8')), from = part.indexOf('function createSize');
     assert.ok(from > 0);
     const ends = (seconds, pictures = 'all') => {
       let ratio;
       const renderer = { setPixelRatio: (to) => { ratio = to; }, setSize() {} }, page = createContext({ settings: { pictures }, devicePixelRatio: 1, innerWidth: 1600, innerHeight: 900 }), { resize, keepUp } = runInContext(`${part.slice(from)}; createSize`, page)(renderer);
       resize();
-      for (let t = 0; t < 120;) { const s = seconds(ratio); t += s; keepUp(s); }
+      for (let t = 0; t < 120;) { const s = seconds(ratio, t); t += s; keepUp(s); }
       return ratio;
     };
     assert.equal(ends(() => 1 / 30), 1, 'a limit of 30');
@@ -770,6 +774,14 @@ save("walker.glb")
     const calls = (cost, pictures) => { let n = 0, seen = 1; ends((r) => { n += seen !== r; seen = r; return cost; }, pictures); return n; };
     assert.equal(calls(1 / 30, '30'), 0, 'a player who asked for 30 loses no pixel, not even for a try');
     assert.ok(ends((r) => 0.02 + 0.04 * r * r, '30') < 0.8, 'a card that is too slow for 30');
+    const screen = (cost) => (r, t) => Math.ceil(cost(r, t) * 60) / 60; // a screen of 60 pictures a second shows 17, 33 or 50 ms and nothing between
+    for (const ms of [26, 30]) { let last; ends(screen((r) => last = (ms / 1000) * (0.2 + 0.8 * r * r))); assert.ok(last <= 1 / 60, `${ms} ms on a screen of 60: it still takes ${last * 1000} ms`); }
+    assert.equal(ends(screen((r, t) => (t > 20 && t < 40 ? 0.03 : 0.012) * (0.2 + 0.8 * r * r))), 1, 'a load that went away');
+    let changes = 0, before = 1;
+    ends(screen((r) => { changes += before !== r; before = r; return 0.022 * (0.2 + 0.8 * r * r); }));
+    assert.ok(changes <= 5, `${changes} changes in two minutes: tries come less and less often`);
+    let stop = 0;
+    ends((r, t) => { assert.equal(r, 1, 'one long picture takes no pixel'); return t > stop ? (stop = t + 2, 0.12) : 1 / 60; });
   },
   'the words around the game are the same in every text.ts, and the copy for the person has the sliders'() {
     const words = (path) => {
@@ -807,7 +819,7 @@ save("walker.glb")
     }
   },
   async 'the walls of the dungeon have no holes, and a torch keeps its light until the shadow has faded'() {
-    const { BAY, courses, takeSeats, torchAt } = await import(pathToFileURL(script('game/templates/dungeon/plan.ts')));
+    const { BAY, courses, torchAt } = await import(pathToFileURL(script('game/templates/dungeon/plan.ts'))), { takeSeats } = await import(pathToFileURL(script('game/templates/parts/lamps.ts')));
     for (let seed = 0; seed < 40; seed++) {
       const stones = courses(6, 6.7, seed), area = stones.reduce((sum, s) => sum + s.w * s.h, 0);
       assert.ok(Math.abs(area - 6 * 6.7) < 1e-6 && stones.every((s) => s.w >= 0.2 && s.h > 0.1 && s.x + s.w / 2 < 6 + 1e-6), `wall ${seed}: ${area} m2`);
@@ -821,6 +833,38 @@ save("walker.glb")
       if (s) seats.forEach((seat, i) => { if (seat.id === before[i].id) return; moved++; assert.ok(before[i].share < 0.05 && seat.share < 0.05, `${s.toFixed(1)} m: a shadow of ${before[i].share} jumps to ${seat.share}`); });
     }
     assert.ok(moved > 15 && moved < 25, `${moved} times in 120 m`);
+  },
+  async 'forty lamps share eight lights: the nearest are lit, and none jumps'() {
+    const { createLamps } = await import(pathToFileURL(script('game/templates/parts/lamps.ts')));
+    const lamps = Array.from({ length: 40 }, (_, i) => ({ x: i % 2 ? 4 : -4, y: 3, z: -i * 3 })), lights = Array.from({ length: 8 }, () => ({ intensity: 0, position: { set(...at) { this.at = at; } } }));
+    const update = createLamps(lights, lamps, (lamp) => (lamp === 5 ? 0 : 30));
+    let before;
+    for (let z = 0; z > -120; z -= 0.05) {
+      update(0, 1.7, z);
+      const lit = lights.filter((l) => l.intensity > 0).map((l) => [String(l.position.at), l.intensity]), now = new Map(lit);
+      assert.equal(now.size, lit.length, `${z}: two lights at one lamp`);
+      for (const [at, light] of now) if (before) assert.ok(Math.abs(light - (before.get(at) ?? 0)) < 1, `${z}: the lamp at ${at} jumps from ${before.get(at) ?? 0} to ${light}`);
+      const [near] = lamps.map((l, i) => [Math.hypot(l.x, l.y - 1.7, l.z - z), i]).sort((a, b) => a[0] - b[0]);
+      assert.ok(near[1] === 5 || now.has(Object.values(lamps[near[1]]).join()), `${z}: the nearest lamp is dark`);
+      assert.ok(!now.has(Object.values(lamps[5]).join()), 'a lamp that is out gives light');
+      before = now;
+    }
+    const few = [{ intensity: 0, position: { set() {} } }, { intensity: 0, position: { set() {} } }];
+    createLamps(few, lamps.slice(0, 1), () => 5)(0, 0, 0);
+    assert.deepEqual(few.map((l) => l.intensity), [5, 0], 'more lights than lamps');
+  },
+  async 'a camera from the side rests in its dead zone, looks ahead of who runs, and glides'() {
+    const { createGlide, glide, GLIDE } = await import(pathToFileURL(script('game/templates/parts/glide.ts')));
+    const run = (way, seconds, dt = 1 / 60, eye = createGlide(...way(0))) => { const seen = []; for (let t = dt; t < seconds; t += dt) { glide(eye, ...way(t), dt); seen.push([...eye.at]); } return seen; };
+    assert.ok(run((t) => [500 + 59 * Math.sin(t * 5), 300 - 99 * Math.abs(Math.sin(t * 4))], 10).every(([x, y]) => x === 500 && y === 300), 'steps and hops inside the zone move the picture');
+    const right = run((t) => [t * 420, 300], 4), last = right.at(-1)[0] - 4 * 420;
+    assert.ok(last > 60 && last < GLIDE.most[0], `running at 420 a second it looks ${last} ahead`);
+    assert.ok(Math.abs(run((t) => [t * 420, 300], 4, 1 / 120).at(-1)[0] - 4 * 420 - last) < 8, 'twice the steps, the same picture');
+    const fast = run((t) => [t * 4000, 300], 4).at(-1)[0] - 4 * 4000;
+    assert.ok(fast <= GLIDE.most[0], `he is ${fast} from the middle: never further than \`most\``);
+    const turn = run((t) => [t < 2 ? t * 420 : t < 4 ? 1680 - t * 420 : 0, 300], 8), steps = turn.map(([x], i) => (i ? x - turn[i - 1][0] : 0)), jerk = Math.max(...steps.map((v, i) => (i ? Math.abs(v - steps[i - 1]) : 0)));
+    assert.ok(jerk < 420 / 60 / 2, `the picture jerks by ${jerk} in one step`);
+    assert.ok(turn.at(-1)[0] <= GLIDE.zone[0] + 1 && Math.abs(turn.at(-1)[0] - turn.at(-60)[0]) < 1, 'it comes to rest with him in the zone');
   },
   'the bot of the web template counts every event and names the one that never happens'() {
     const game = join(work, 'game');

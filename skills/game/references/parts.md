@@ -91,8 +91,8 @@ For `WebGPURenderer` only.
 
 | File | Holds | Used by |
 |---|---|---|
-| `picture.ts` | `createSize`: fewer pixels on a slow machine, and `warm`, all shaders behind the loading screen. `shutter`: motion blur. `still`: the answer to "where was this point one picture ago?" | All scenes with a `look.ts` |
-| `mirror.ts` | `planarMirror` for one flat surface, `tracedMirror` in the finished picture for uneven ground | Lake, mud, street. The race takes the traced one |
+| `picture.ts` | `createSize`: fewer pixels on a slow machine, and `warm`, all shaders behind the loading screen. `shutter`: motion blur. `still`: the answer to "where was this point one picture ago?" | All scenes with a `look.ts`, and the walk in `third-person.md` |
+| `mirror.ts` | `planarMirror` for one flat surface. It draws the scene again, so give it `when`, and it is drawn only while the water can be seen. Also `tracedMirror` in the finished picture for uneven ground | Lake, mud, street. The race takes the traced one |
 | `wet.ts` | `rainRings` for the normal of water, `wetLens` for drops on the glass | Street, race |
 | `soft-rain.ts` | The drops of `rain.ts` as soft bands that never break into dots. Needs a scene of its own that is drawn after the smoothing | Street, race |
 | `person.ts`, `sculpt.ts` | A person made by code, see below | Rider of the cinematic scene and the lake, people of the track and the street |
@@ -104,6 +104,16 @@ It holds from about 3 m on. It has no fingers that move one by one, no lips and 
 **A list that changes its order needs `still`.** three.js looks up the last place of an instance by its number in the list. When one thing leaves, all behind it move up, and for one picture each has the past of another: smoothing
 smears it and the shutter draws a streak across the screen. Either each thing keeps its number, as the cars of the race do, or the material gets `positionNode = still(positionLocal)`. That says "it stood here before", which is exact for
 all that stands in the world, and hides the own motion of what does not. A `BatchedMesh` keeps its numbers by itself. A `positionNode` that sways needs it too, or the whole sway counts as the way of one picture.
+
+## `glide.ts`, `lamps.ts`: a camera from the side, and many lamps
+
+`glide.ts` is the camera for 2D and for a view from above: "A camera that follows" in `phaser.md`. `lamps.ts` lets a few lights walk to the nearest of many lamps, and the number of lights never changes:
+
+```ts
+const lights = Array.from({ length: 8 }, () => new THREE.PointLight(0xffa562, 0, 12)); scene.add(...lights);   // before the shaders are made
+const light = createLamps(lights, torches, (i) => (burns[i] ? 12 : 0));   // torches: a list of { x, y, z }
+light(player.x, player.y, player.z);   // for each picture
+```
 
 ## `follow.ts`, `walk.ts`, `stick.ts`: a figure, the camera behind it, a stick under the thumb
 

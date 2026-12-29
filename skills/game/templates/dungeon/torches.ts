@@ -1,13 +1,14 @@
 // Torches: the flames, and the few real lights that walk from torch to torch with the player.
-// A light with a shadow draws the scene six more times, once for each side of a cube. So only the nearest few cast one. takeSeats() in plan.ts says who.
+// A light with a shadow draws the scene six more times, once for each side of a cube. So only the nearest few cast one. takeSeats() in lamps.ts says who.
 // Of those the nearest one is drawn in every picture and the others in turns: a torch does not move, and what walks far away may be a sixtieth of a second late.
 // `?off=` takes a technique away: shadow, flicker, flames, bounce. `turns` draws all shadows in every picture. `?cast=2&map=512` sets the number of shadows and their size.
 import * as THREE from 'three/webgpu';
 import { attribute, cameraPosition, Fn, Loop, mix, mrt, normalWorld, positionGeometry, positionWorld, sin, texture, uniform, uniformArray, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { takeSeats, type Seat } from './lamps.ts';
 import { type Lamps, live, LOOK, off } from './look.ts';
 import { moonAlong, moonAt, moonBack } from './moon.ts';
-import { BAY, dice, takeSeats, torchAt, type Seat } from './plan.ts';
+import { BAY, dice, torchAt } from './plan.ts';
 
 const ask = new URLSearchParams(location.search), number = (key: string, usual: number) => Number(ask.get(key) ?? usual);
 /** Lights with a shadow, lights without one, and torches whose flame is drawn. */

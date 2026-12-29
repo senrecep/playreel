@@ -28,6 +28,30 @@ In `fast.md` the first table holds: find out whether the processor, the draws or
 - **Normal maps and lamps:** `lighting`. WebGL only. Call `this.lights.enable()` first, or what is lit turns black.
 - **Bloom, colour grading:** `filters-and-postfx`. Each active filter costs a draw call and a picture of its own, so put it on the camera and not on every sprite.
 - **Object pooling:** `groups-and-containers`.
+- **Compile before play:** Phaser makes a shader when it is first needed, and another one for each number of textures in one draw. `warm()` in `main.ts` draws one text, then two, behind the loading screen. Give it your pictures too. `tests/budget.spec.ts` names what is still made during play.
+
+## A camera that follows
+
+A camera tied to the figure shakes with each step. `templates/parts/glide.ts` follows gently (damping), rests while he moves a little (dead zone), and shows more of the side he runs to (look-ahead). It is plain maths, so it serves a 3D view from above too.
+
+```ts
+// sim.ts: the state gets `eye: createGlide(x, y)`, with the place of the player. At the end of step():
+glide(s.eye, s.player.x, s.player.y, STEP);
+// between():
+eye: { ...to.eye, at: [mix(from.eye.at[0], to.eye.at[0]), mix(from.eye.at[1], to.eye.at[1])] },
+// main.ts, in create(): score and messages go along with the picture
+this.hud = this.add.container(0, 0, [this.score, this.banner]);
+// in update(): the picture stops at the edge of the world, which is WORLD wide
+const x = Phaser.Math.Clamp(s.eye.at[0], T.width / 2, WORLD - T.width / 2);
+this.cameras.main.centerOn(x, T.height / 2);
+this.hud.setX(x - T.width / 2);
+```
+
+- The zone is higher than a hop, or the picture hops too. Without a zone each tap on a key moves the whole world.
+- The numbers are in `GLIDE`. Too much `ahead` looks like a camera that runs away. Turn it down first when somebody feels sick.
+- Phaser has `startFollow` and `setDeadzone`. They do not look ahead, and their `lerp` counts pictures and not seconds, so a screen of 144 follows faster than one of 60.
+- `setScrollFactor(0)` does not hold the score in place here: the camera of the starter zooms for "Quality", and the text ends beside the screen. Take `this.hud.x` off in `audit()` too.
+- Behind a figure whose camera the player turns, take `follow.ts` and no dead zone: `third-person.md`.
 
 ## Physics
 

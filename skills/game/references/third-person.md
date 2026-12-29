@@ -9,7 +9,7 @@ Do the 3D setup of `SKILL.md`, then copy the example over it. `perl` takes out a
 
 ```bash
 T="<this skill>/templates"
-cp "$T"/parts/{follow,walk,stick}.ts src/ && cp -R "$T/third-person/." .
+cp "$T"/parts/{follow,walk,stick,picture}.ts src/ && cp -R "$T/third-person/." .
 perl -0pi -e "s/  test\('a second finger works.*?(?=  test\('two fingers)//s" tests/shell.spec.ts
 npm run bot && npm run typecheck && npm run play
 ```
@@ -37,6 +37,7 @@ The order is: the hand of the player, then sight of the hero, then the picture. 
 | **The help rests when a wall is close behind the camera** | "Right" turns along, he circles into the wall, and the camera ends in his neck | Hold D along a wall: he walks along it |
 | **The help has a switch**, "Camera turns by itself" in the menu | Some people get sick from turns they did not ask for | Off means that nothing turns, not even back from a nod |
 | **It looks half a metre ahead, and nods with the slope and at an edge** | The picture slides about | He stays near the middle |
+| **No dead zone.** The stick turns with this camera, and late steps feel loose. From the side or from above it is right: `glide.ts`, in `phaser.md` | A camera that waits, then jerks | A short tap moves both |
 | **A hop does not lift it.** Height follows more slowly than place | The horizon jumps with each hop | The lens moves less than 1 cm in a hop |
 | **It can stay:** give `follow()` a `stay` place, and it only looks at him | "Ahead" changes under the thumb with the picture. `eye.frame` keeps the old one until the stick is let go or, after the place, the hand turns the camera | He walks on straight, and the mouse steers him again |
 

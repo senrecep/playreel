@@ -1,4 +1,4 @@
-// The plan of the hall, without a browser: its measures, how a wall falls into stones, where torches hang and which of them may throw a shadow.
+// The plan of the hall, without a browser: its measures, how a wall falls into stones, and where torches hang.
 // No imports, so the rules, the bot and a test can ask it in plain Node as well as the view.
 
 /** One bay is the piece between two pairs of pillars. The hall runs along -Z and never ends: the same RING bays are laid again in front. */
@@ -34,16 +34,3 @@ export function courses(wide: number, high: number, seed: number): Stone[] {
 export interface Place { x: number; y: number; z: number }
 /** Torch number k. They hang on the outer walls, left and right in turns, behind the army, so its shadows fall into the nave. */
 export const torchAt = (k: number): Place => ({ x: (k & 1 ? 1 : -1) * (WALL - 0.42), y: 2.75, z: -(k + 0.5) * BAY });
-
-export interface Seat { id: number | null; share: number }
-/** Gives the few lights there are to the nearest torches. `seats` is the list from the last picture and is changed.
- *  A torch keeps its light as long as it is near enough. `share` falls to 0 before it loses it, over `fade` metres, so nobody sees the change. */
-export function takeSeats(seats: Seat[], near: { id: number; far: number }[], fade: number): void {
-  const sorted = [...near].sort((a, b) => a.far - b.far), first = sorted.slice(0, seats.length), limit = sorted[seats.length]?.far ?? Infinity;
-  for (const seat of seats) if (!first.some((t) => t.id === seat.id)) { seat.id = null; seat.share = 0; }
-  for (const torch of first) {
-    const seat = seats.find((s) => s.id === torch.id) ?? seats.find((s) => s.id === null)!;
-    seat.id = torch.id;
-    seat.share = Math.min(1, (limit - torch.far) / fade);
-  }
-}

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // What one picture of the game costs the graphics card and the processor, view by view. Run it in the folder of the game. It opens a visible window.
 // node measure.mjs [view,view@2000 ...] [--keys KeyW,ShiftLeft] [--size 2560x1440] [--limit 11] [--query off=grain] [--out shots/measure] [--url http://...] [--against http://...] [--rounds 4]
-//   [--run 10] plays on for 10 s after each view: garbage for each picture and in a minute, and the longest gap between two pictures. [--slow 6] makes the processor six times slower.
+//   [--run 10] plays on for 10 s after each view, with the --keys held: garbage for each picture and in a minute, and the longest gap between two pictures. [--longest 50] fails above that gap.
+//   For the first shot or the first explosion take a scenario() that starts just before it. [--slow 6] makes the processor six times slower.
 // --against is the old build and --url the new one: both are opened by turns, old, new, old, new, so heat and other programs hit both alike.
 //   To time one switch give the same address twice: --url 'http://localhost:5173/?off=ao' --against http://localhost:5173
 // A view is `start` or a scenario() of the game; `@2000` plays on for 2000 ms with the --keys held. Then the world stands still.
@@ -178,7 +179,7 @@ async function playOn(ms) {
 const at = (list, q) => (list.length ? +[...list].sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * q))].toFixed(2) : null);
 
 /** The lines of the table, and what is wrong with them. `blank` is the time between two pictures of an empty page. */
-export function judge(views, { blank, limit = Infinity }) {
+export function judge(views, { blank, limit = Infinity, longest = Infinity }) {
   const rows = [], problems = [], notes = [];
   for (const v of views) {
     const row = { view: v.view, gpuMs: at(v.gpu, 0.5), p10: at(v.gpu, 0.1), p90: at(v.gpu, 0.9), cpuMs: at(v.cpu, 0.5), frameMs: at(v.frame, 0.5), longestMs: v.run?.longest ?? null, 'garbage kB/picture': v.run?.each ?? null, 'garbage MB/min': v.run?.garbage ?? null, draws: v.draws, triangles: v.triangles ?? null, passes: v.passes || null, MHz: v.mhz ?? null, 'load %': v.load ?? null };
@@ -187,6 +188,7 @@ export function judge(views, { blank, limit = Infinity }) {
     else if (v.gpu.length < ENOUGH && v.gpu.length && v.frame.length < ENOUGH * 3) notes.push(`${v.view}: the game shows only ${+(1000 / row.frameMs).toFixed(1)} pictures a second, so the card was timed only ${v.gpu.length} times`);
     else if (v.gpu.length < ENOUGH) problems.push(`${v.view}: only ${v.gpu.length} times came from the card. Does the browser have timer queries, and does the game draw in requestAnimationFrame?`);
     else if (row.gpuMs > limit) problems.push(`${v.view}: ${row.gpuMs} ms, the limit is ${limit}`);
+    if (row.longestMs > longest) problems.push(`${v.view}: one picture stood for ${row.longestMs} ms, the limit is ${longest}`);
     if (v.missed) problems.push(`${v.view}: ${v.missed} passes were not timed`);
     if (v.mhz < v.most * AWAKE) notes.push(`${v.view}: the card ran at ${v.mhz} of ${v.most} MHz, so the real time is shorter`);
   }
@@ -224,12 +226,12 @@ async function main() {
   const { values: o, positionals } = parseArgs({ allowPositionals: true, options: {
     keys: { type: 'string', default: '' }, size: { type: 'string', default: '2560x1440' }, limit: { type: 'string' }, query: { type: 'string', default: '' },
     out: { type: 'string', default: 'shots/measure' }, url: { type: 'string' }, against: { type: 'string' }, rounds: { type: 'string', default: '4' },
-    run: { type: 'string', default: '0' }, slow: { type: 'string', default: '1' }, help: { type: 'boolean', short: 'h' },
+    run: { type: 'string', default: '0' }, longest: { type: 'string' }, slow: { type: 'string', default: '1' }, help: { type: 'boolean', short: 'h' },
   } });
   const views = (positionals.join(',') || 'start').split(',').map((v) => v.split('@')), [width, height] = o.size.split('x').map(Number), limit = o.limit === undefined ? undefined : Number(o.limit);
-  const rounds = Number(o.rounds), run = Number(o.run), slow = Number(o.slow);
-  if (o.help || !(width > 0 && height > 0) || (limit !== undefined && !(limit > 0)) || !(rounds >= 4) || (o.against && !o.url) || !(run >= 0) || !(slow >= 1) || views.some(([name, ms = 0]) => !/^[\w-]+$/.test(name) || !(+ms >= 0))) {
-    console.error('node measure.mjs [start,scenario@2000 ...] [--keys KeyW] [--size 2560x1440] [--limit 11] [--query off=grain] [--run 10] [--slow 6] [--out shots/measure] [--url http://new] [--against http://old, needs --url] [--rounds 4 or more: with fewer, equal builds differ too often by chance]');
+  const rounds = Number(o.rounds), run = Number(o.run), longest = o.longest === undefined ? undefined : Number(o.longest), slow = Number(o.slow);
+  if (o.help || !(width > 0 && height > 0) || (limit !== undefined && !(limit > 0)) || (longest !== undefined && !(longest > 0 && run > 0)) || !(rounds >= 4) || (o.against && !o.url) || !(run >= 0) || !(slow >= 1) || views.some(([name, ms = 0]) => !/^[\w-]+$/.test(name) || !(+ms >= 0))) {
+    console.error('node measure.mjs [start,scenario@2000 ...] [--keys KeyW] [--size 2560x1440] [--limit 11] [--query off=grain] [--run 10] [--longest 50, needs --run] [--slow 6] [--out shots/measure] [--url http://new] [--against http://old, needs --url] [--rounds 4 or more: with fewer, equal builds differ too often by chance]');
     return o.help ? 0 : 2;
   }
   const project = createRequire(join(process.cwd(), 'package.json'));
@@ -299,7 +301,11 @@ async function main() {
           if (!best || c.mhz > best.mhz) best = { view: ms ? `${name}@${ms}` : name, ...got, ...c };
           if (!c.mhz || c.mhz >= c.most * AWAKE) break;
         }
-        if (run) best.run = await page.evaluate(playOn, run * 1000);
+        if (run) {
+          for (const key of keys) await page.keyboard.down(key);
+          best.run = await page.evaluate(playOn, run * 1000);
+          for (const key of keys) await page.keyboard.up(key);
+        }
         if (slow > 1) await brake(1);
         measured.push(best);
       }
@@ -316,7 +322,7 @@ async function main() {
     if (errors.length) console.log(`Errors in the page:\n${[...new Set(errors)].join('\n')}`);
   } finally { await browser?.close(); await server?.close(); }
 
-  const { rows, problems, notes } = judge(measured, { blank, limit });
+  const { rows, problems, notes } = judge(measured, { blank, limit, longest });
   console.log(`${idle.name ?? measured[0]?.card}, ${o.size}. Empty page: ${blank} ms between two pictures. Load from other programs: ${idle.load ?? 'not known'}${idle.load === undefined ? '' : ' %'}.`);
   console.table(rows);
   if (asItRuns) notes.unshift('The game has no window.__GAME__, so it was measured as it ran, and two runs see different moments. A release build of a template has none either.');

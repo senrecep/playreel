@@ -4,11 +4,12 @@ import { color, float, mix, normalWorld, positionWorld, rangeFogFactor, smoothst
 import { createEffects } from './effects.ts';
 import { createFigure } from './figure.ts';
 import { solid } from './follow.ts';
-import { createHarness, hidden } from './harness.ts';
+import { createHarness, hidden, testMode } from './harness.ts';
 import { auditHud, showHud } from './hud.ts';
 import { createInput } from './input.ts';
 import { ground, PLACE, poles, roof, steps, walls } from './place.ts';
-import { settings, use } from './settings.ts';
+import { createSize } from './picture.ts';
+import { use } from './settings.ts';
 import { between, Sim, type GameEvent } from './sim.ts';
 import { playEvent, playMusic } from './sound.ts';
 
@@ -64,29 +65,30 @@ for (const [boxes, material] of kinds) for (const { a, b } of boxes) {
   still(new THREE.BoxGeometry(b[0] - a[0], b[1] - a[1], b[2] - a[2]).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), material);
 }
 
-// A lamp on a post, and a beam that shows it from afar. The one that was taken goes dark.
+// A lamp on a post, and a beam that shows it from afar. The one that was taken goes dark: a second ball that waits hidden, because warm() makes the shaders of what is in the scene and knows of no material that comes later.
 const glass = new THREE.SphereGeometry(0.13, 18, 12), post = new THREE.CylinderGeometry(0.03, 0.04, 1.1, 8).translate(0, 0.55, 0), shaft = new THREE.CylinderGeometry(0.1, 0.1, 9, 10, 1, true).translate(0, 5.7, 0);
 const iron = paint(color(0x3a3532)), dark = paint(color(0x4a4640)), bright = new THREE.MeshBasicNodeMaterial({ color: 0xffd98a });
 const beam = new THREE.MeshBasicNodeMaterial({ color: 0xffd98a, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending });
 const lamps = sim.state.lamps.map(() => {
-  const lamp = new THREE.Group(), ball = new THREE.Mesh(glass, bright), light = new THREE.Mesh(shaft, beam);
-  ball.position.y = 1.2;
-  lamp.add(still(post, iron), ball, light);
+  const lamp = new THREE.Group(), ball = new THREE.Mesh(glass, bright), burnt = new THREE.Mesh(glass, dark), light = new THREE.Mesh(shaft, beam);
+  ball.position.y = burnt.position.y = 1.2;
+  lamp.add(still(post, iron), ball, burnt, light);
   scene.add(lamp);
-  return { lamp, ball, light };
+  return { lamp, ball, burnt, light };
 });
 
 const man = createFigure(scene, PLACE), effects = createEffects(scene, 256, -1e4), here = new THREE.Vector3(), at = new THREE.Vector3();
 
+const size = createSize(renderer);
 function resize(): void {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, { low: 0.75, medium: 1.25, high: 2 }[settings.quality]));
-  renderer.setSize(innerWidth, innerHeight);
+  size.resize();
   camera.aspect = innerWidth / innerHeight;
   camera.fov = camera.aspect < 1 ? 66 : 50; // A phone held upright would see only his back.
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
-use('quality', resize);
+resize();
+use('quality', size.setQuality);
 
 function feedback(event: GameEvent): void {
   playEvent(event);
@@ -102,10 +104,10 @@ function draw(): void {
   showHud(s);
   man.update(player, solid(eye));
   s.lamps.forEach(({ x, y, z, on }, i) => {
-    const { lamp, ball, light } = lamps[i];
+    const { lamp, ball, burnt, light } = lamps[i];
     lamp.position.set(x, y, z);
-    ball.material = (on ? dark : bright) as THREE.MeshBasicNodeMaterial;
-    light.visible = !on;
+    burnt.visible = on;
+    ball.visible = light.visible = !on;
   });
   // The shadows go along in jumps of 4 m. Moved with every picture, their edges would crawl.
   sun.target.position.set(Math.round(player.x / 4) * 4, 0, Math.round(player.z / 4) * 4);
@@ -116,13 +118,15 @@ function draw(): void {
   effects.shake(camera, harness.clock, 0.05); // Less than the lens in follow.ts keeps from a wall.
   renderer.render(scene, camera);
 }
-await renderer.compileAsync(scene, camera); // The first seconds of play should not stop for a shader.
 renderer.setAnimationLoop((now) => {
   input.frame(); // In each picture of the screen, or a short press on a gamepad is lost.
   if (harness.skip(now)) return;
   timer.update(now);
-  harness.tick(Math.max(0, timer.getDelta()) * 1000);
+  const dt = Math.max(0, timer.getDelta());
+  harness.tick(dt * 1000);
   playMusic(harness.clock);
   draw();
+  if (!testMode) size.keepUp(dt);
 });
+await size.warm(scene, () => renderer.render(scene, camera)); // The first seconds of play should not stop for a shader.
 harness.ready();

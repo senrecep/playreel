@@ -57,14 +57,15 @@ A scene that no template holds: "A scene of your own" in `references/parts.md`. 
 ## The budget
 
 Speed is agreed before the first line and laid out from the first scene. Ask for the five numbers in "The budget" of `brief.md` in `playreel:playreel`, or take its defaults and say so. Write them into `src/budget.ts`.
-`npm run play` then fails when a picture has too many draws or triangles, and with `PLAYREEL_BUILD=1` when the page is too large. Time shows only on a real card: `scripts/measure.mjs start --limit 11`.
+`npm run play` then fails when a picture has too many draws or triangles, when a shader is made during play, and with `PLAYREEL_BUILD=1` when the page is too large. Time shows only on a real card: `scripts/measure.mjs start --limit 11`.
+An average hides the one picture that stands still at the first shot. Add a `scenario()` just before each new thing to `FIRST` in that test: "First find out what is slow" in `fast.md`.
 
 | Lay out from the start | Leave until a measurement asks for it |
 |---|---|
 | Things that repeat are instances, with one group for each place, so that three.js can leave out what is behind you | Culling written by hand |
 | Large models have a near and a far shape | Far things as flat cards |
 | The loop makes no new objects: vectors and lists are made once and used again | A pool for things that come three times a second |
-| Few lamps with shadows. Places are made from numbers or load one after the other | Baked light, smaller formats |
+| Few lamps with shadows, and the number of lights never changes. Places are made from numbers or load one after the other | Baked light, smaller formats |
 
 What to do when a number is broken, and what each cure gave: `references/fast.md`.
 
@@ -129,13 +130,13 @@ When two rules collide: safety and saves, controls, readability, steady rhythm, 
 | A city, a night, wet ground, many lamps, rooms behind windows, water on the lens | `references/night-street.md` |
 | A hall by torchlight, many lamps with shadows, a walking crowd or army, fire that gives light | `references/dungeon.md` |
 | "It is slow", it stutters, it takes long to open, the laptop gets hot: what to measure, and twelve words from frustum culling to procedural generation | `references/fast.md` |
-| A scene that no template holds. One of `templates/parts/` alone: a person made by code, rain rings, wet lens, planar or traced mirror, motion blur, a falling body, a cape or a flag, a clip of the game | `references/parts.md` |
+| A scene that no template holds. One of `templates/parts/` alone: a 2D camera with a dead zone, many lamps with few lights, a person made by code, rain rings, wet lens, planar or traced mirror, motion blur, a falling body, a cape or a flag, a clip of the game | `references/parts.md` |
 | Open land to walk or ride through: where places, hills and rest go, what is in view on a way, far from zero | `references/open-world.md` |
 | Rain (`templates/parts/rain.ts`), snow, fog, night, another hour of the day | `references/weather.md` |
 | A figure that walks and hops, a camera behind it, a thumb stick, a gamepad | `references/third-person.md` |
 | Through the eyes of the player: a walk, aiming, a shooting range | `references/first-person.md` |
 | Hands and a gun in view, recoil, the sound of a shot | `references/gun-in-view.md` |
-| Enemies that see and shoot, weapon numbers | `references/enemies.md` |
+| Enemies that see and shoot, weapon numbers, enemy AI that grows: a table of states, a behaviour tree or GOAP | `references/enemies.md` |
 | Enemies that find their way around walls | "Around walls" in `references/enemies.md` |
 | Waves, tower defence, arena survival, money | `references/waves.md` |
 | Puzzle with levels, sliding tiles, match-3 | `references/puzzle.md` |

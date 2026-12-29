@@ -36,7 +36,13 @@ class Play extends Phaser.Scene {
       for (const text of [this.score, this.banner]) text.setResolution(sharp);
     });
     use('shake', (on) => { this.shake = on; });
-    this.harness.ready();
+    this.warm([this.score, this.banner]);
+  }
+
+  /** The first pictures are drawn behind the loading screen: one of these things, then two, and so on. Phaser makes a shader when it is first needed, and another one for each number of textures in one draw. */
+  private warm(things: Phaser.GameObjects.Text[], shown = 1): void {
+    things.forEach((thing, i) => thing.setVisible(i < shown));
+    this.game.events.once(Phaser.Core.Events.POST_RENDER, () => { if (shown < things.length) this.warm(things, shown + 1); else this.harness.ready(); });
   }
 
   update(_time: number, delta: number): void {

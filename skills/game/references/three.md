@@ -36,8 +36,8 @@ radius of 0.2 to 0.35.
   `opacity: 0.25` and `depthWrite: false`.
 - Tell friend and enemy apart by brightness and shape as well as by hue.
 - `NeutralToneMapping` keeps the colours you chose. `ACESFilmicToneMapping` looks more like film and washes bright colours out.
-- Lamps that move cost the most: three on a computer, one on a phone. Keep them in the scene with intensity 0 instead of adding
-  and removing them, because a new light makes every shader compile again.
+- Lamps that move cost the most: three on a computer, one on a phone. Keep them in the scene with intensity 0 instead of adding, removing
+  or hiding them, because another number of lights makes every shader compile again. For many lamps `templates/parts/lamps.ts` moves a few lights to the nearest: "Fixed number of lights" in `fast.md`.
 
 ## Traps of WebGPURenderer
 

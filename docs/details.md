@@ -60,7 +60,7 @@ The slow town also loaded 295.8 MB, because it came as a model and PNG pictures.
 - **The rules are separate from the picture.** They run without a browser or a window, so a bot can play 100 games in a few
   seconds and show whether the game can be won and lost.
 - **Steps are fixed and random numbers have a seed.** The same input gives the same game, so a bug can be repeated.
-- **Each new game gets a budget.** You agree on [time, draws, triangles and download](../skills/playreel/references/brief.md) before it starts, and a test fails when a picture or the page grows past it.
+- **Each new game gets a budget.** You agree on [time, draws, triangles and download](../skills/playreel/references/brief.md) before it starts, and a test fails when a picture or the page grows past it. It also fails when something seen for the first time would make the game stand still.
 - **Each technique is measured.** You get the share of pixels that changed and the time on the graphics card. One that changes nothing is taken out again, and the pages say which those were.
 - **Pictures are part of the test.** Every play test saves screenshots, and Claude has to open them. Scripts count the pixels that an effect changes, and find a
   single wrong frame or flicker in a film.

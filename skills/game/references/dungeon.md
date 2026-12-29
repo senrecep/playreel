@@ -9,7 +9,7 @@ walks, and for fire that gives light. For a street, a wall or a cloth by day rea
 After the 3D step in `SKILL.md`, which also copies `effects.ts` and `hud.ts`:
 
 ```bash
-cp "<this skill>/templates/dungeon/"*.ts "<this skill>/templates/parts/picture.ts" src/     # ten files and a shared one. The rules, the tests and the menu stay
+cp "<this skill>/templates/dungeon/"*.ts "<this skill>/templates/parts/"{picture,lamps}.ts src/     # eleven files and two shared ones. The rules, the tests and the menu stay
 npm run typecheck && npm run bot && npm run play
 ```
 
@@ -17,7 +17,7 @@ The rules are those of the starter: catch the gold, dodge the stones. A coin thr
 
 | File | Holds |
 |---|---|
-| `plan.ts` | Measures, how a wall falls into stones, where torches hang, and who gets a light. No browser, so a test can ask it |
+| `plan.ts` | Measures, how a wall falls into stones, and where torches hang. No browser, so a test can ask it |
 | `hall.ts` | Stones, paving, moss, puddles. The hall never ends: 12 pieces of 6 m, and the one behind you is laid again in front |
 | `torches.ts` | The lights, their shadows, flames, embers, and the light that walls give back |
 | `moon.ts` | Holes in the vault, and the light that falls through them |
@@ -60,7 +60,7 @@ How to switch, count and judge, and what **ms** and **%** mean: the rule in `tec
 
 ## Torch shadows: what they cost
 
-A light with a shadow to all sides draws the scene six more times. So the hall has 8 lights for the torches, and 3 of them cast. They walk with the player: `takeSeats` gives
+A light with a shadow to all sides draws the scene six more times. So the hall has 8 lights for the torches, and 3 of them cast. They walk with the player: `takeSeats` in `lamps.ts` gives
 them to the nearest torches, and a shadow fades out before its light leaves. A pool of fixed size also saves the stop that a new light costs, because every material is then compiled again.
 
 | Torches with a shadow, all drawn in every picture | 0 | 1 | 2 | 3 | 4 | 5 |
