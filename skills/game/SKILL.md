@@ -138,6 +138,7 @@ When two rules collide: safety and saves, controls, readability, steady rhythm, 
 | Enemies that see and shoot, weapon numbers | `references/enemies.md` |
 | Enemies that find their way around walls | "Around walls" in `references/enemies.md` |
 | Waves, tower defence, arena survival, money | `references/waves.md` |
+| Something stays after a round: money, levels, a shop, tasks, the next goal | `references/progress.md` |
 | Puzzle with levels, sliding tiles, match-3 | `references/puzzle.md` |
 | Chess, checkers or another board game against the computer | "Against the computer" in `references/puzzle.md` |
 | Platforms, keys and doors, tile maps. A way the player must find, a climb, open ground in 3D | `references/levels.md` |
