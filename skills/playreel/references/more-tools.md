@@ -103,7 +103,7 @@ of a set that everybody can install.
 
 | Tool | Reason |
 |---|---|
-| Hunyuan3D, HY-Motion, HunyuanWorld | The licence excludes the European Union, the United Kingdom and South Korea |
+| Hunyuan3D, HY-Motion, HunyuanWorld, HunyuanVideo-Foley | The licence excludes the European Union, the United Kingdom and South Korea |
 | Matrix-Game | A neural network draws the frames. It needs a large graphics card, and the rules cannot be tested |
 | CARLA | A simulator for driving, not for games |
 | ioquake3 | GPL, and it comes without free game data |
