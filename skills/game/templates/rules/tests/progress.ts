@@ -50,6 +50,16 @@ assert.equal(buy(PLAN, rich, 'motor'), undefined);
 assert.deepEqual(happened(PLAN, fresh(), 'parcel').news, [{ type: 'task', id: 'firstParcel' }]);
 assert.deepEqual(happened(PLAN, { ...fresh(), xp: 59 }, 'island').news, [{ type: 'level', id: '2' }]);
 
+// An update brings a task whose number has long been passed, and a thing that costs nothing is no goal to save for.
+assert.deepEqual(nearest(PLAN, { ...fresh(), counts: { parcel: 150 }, done: ['firstParcel'] }), { kind: 'task', id: 'hundredParcels', have: 100, need: 100 });
+const raft = { id: 'raft', cost: 0 }, poor: Progress = { ...fresh(), coins: 39 };
+for (const items of [[raft, ...PLAN.items], [...PLAN.items, raft]]) assert.equal(nearest({ ...PLAN, items }, poor)?.id, 'lamp');
+
+// A damaged save is refused, or the game would join 30 and 10 coins to 3010.
+for (const wrong of [{ coins: '30' }, { coins: null }, { coins: Infinity }, { coins: -1 }, { xp: '5' }, { xp: null }, { counts: { parcel: '3' } }]) {
+  assert(!isProgress({ ...fresh(), ...wrong }), JSON.stringify(wrong));
+}
+
 // Each of these mistakes in a table must be found.
 const broken: [RegExp, (p: Plan) => void][] = [
   [/^item motor is never reached/, (p) => { p.items[3].needs = ['sails']; }],
@@ -57,6 +67,8 @@ const broken: [RegExp, (p: Plan) => void][] = [
   [/^item crane is never reached/, (p) => { p.items[2].level = 9; }],
   [/^task fiveIslands is never reached/, (p) => { p.tasks[1].event = 'isle'; }],
   [/^nothing is bought from minute \d+ to 40/, (p) => { p.items.pop(); }],
+  [/^item lamp stands twice/, (p) => { p.items.push({ id: 'lamp', cost: 60 }); }],
+  [/^level 3 begins before level 2/, (p) => { p.levels = [160, 60, 320, 560]; }],
 ];
 for (const [message, change] of broken) {
   const plan = structuredClone(PLAN);

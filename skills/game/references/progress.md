@@ -18,7 +18,7 @@ cp "$R"/src/progress.ts src/ && cp "$R"/tests/progress.ts tests/ && node tests/p
 | `forSale(plan, p)`, `buy(plan, p, id)` | The shop now. `buy` returns nothing when it is not for sale or too dear |
 | `nearest(plan, p)` | The goal closest to done, with `have` and `need`, for one line on the screen |
 | `forecast(plan, perMinute, minutes, wish)` | In which minute a player gets what. `wish` picks what he saves for |
-| `problems(plan, forecast, most)` | What is never reached, and where nothing is bought for more than `most` minutes |
+| `problems(plan, forecast, most)` | An `id` that stands twice, levels out of order, what is never reached, and where nothing is bought for more than `most` minutes |
 
 The words for the player stand in `text.ts` under the same names. A menu for the shop and a bag for things are not included.
 
@@ -34,11 +34,12 @@ let progress = 'data' in loaded ? loaded.data : fresh();
 for (const event of sim.events.splice(0)) { feedback(event); if (!testMode) progress = happened(PLAN, progress, event).progress; }
 ```
 
-- Save after a purchase, after `news`, at the end of a round and on `pagehide`, not in each frame. Tell the player when `from` is `backup`, `broken`, `newer` or `blocked`: "Saves" in `story.md`.
+- Save after a purchase, after `news`, at the end of a round, on `pagehide` and when `visibilitychange` finds the page hidden, not in each frame. Tell the player when `from` is `backup`, `broken`, `newer` or `blocked`: "Saves" in `story.md`.
 - Two tabs: when `saves.changed()` is true, load again before you buy or save. Else the older tab takes a purchase back.
+  Loading drops what this tab earned since its last save, so the save on hiding must not be left out.
 - The rules get what is owned once, when the round begins, and keep it in `State`. If they look into the shop while they run, a replay plays another game.
 - `testMode` comes from `harness.ts`. A replay there sends all events again and would pay twice.
-- An update may add items and tasks freely. Never give an old `id` to another thing. A new field needs a step in `upgrades`.
+- An update may add items and tasks freely. A new task whose number is already passed is paid with the next event. Never give an old `id` to another thing. A new field needs a step in `upgrades`.
 
 ## What the forecast tells
 

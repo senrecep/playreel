@@ -37,7 +37,7 @@ export const PLAN: Plan = {
 
 export const fresh = (): Progress => ({ coins: 0, xp: 0, counts: {}, owned: [], done: [] });
 export const isProgress = (d: any): d is Progress =>
-  d?.coins >= 0 && d.xp >= 0 && !!d.counts && typeof d.counts === 'object' && Array.isArray(d.owned) && Array.isArray(d.done);
+  Number.isFinite(d?.coins) && d.coins >= 0 && Number.isFinite(d.xp) && d.xp >= 0 && !!d.counts && typeof d.counts === 'object' && Object.values(d.counts).every(Number.isFinite) && Array.isArray(d.owned) && Array.isArray(d.done);
 
 export const level = (plan: Plan, p: Progress) => 1 + plan.levels.filter((xp) => p.xp >= xp).length;
 
@@ -70,15 +70,15 @@ export function buy(plan: Plan, p: Progress, id: string): Progress | undefined {
 }
 
 export interface Goal { kind: 'item' | 'task' | 'level'; id: string; have: number; need: number }
-/** The goal that is closest to done, for one line on the screen. Nothing when all is done. */
+/** The goal that is closest to done, for one line on the screen. Nothing when all is done. What costs nothing is no goal. */
 export function nearest(plan: Plan, p: Progress): Goal | undefined {
   const l = level(plan, p), from = plan.levels[l - 2] ?? 0;
   const goals: Goal[] = [
     ...forSale(plan, p).map((i): Goal => ({ kind: 'item', id: i.id, have: Math.min(p.coins, i.cost), need: i.cost })),
-    ...plan.tasks.filter((t) => !p.done.includes(t.id)).map((t): Goal => ({ kind: 'task', id: t.id, have: p.counts[t.event] ?? 0, need: t.count })),
+    ...plan.tasks.filter((t) => !p.done.includes(t.id)).map((t): Goal => ({ kind: 'task', id: t.id, have: Math.min(p.counts[t.event] ?? 0, t.count), need: t.count })),
     ...plan.levels.slice(l - 1, l).map((xp): Goal => ({ kind: 'level', id: `${l + 1}`, have: p.xp - from, need: xp - from })),
   ];
-  return goals.sort((a, b) => b.have / b.need - a.have / a.need)[0];
+  return goals.filter((g) => g.need > 0).sort((a, b) => b.have / b.need - a.have / a.need)[0];
 }
 
 export interface Forecast { /** The minute of each item, task and level, such as `item sail`. */ when: Record<string, number>; /** Money left at the end of each minute. */ coins: number[] }
@@ -106,11 +106,13 @@ export function forecast(plan: Plan, perMinute: Record<string, number>, minutes:
   return { when, coins };
 }
 
-/** What is never reached, and each stretch of more than `most` minutes in which nothing is bought. */
+/** Mistakes in the table, what is never reached, and each stretch of more than `most` minutes in which nothing is bought. */
 export function problems(plan: Plan, { when, coins }: Forecast, most: number): string[] {
   const all = [...plan.items.map((i) => `item ${i.id}`), ...plan.tasks.map((t) => `task ${t.id}`), ...plan.levels.map((_, i) => `level ${i + 2}`)];
   const bought = [0, ...plan.items.map((i) => when[`item ${i.id}`]).filter((m) => m !== undefined).sort((a, b) => a - b), coins.length];
   return [
+    ...all.filter((name, i) => all.indexOf(name) < i).map((name) => `${name} stands twice`),
+    ...plan.levels.flatMap((xp, i) => (xp < plan.levels[i - 1] ? [`level ${i + 2} begins before level ${i + 1}`] : [])),
     ...all.filter((name) => when[name] === undefined).map((name) => `${name} is never reached`),
     ...bought.slice(1).flatMap((to, i) => (to - bought[i] > most ? [`nothing is bought from minute ${bought[i]} to ${to}, with ${coins[to - 1]} coins left then`] : [])),
   ];
