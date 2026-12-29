@@ -1,6 +1,6 @@
 // Checks that guards are fair and that weapons keep their numbers. Run: node tests/enemies.ts
 import assert from 'node:assert/strict';
-import { fire, GUARD, makeGuard, RULES, stepGuards, timeToKill, type GuardEvent, type Spot, type Weapon } from '../src/enemies.ts';
+import { fire, GUARD, makeGuard, MODES, RULES, stepGuards, timeToKill, type GuardEvent, type Spot, type Weapon } from '../src/enemies.ts';
 import { makeRng } from '../src/rng.ts';
 import { STEP } from '../src/sim.ts';
 
@@ -35,12 +35,12 @@ console.log(JSON.stringify({ sightToFirstShot: [Math.min(...waits), Math.max(...
 assert(Math.min(...waits) >= GUARD.notice + GUARD.windUp - STEP);
 assert(!watch(1, 1, 5, () => ({ x: -5, y: 0 })).length, 'a guard has no eyes in the back');
 
-// The table of states has no hole: from everywhere a guard gets everywhere, so none is stuck and no state is only written down.
-const modes = [...new Set(RULES.flatMap(([from, to]) => [from, to]))].filter((mode) => mode !== 'any');
-for (const start of modes) {
-  const seen = new Set([start]);
+// The table of states has no hole: from everywhere a guard gets everywhere, and each state has a line of its own that leads away. A line from 'any' is no such way: without the player it never fits.
+for (const start of MODES) {
+  assert(RULES.some(([from, to]) => from === start && to !== start), `no way out of ${start}`);
+  const seen = new Set<(typeof MODES)[number]>([start]);
   for (const mode of seen) for (const [from, to] of RULES) if (from === mode || from === 'any') seen.add(to);
-  assert.deepEqual(modes.filter((mode) => !seen.has(mode)), [], `no way from ${start}`);
+  assert.deepEqual(MODES.filter((mode) => !seen.has(mode)), [], `no way from ${start}`);
 }
 
 for (const rate of [9.75, 11, 13, 90]) {

@@ -1,7 +1,7 @@
 // Holds the game to src/budget.ts. It counts draws, triangles and shaders made during play, which are the same on every machine. Time is not: for that run scripts/measure.mjs.
 import { expect, test } from '@playwright/test';
 import { BUDGET } from '../src/budget.ts';
-import { advance, open, start, state } from './page.ts';
+import { advance, late, lateShaders, open, start, state } from './page.ts';
 
 /** Runs in the page before the game: counts what each picture hands to the graphics card, shadow maps and mirrors included. */
 function count(): void {
@@ -50,24 +50,8 @@ test('every picture of the first seconds stays within the budget', async ({ page
   expect(triangles, 'triangles').toBeLessThanOrEqual(BUDGET.triangles);
 });
 
-/** Where something is seen for the first time: a burst, an end. Add a scenario() for each shot, enemy, lamp and place of your game. */
-const FIRST = ['about-to-lose', 'nearly-won'];
-
-/** Runs in the page before the game: writes down every shader that is made after the loading screen, by the name of its material where there is one. */
-function late(): void {
-  const made: string[] = (window as any).__late = [];
-  let hook: unknown;
-  Object.defineProperty(window, '__GAME__', { configurable: true, get: () => hook, set: (it) => { hook = it; made.length = 0; } }); // the harness sets it when the player may begin
-  const wrap = (owner: any, name: string, say: (it: any, a: any[]) => string) => {
-    const own = owner?.[name];
-    if (own) owner[name] = function (...a: any[]) { made.push(say(this, a)); return own.apply(this, a); };
-  };
-  for (const name of ['createRenderPipeline', 'createRenderPipelineAsync', 'createComputePipeline', 'createComputePipelineAsync']) wrap((window as any).GPUDevice?.prototype, name, (_, [plan]) => plan.label || name);
-  for (const type of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) wrap(type?.prototype, 'linkProgram', (gl, [program]) => {
-    const text = gl.getAttachedShaders(program).map((s: WebGLShader) => gl.getShaderSource(s)).join('\n');
-    return [/SHADER_TYPE (\S+)/, /SHADER_NAME (\S+)/].flatMap((name) => text.match(name)?.[1] ?? []).join(' ') || 'a shader without a name';
-  });
-}
+/** Where something is seen for the first time: a burst, an end. Add a scenario() for each shot, enemy, lamp and place of your game. The win has to be played: "can be won" in play.spec.ts looks for the same. */
+const FIRST = ['about-to-lose'];
 
 test('nothing that is seen for the first time makes a shader, because the game would stand still for it', async ({ page }) => {
   await page.addInitScript(late);
@@ -79,7 +63,7 @@ test('nothing that is seen for the first time makes a shader, because the game w
       if ((await state(page)).phase !== 'playing') await start(page);
       await advance(page, view ? 100 : 500);
     }
-    expect(await page.evaluate(() => (window as any).__late), `made during play${view && `, in "${view}"`}. Draw it once behind the loading screen: "Compile before play" in fast.md`).toEqual([]);
+    expect(await lateShaders(page), `made during play${view && `, in "${view}"`}. Draw it once behind the loading screen: "Compile before play" in fast.md`).toEqual([]);
   }
 });
 

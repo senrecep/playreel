@@ -1,7 +1,7 @@
 // The walk in the page: keys, mouse, two thumbs and a gamepad. In shell.spec.ts of the web template "a second finger works" asks for a player that moves in pixels: here that is "two thumbs".
 import { expect, test, type Page } from '@playwright/test';
 import { wrap } from '../src/follow.ts';
-import { advance, deadKeys, open, start, state } from './page.ts';
+import { advance, deadKeys, late, lateShaders, open, start, state } from './page.ts';
 
 const scenario = (page: Page, name: string) => page.evaluate((n) => window.__GAME__!.scenario(n), name);
 const hold = async (page: Page, key: string, ms: number) => { await page.keyboard.down(key); const s = await advance(page, ms); await page.keyboard.up(key); return s; };
@@ -130,6 +130,7 @@ test('pauses, can be lost and starts again', async ({ page }) => {
 });
 
 test('can be won, with the camera at its seat', async ({ page }) => {
+  await page.addInitScript(late);
   await open(page);
   await scenario(page, 'nearly-won');
   await page.keyboard.down('KeyW');
@@ -144,6 +145,8 @@ test('can be won, with the camera at its seat', async ({ page }) => {
   expect(s.phase).toBe('won');
   expect(s.eye.stay).toBeGreaterThan(0.5);
   await page.screenshot({ path: 'shots/04-won.png' });
+  await advance(page, 1000); // confetti and whatever else an end brings
+  expect(await lateShaders(page), 'made at the end of the round. Draw it once behind the loading screen: "Compile before play" in fast.md').toEqual([]);
 });
 
 test('records the doorway for a contact sheet', async ({ page }) => {

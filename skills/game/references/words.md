@@ -14,7 +14,7 @@ How to add one and prove that it works, the same for all of them: "The rule for 
 | **Behaviour tree**, GOAP, enemy AI, "the enemies are stupid" | Who decides what an enemy does next | `enemies.md`, "A table, a tree or a plan" |
 | **Billboard impostors**, trees or towers as cards | Far things cost two triangles | `fast.md` |
 | **Bounce light indoors**, `bounce` | Shade near a torch is warm | `dungeon.md`, "Light from the walls" |
-| **Camera that glides**, smooth damp, dead zone, look-ahead | It rests at small steps and shows more of where he goes | `phaser.md`, "A camera that follows" |
+| **Camera that glides**, smooth damp, dead zone, look-ahead | It rests at small steps to and fro, shows more of where he goes, and does not slide back when he stops | `phaser.md`, "A camera that follows" |
 | **Car paint**, clear coat, lacquer, flakes | A coat that mirrors over a colour that hardly does | `race.md`, "Paint and carbon" |
 | **Carbon**, carbon fibre | Threads over and under, seen through a thin coat | `race.md`, "Paint and carbon" |
 | **Caustics** | A web of light on the bed of a pool | `techniques.md` |

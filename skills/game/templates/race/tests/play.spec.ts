@@ -1,7 +1,7 @@
 // The race in the page. shell.spec.ts of the web template asks for a player that is moved in pixels in "a second finger works": here that is "two thumbs drive, steer and brake".
 import { expect, test, type Page } from '@playwright/test';
 import { ACTIONS } from '../src/input.ts';
-import { advance, deadKeys, open, start, state } from './page.ts';
+import { advance, deadKeys, late, lateShaders, open, start, state } from './page.ts';
 
 const scenario = (page: Page, name: string) => page.evaluate((n) => window.__GAME__!.scenario(n), name);
 
@@ -52,6 +52,7 @@ test('the words can be stepped through while the race runs on', async ({ page })
 });
 
 for (const [name, scene, phase] of [['lost, then restarted', 'about-to-lose', 'lost'], ['won', 'nearly-won', 'won']]) test(`can be ${name}`, async ({ page }) => {
+  await page.addInitScript(late);
   await open(page);
   await scenario(page, scene);
   await page.keyboard.down('ArrowUp');
@@ -59,6 +60,8 @@ for (const [name, scene, phase] of [['lost, then restarted', 'about-to-lose', 'l
   await page.keyboard.up('ArrowUp');
   expect((await state(page)).phase).toBe(phase);
   await page.screenshot({ path: `shots/05-${phase}.png` });
+  await advance(page, 1000); // confetti and whatever else an end brings
+  expect(await lateShaders(page), 'made at the end of the round. Draw it once behind the loading screen: "Compile before play" in fast.md').toEqual([]);
   await start(page);
   expect(await state(page)).toMatchObject({ phase: 'playing', race: 0 });
 });

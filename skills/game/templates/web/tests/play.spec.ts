@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ACTIONS } from '../src/input.ts';
-import { advance, deadKeys, open, start, state } from './page.ts';
+import { advance, deadKeys, late, lateShaders, open, start, state } from './page.ts';
 
 /** How much of the picture has the same colour. 1 is an empty picture. */
 async function sameColour(page: Page): Promise<number> {
@@ -67,6 +67,7 @@ test('can be lost, then restarted', async ({ page }) => {
 });
 
 test('can be won', async ({ page }) => {
+  await page.addInitScript(late);
   await open(page);
   await page.evaluate(() => window.__GAME__!.scenario('nearly-won'));
   for (let i = 0; i < 120 && (await state(page)).phase === 'playing'; i++) {
@@ -79,6 +80,8 @@ test('can be won', async ({ page }) => {
   }
   expect((await state(page)).phase).toBe('won');
   await page.screenshot({ path: 'shots/04-won.png' });
+  await advance(page, 1000); // confetti and whatever else an end brings
+  expect(await lateShaders(page), 'made at the end of the round. Draw it once behind the loading screen: "Compile before play" in fast.md').toEqual([]);
 });
 
 test('plays a saved round again, step by step the same', async ({ page }) => {

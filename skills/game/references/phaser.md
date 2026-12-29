@@ -47,7 +47,8 @@ this.cameras.main.centerOn(x, T.height / 2);
 this.hud.setX(x - T.width / 2);
 ```
 
-- The zone is higher than a hop, or the picture hops too. Without a zone each tap on a key moves the whole world.
+- The zone is higher than a jump, or the picture jumps too and stays up there when he has landed. Without a zone each tap on a key moves the whole world.
+- When he stops after a run, the picture glides on a little and stays, with the way before him in view. He then stands at the edge of the zone: a step on moves the picture along, a step back does not.
 - The numbers are in `GLIDE`. Too much `ahead` looks like a camera that runs away. Turn it down first when somebody feels sick.
 - Phaser has `startFollow` and `setDeadzone`. They do not look ahead, and their `lerp` counts pictures and not seconds, so a screen of 144 follows faster than one of 60.
 - `setScrollFactor(0)` does not hold the score in place here: the camera of the starter zooms for "Quality", and the text ends beside the screen. Take `this.hud.x` off in `audit()` too.

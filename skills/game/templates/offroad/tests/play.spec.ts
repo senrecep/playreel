@@ -1,7 +1,7 @@
 // The car in the page. shell.spec.ts of the web template asks for a player that is moved in pixels in "a second finger works": here that is "two thumbs drive, steer and brake".
 import { expect, test, type Page } from '@playwright/test';
 import { ACTIONS } from '../src/input.ts';
-import { advance, deadKeys, open, start, state } from './page.ts';
+import { advance, deadKeys, late, lateShaders, open, start, state } from './page.ts';
 
 const pace = (s: { car: { speed: number[] } }) => Math.hypot(...s.car.speed);
 /** From the middle of the track, to the right. */
@@ -57,6 +57,7 @@ test('can be lost, then restarted', async ({ page }) => {
 });
 
 test('can be won', async ({ page }) => {
+  await page.addInitScript(late);
   await open(page);
   await page.evaluate(() => window.__GAME__!.scenario('nearly-won'));
   await page.keyboard.down('ArrowUp');
@@ -64,6 +65,8 @@ test('can be won', async ({ page }) => {
   await page.keyboard.up('ArrowUp');
   expect((await state(page)).phase).toBe('won');
   await page.screenshot({ path: 'shots/04-won.png' });
+  await advance(page, 1000); // confetti and whatever else an end brings
+  expect(await lateShaders(page), 'made at the end of the round. Draw it once behind the loading screen: "Compile before play" in fast.md').toEqual([]);
 });
 
 test('pauses, and plays a saved round again, step by step the same', async ({ page }) => {

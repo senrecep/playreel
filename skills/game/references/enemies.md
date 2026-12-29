@@ -35,14 +35,14 @@ The numbers are in `GUARD`, at the top of the file. They are starting values, an
 An `if` for each case works for three states. With ten nobody knows any more which one wins. There are three ways out, and nearly every game needs only the first:
 
 - **A table of states:** `RULES` in `enemies.ts`. Each line is one reason to change: from, to, when. The first line that fits wins, so what matters most stands on top.
-  A guard who flees is one word in `mode` and two lines, and no other line changes:
+  A guard who flees is one word in `MODES` and two lines, and no other line changes:
 
   ```ts
   ['any', 'flee', (g) => g.hp < 30],
   ['flee', 'patrol', (g) => g.hp >= 30],
   ```
 
-  `tests/enemies.ts` fails when a state has no way in or no way out. What the body does stands in a second table in your game, `const ACTS: Record<Guard['mode'], (g: Guard) => void>`, and the compiler names the state that you forgot.
+  `tests/enemies.ts` fails when a state has no way in or no line of its own that leads away (`any` does not count). It reads the table and not the conditions: whether one ever holds, only play shows. What the body does stands in a second table in your game, `const ACTS: Record<Guard['mode'], (g: Guard) => void>`, and the compiler names the state that you forgot.
 - **A behaviour tree** pays when many kinds of enemy share long plans. Halo 2 had about 50 behaviours, some of them used by many kinds ([Isla, 2005](https://www.gamedeveloper.com/programming/gdc-2005-proceeding-handling-complexity-in-the-i-halo-2-i-ai)).
 - **GOAP,** goal-oriented action planning: the enemy looks for a chain of actions that reaches its goal. F.E.A.R. took the reasons to change out of its state machine, because all behaviours together had become too much to manage by hand ([Orkin, 2006](https://pages.cs.wisc.edu/~dyer/cs540/handouts/gdc2006_orkin_jeff_fear.pdf)).
   The more an enemy plans, the harder it is to foresee, for the player and for the bot.

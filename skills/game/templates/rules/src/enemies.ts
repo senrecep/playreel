@@ -14,12 +14,14 @@ export const GUARD = {
   attackers: 2,               // The others move or take cover.
 };
 
+/** A list and not only a type, so that the test finds a state without a line in RULES. */
+export const MODES = ['patrol', 'alert', 'attack', 'search'] as const;
 export interface Spot { x: number; y: number }
 export interface Guard extends Spot {
   id: number; hp: number; stun: number;
   /** Radians. The game turns it on patrol, the rules turn it towards the player as soon as the guard suspects something. */
   facing: number;
-  mode: 'patrol' | 'alert' | 'attack' | 'search';
+  mode: (typeof MODES)[number];
   since: number; look: number; sees: boolean; aware: number; known: Spot; attacks: boolean; cooldown: number; shots: number;
 }
 export type GuardEvent = { type: Guard['mode'] | 'aim'; id: number } | { type: 'shot'; id: number; miss: boolean };
@@ -51,7 +53,7 @@ export function stepGuards(guards: Guard[], player: Spot, clear: (from: Guard, t
   }
 }
 
-/** When a guard changes its mind. From the top, the first line that fits wins: what matters most stands first. A new state is a word in `mode`, a line that leads there and one that leads away. */
+/** When a guard changes its mind. From the top, the first line that fits wins: what matters most stands first. A new state is a word in MODES, a line that leads there and one that leads away. */
 export const RULES: [from: Guard['mode'] | 'any', to: Guard['mode'], when: (g: Guard) => boolean][] = [
   ['any', 'attack', (g) => g.aware >= 1],
   ['attack', 'search', (g) => !g.sees],

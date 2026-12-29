@@ -874,6 +874,12 @@ save("walker.glb")
     assert.ok(Math.abs(run((t) => [t * 420, 300], 4, 1 / 120).at(-1)[0] - 4 * 420 - last) < 8, 'twice the steps, the same picture');
     const fast = run((t) => [t * 4000, 300], 4).at(-1)[0] - 4 * 4000;
     assert.ok(fast <= GLIDE.most[0], `he is ${fast} from the middle: never further than \`most\``);
+    // Run, stop, three taps to go on and one back.
+    const feet = (t) => 420 * (Math.min(t, 2) + [5, 7, 9].reduce((sum, at) => sum + Math.min(1 / 12, Math.max(0, t - at)), 0) - Math.min(1 / 12, Math.max(0, t - 11))), stops = run((t) => [feet(t), 300], 13), eyeAt = (t) => stops[Math.round(t * 60) - 1][0];
+    assert.ok(stops.every(([x], i) => !i || x >= stops[i - 1][0] - 1e-9), 'the picture slides back after a stop or a tap');
+    assert.ok(eyeAt(5) - eyeAt(2) < 420 / GLIDE.quick[0], `it runs on by ${eyeAt(5) - eyeAt(2)} after the stop`);
+    for (const t of [5, 7, 9]) assert.ok(Math.abs(eyeAt(t + 2) - eyeAt(t) - 35) < 1, `a tap of 35 moves the picture by ${eyeAt(t + 2) - eyeAt(t)}`);
+    assert.ok(Math.abs(eyeAt(12.9) - eyeAt(11)) < 0.01, 'a step back from the edge moves the picture');
     const turn = run((t) => [t < 2 ? t * 420 : t < 4 ? 1680 - t * 420 : 0, 300], 8), steps = turn.map(([x], i) => (i ? x - turn[i - 1][0] : 0)), jerk = Math.max(...steps.map((v, i) => (i ? Math.abs(v - steps[i - 1]) : 0)));
     assert.ok(jerk < 420 / 60 / 2, `the picture jerks by ${jerk} in one step`);
     assert.ok(turn.at(-1)[0] <= GLIDE.zone[0] + 1 && Math.abs(turn.at(-1)[0] - turn.at(-60)[0]) < 1, 'it comes to rest with him in the zone');

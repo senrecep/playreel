@@ -47,3 +47,20 @@ export async function deadKeys(page: Page, { start: starts, ...actions }: Record
   }
   return dead;
 }
+
+/** Runs in the page before the game: writes down every shader that is made after the loading screen, by the name of its material where there is one. */
+export function late(): void {
+  const made: string[] = (window as any).__late = [];
+  let hook: unknown;
+  Object.defineProperty(window, '__GAME__', { configurable: true, get: () => hook, set: (it) => { hook = it; made.length = 0; } }); // the harness sets it when the player may begin
+  const wrap = (owner: any, name: string, say: (it: any, a: any[]) => string) => {
+    const own = owner?.[name];
+    if (own) owner[name] = function (...a: any[]) { made.push(say(this, a)); return own.apply(this, a); };
+  };
+  for (const name of ['createRenderPipeline', 'createRenderPipelineAsync', 'createComputePipeline', 'createComputePipelineAsync']) wrap((window as any).GPUDevice?.prototype, name, (_, [plan]) => plan.label || name);
+  for (const type of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) wrap(type?.prototype, 'linkProgram', (gl, [program]) => {
+    const text = gl.getAttachedShaders(program).map((s: WebGLShader) => gl.getShaderSource(s)).join('\n');
+    return [/SHADER_TYPE (\S+)/, /SHADER_NAME (\S+)/].flatMap((name) => text.match(name)?.[1] ?? []).join(' ') || 'a shader without a name';
+  });
+}
+export const lateShaders = (page: Page): Promise<string[]> => page.evaluate(() => (window as any).__late);
