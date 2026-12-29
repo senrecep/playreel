@@ -1,6 +1,6 @@
 // Checks that guards are fair and that weapons keep their numbers. Run: node tests/enemies.ts
 import assert from 'node:assert/strict';
-import { fire, GUARD, makeGuard, stepGuards, timeToKill, type GuardEvent, type Spot, type Weapon } from '../src/enemies.ts';
+import { fire, GUARD, makeGuard, RULES, stepGuards, timeToKill, type GuardEvent, type Spot, type Weapon } from '../src/enemies.ts';
 import { makeRng } from '../src/rng.ts';
 import { STEP } from '../src/sim.ts';
 
@@ -34,6 +34,14 @@ for (let seed = 1; seed <= 100; seed++) {
 console.log(JSON.stringify({ sightToFirstShot: [Math.min(...waits), Math.max(...waits)].map((n) => +n.toFixed(2)) }));
 assert(Math.min(...waits) >= GUARD.notice + GUARD.windUp - STEP);
 assert(!watch(1, 1, 5, () => ({ x: -5, y: 0 })).length, 'a guard has no eyes in the back');
+
+// The table of states has no hole: from everywhere a guard gets everywhere, so none is stuck and no state is only written down.
+const modes = [...new Set(RULES.flatMap(([from, to]) => [from, to]))].filter((mode) => mode !== 'any');
+for (const start of modes) {
+  const seen = new Set([start]);
+  for (const mode of seen) for (const [from, to] of RULES) if (from === mode || from === 'any') seen.add(to);
+  assert.deepEqual(modes.filter((mode) => !seen.has(mode)), [], `no way from ${start}`);
+}
 
 for (const rate of [9.75, 11, 13, 90]) {
   const clock = { cooldown: 0 };

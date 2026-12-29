@@ -51,12 +51,15 @@ export function stepGuards(guards: Guard[], player: Spot, clear: (from: Guard, t
   }
 }
 
-function next(g: Guard): Guard['mode'] {
-  if (g.aware >= 1) return 'attack';
-  if (g.mode === 'attack') return g.sees ? 'attack' : 'search';
-  if (g.mode === 'search') return g.since > GUARD.search ? 'patrol' : 'search';
-  return g.aware > 0 ? 'alert' : 'patrol';
-}
+/** When a guard changes its mind. From the top, the first line that fits wins: what matters most stands first. A new state is a word in `mode`, a line that leads there and one that leads away. */
+export const RULES: [from: Guard['mode'] | 'any', to: Guard['mode'], when: (g: Guard) => boolean][] = [
+  ['any', 'attack', (g) => g.aware >= 1],
+  ['attack', 'search', (g) => !g.sees],
+  ['search', 'patrol', (g) => g.since > GUARD.search],
+  ['patrol', 'alert', (g) => g.aware > 0],
+  ['alert', 'patrol', (g) => g.aware <= 0],
+];
+const next = (g: Guard): Guard['mode'] => RULES.find(([from, , when]) => (from === 'any' || from === g.mode) && when(g))?.[1] ?? g.mode;
 
 /** Cheapest test first: distance, then the cone, then the ray. */
 function canSee(g: Guard, p: Spot, clear: (from: Guard, to: Spot) => boolean): boolean {
