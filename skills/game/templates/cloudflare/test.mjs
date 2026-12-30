@@ -160,8 +160,9 @@ const checks = {
     back.ws.close();
   },
   async 'too many calls are turned away'() {   // last, because it uses up the minute
-    const answers = await Promise.all(Array.from({ length: 150 }, () => fetch(`${base}/api/save`).then((r) => r.status)));
-    assert.ok(answers.includes(429), 'no 429 after 150 calls');
+    const burst = () => Promise.all(Array.from({ length: 150 }, () => fetch(`${base}/api/save`).then((r) => r.status)));
+    // The local limit counts by the minute of the clock, so a burst across its turn is split. The next one is not.
+    assert.ok((await burst()).includes(429) || (await burst()).includes(429), 'no 429 after 150 calls, twice');
     assert.equal((await fetch(`${base}/`)).status, 200, 'the game itself still loads');
   },
 };
