@@ -12,7 +12,7 @@ import { run } from './sheet.mjs';
 const round = (x, digits) => +x.toFixed(digits);
 const NOISE = 10; // of 255. One edge that moves by a pixel gives far more, and a threshold as high as that hides an effect on the whole picture.
 
-function pixels(file) {
+export function pixels(file) {
   // The size comes from the decoded picture: ffmpeg turns the photograph of a phone upright, and ffprobe names the sides from before.
   const ppm = run('ffmpeg', ['-v', 'error', '-i', file, '-frames:v', '1', '-f', 'image2pipe', '-c:v', 'ppm', '-pix_fmt', 'rgb24', '-'], 'buffer').stdout;
   const head = /^P6\s(\d+)\s(\d+)\s255\s/.exec(ppm.subarray(0, 40).toString('latin1')), [width, height] = head ? [+head[1], +head[2]] : [];

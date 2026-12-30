@@ -133,15 +133,37 @@ const tests = {
     assert.match(hidden.notes.join(), /hides every change/);
     assert.deepEqual(pair('one.png', 'dim.png', '--threshold', '10').notes, []);
   },
+  'seen measures the hero against the ring around him'() {
+    const ground = 'color=0x808080:s=200x100';
+    const picture = (name, hero, input = ground) => ffmpeg('-f', 'lavfi', '-i', input, '-vf', `format=rgb24${hero && `,drawbox=90:30:20:40:${hero}:fill`}`, '-frames:v', '1', name);
+    for (const [name, hero] of [['flat', '0xff00ff'], ['lost', '0x828282'], ['hue', '0xc86464'], ['bright', 'white'], ['bare', '']]) picture(`${name}.png`, hero);
+    const seen = (shot, flat, ...args) => { const r = node('playtest/scripts/seen.mjs', shot, flat, ...args); return { ...r, ...(r.out && JSON.parse(r.out)) }; };
+    const limits = ['--min-ratio', '1.5', '--min-colour', '0.05', '--threshold', '1'];
+    const lost = seen('lost.png', 'flat.png', ...limits);
+    assert.equal(lost.status, 1, lost.out + lost.err);
+    assert.ok(lost.under.length === 2 && lost.ratio < 1.1 && lost.colour < 0.02, lost.out);
+    assert.deepEqual([lost.height, lost.pixels, lost.box], [40, 800, { x: 90, y: 30, width: 20, height: 40 }]);
+    const hue = seen('hue.png', 'flat.png', '--min-colour', '0.05');
+    assert.ok(hue.status === 0 && hue.ratio < 1.1 && hue.colour > 0.08, hue.out + hue.err);
+    assert.equal(seen('hue.png', 'flat.png', '--min-ratio', '1.5').status, 1, 'the same brightness passes by its colour alone');
+    assert.equal(seen('bright.png', 'flat.png', ...limits).status, 0);
+    assert.equal(seen('bright.png', 'flat.png', '--min-height', '50').status, 1);
+    const none = seen('bare.png', 'bare.png');
+    assert.ok(none.status === 1 && /No pixel differs/.test(none.err), none.out + none.err);
+    picture('small.png', '', 'color=0x808080:s=100x100');
+    const sizes = seen('lost.png', 'small.png');
+    assert.ok(sizes.status === 1 && /different sizes/.test(sizes.err), sizes.out + sizes.err);
+    assert.equal(node('playtest/scripts/seen.mjs', 'lost.png', 'flat.png', '--min-ratio', 'much').status, 2);
+  },
   'an unknown option prints the usage and ends with 2'() {
-    for (const path of ['playtest/scripts/compare.mjs', 'playtest/scripts/flicker.mjs', 'playtest/scripts/motion.mjs', 'playtest/scripts/sheet.mjs', 'playtest/scripts/blind.mjs', 'playtest/scripts/trial.mjs', 'video/scripts/check-video.mjs', 'video/scripts/film-game.mjs']) {
+    for (const path of ['playtest/scripts/compare.mjs', 'playtest/scripts/flicker.mjs', 'playtest/scripts/motion.mjs', 'playtest/scripts/sheet.mjs', 'playtest/scripts/blind.mjs', 'playtest/scripts/trial.mjs', 'playtest/scripts/seen.mjs', 'video/scripts/check-video.mjs', 'video/scripts/film-game.mjs']) {
       const r = node(path, '--bogus');
       assert.ok(r.status === 2 && /bogus/.test(r.err) && /\nUsage: /.test(r.err) && !/\n\s+at /.test(r.err), `${path}: ${r.err}`);
     }
   },
   'a script that is started through a link still does its work'() {
     symlinkSync(join(root, 'skills'), join(work, 'linked'), 'junction');   // skills are often installed as links
-    for (const path of ['playtest/scripts/compare.mjs', 'playtest/scripts/flicker.mjs', 'playtest/scripts/motion.mjs', 'playtest/scripts/sheet.mjs', 'playtest/scripts/trial.mjs', 'video/scripts/film-game.mjs', 'game/scripts/measure.mjs']) {
+    for (const path of ['playtest/scripts/compare.mjs', 'playtest/scripts/flicker.mjs', 'playtest/scripts/motion.mjs', 'playtest/scripts/sheet.mjs', 'playtest/scripts/trial.mjs', 'playtest/scripts/seen.mjs', 'video/scripts/film-game.mjs', 'game/scripts/measure.mjs']) {
       const r = run(process.execPath, [join(work, 'linked', path), '--bogus']);
       assert.ok(r.status && /bogus/.test(r.err), `${path}: ${r.status} ${r.out}${r.err}`);
     }

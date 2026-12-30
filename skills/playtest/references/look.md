@@ -68,6 +68,23 @@ three photographs of it first. A photograph can be the first picture of `compare
 **What does this effect buy?** Switch it off, count and look: "The rule for every technique" in `techniques.md` of `playreel:game`. First prove that the moment stands still. Take it twice: `compare.mjs one.png two.png --max-changed 0` must pass.
 If it does not, look at its `largest`. Up to about 10 of 255 is noise: go on with that number as `--threshold`. Above that something still moves, so find it: a threshold as high as one moving edge hides an effect that changes the whole picture.
 
+**Can the hero be seen?** Freeze the moment, take it, give the hero one flat colour that nothing else has, and take it again. The pixels that differ are the hero.
+
+```ts
+const flat = new THREE.MeshBasicMaterial({ color: 0xff00ff, fog: false, toneMapped: false }), worn = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
+hero.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { worn.set(m, m.material); m.material = flat; } });
+// draw one frame and take it, then: for (const [m, was] of worn) m.material = was;
+```
+
+In Phaser it is `setTint(0xff00ff).setTintMode(Phaser.TintModes.FILL)` on the sprite.
+
+```
+node "<this skill>/scripts/seen.mjs" shots/dusk.png shots/dusk_flat.png
+```
+
+It prints his height in percent of the picture, the brightness contrast to a ring around him (1 is none) and the colour distance to that ring (0 is none). Take it for the pictures above, see the
+weakest one with your own eyes, and only then set a limit for this game with `--min-height`, `--min-ratio` or `--min-colour`: it then exits with 1. A night may be dim on purpose. Glow and film grain change pixels that are not the hero, so switch them off in both.
+
 ## From what you see to the cause
 
 The numbers come from the plan and the code of the same game: a start for your own scene, not a law. Repair light first and
