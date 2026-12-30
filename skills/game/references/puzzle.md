@@ -72,6 +72,7 @@ cp "$R"/src/{search,puzzle,turns}.ts src/ && cp "$R"/tests/turns.ts tests/ && no
 
 Rules and a test, without a page to play. `CARDS` and `RULES` in `turns.ts` are the example. `apply(state, move)` works as above: a move is the place of a card in the hand, or `'end'`. `moves(state)` lists what is allowed, for the buttons and for a bot.
 
+- **Before and instead:** `foresee(state, move)` says what a card will change (health, guard, energy, cards drawn) and `why(state, move)` gives the code for why not: `over`, `card`, `plays`, `energy`. There is nothing to foresee for `'end'`, which would show the other hand. Add fields by name only: a diff of two states gives away the deck.
 - **Order:** the effects of a card run from left to right and stop when somebody is beaten. The view shows `events` one by one in that order.
 - **It must end.** Two shields could go on for ever, so after turn 30 each turn costs health, one more every time. Two free cards that draw each other could too, so a side plays at most 10 cards in a turn.
 - **A card that draws** goes to the used cards after its effects. Before them, it could draw itself.

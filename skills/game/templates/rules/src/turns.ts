@@ -83,11 +83,16 @@ export function deal(decks: [string[], string[]], seed: number): State {
   return s;
 }
 
-const allowed = (s: State, move: Move, cards: Cards) => {
-  if (s.winner !== undefined) return false;
+/** Why a move is not possible, as a code for the view to put into words. Nothing when it is possible. */
+export function why(s: State, move: Move, cards = CARDS): 'over' | 'card' | 'plays' | 'energy' | undefined {
+  if (s.winner !== undefined) return 'over';
+  if (move === 'end') return;
   const { hand, energy } = s.sides[s.who];
-  return move === 'end' || (s.plays < RULES.plays && move in hand && cards[hand[move]].cost <= energy);
-};
+  if (!(move in hand)) return 'card';
+  if (s.plays >= RULES.plays) return 'plays';
+  if (cards[hand[move]].cost > energy) return 'energy';
+}
+const allowed = (s: State, move: Move, cards: Cards) => !why(s, move, cards);
 /** For the buttons, for a bot and for the computer. */
 export const moves = (s: State, cards = CARDS): Move[] => [...s.sides[s.who].hand.keys(), 'end' as const].filter((m) => allowed(s, m, cards));
 
@@ -117,4 +122,16 @@ export function apply(before: State, move: Move, cards = CARDS): { state: State;
   }
   me.used.push(card); // only now, or a card that draws could draw itself
   return { state: s, events };
+}
+
+/** What a card will change, side by side as in `State`, and how many cards it draws. Nothing for a move that is not possible,
+ * and nothing for 'end', which would show the other hand. Only the fields named here go out: the state also holds the deck and the generator. */
+export function foresee(before: State, move: Move, cards = CARDS) {
+  const done = move === 'end' ? undefined : apply(before, move, cards);
+  if (!done) return;
+  const sides = done.state.sides.map((p, i) => {
+    const q = before.sides[i];
+    return { hp: p.hp - q.hp, guard: p.guard - q.guard, energy: p.energy - q.energy };
+  });
+  return { sides, draws: done.events.filter((e) => e.type === 'draw').length };
 }

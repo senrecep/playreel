@@ -1,7 +1,7 @@
 // Plays 10,000 random duels and says what each card is worth. In a card game this replaces tests/bot.ts. Run: node tests/turns.ts
 import assert from 'node:assert/strict';
 import { makeRng, type Rng } from '../src/rng.ts';
-import { apply, CARDS, deal, moves, RULES, type Cards, type Move, type State } from '../src/turns.ts';
+import { apply, CARDS, deal, foresee, moves, RULES, why, type Cards, type Move, type State } from '../src/turns.ts';
 
 const LIMIT = 1000, SIZE = 12; // moves in one game, cards in one deck
 const pick = <T>(list: T[], random: Rng) => list[Math.floor(random() * list.length)];
@@ -48,6 +48,35 @@ while (state.winner === undefined) {
 assert.equal(JSON.stringify(played.reduce((s, m) => apply(s, m)!.state, history[0])), JSON.stringify(state));
 while (history.length) assert.equal(JSON.stringify(history.pop()), written.pop(), 'undo must give back the whole state, with the generator');
 
+// What is foreseen is what happens, it does not depend on the order of a deck, and each move that is not possible has its reason.
+const chance = makeRng(11), seen = new Set<string>();
+for (let tried = 0, seed = 1, s = deal([[...names, ...names], [...names, ...names]], seed); tried < 10_000; tried++) {
+  const move: Move = chance() < 0.15 ? 'end' : Math.floor(chance() * (s.sides[s.who].hand.length + 1));
+  const written = JSON.stringify(s), reason = why(s, move), said = foresee(s, move), done = apply(s, move);
+  const turned = structuredClone(s);
+  for (const side of turned.sides) side.deck.reverse();
+  assert.deepEqual(foresee(turned, move), said, `move ${tried}: the answer shows the order of the deck`);
+  assert.equal(JSON.stringify(s), written, `move ${tried}: asking changed the state`);
+  assert.equal(!done, reason !== undefined, `move ${tried}: ${reason}`);
+  assert.equal(!said, !done || move === 'end', `move ${tried}: foreseen`);
+  if (reason) {
+    seen.add(reason);
+    const me = s.sides[s.who], card = move === 'end' ? undefined : me.hand[move];
+    assert(reason === 'over' ? s.winner !== undefined : reason === 'card' ? !card : reason === 'plays' ? s.plays >= RULES.plays : CARDS[card!].cost > me.energy, `move ${tried}: not ${reason}`);
+  }
+  if (done && said) {
+    s.sides.forEach((p, i) => {
+      const q = done.state.sides[i], d = said.sides[i];
+      assert.deepEqual([p.hp + d.hp, p.guard + d.guard, p.energy + d.energy], [q.hp, q.guard, q.energy], `move ${tried}`);
+    });
+    assert.equal(done.state.sides[s.who].hand.length, s.sides[s.who].hand.length - 1 + said.draws, `move ${tried}: cards drawn`);
+  }
+  // A finished duel is asked once more before the next one is dealt.
+  if (s.winner !== undefined) { seed++; s = deal([[...names, ...names], [...names, ...names]], seed); }
+  else if (done) s = done.state;
+}
+assert.deepEqual([...seen].sort(), ['card', 'energy', 'over']); // random play does not reach the limit of plays: see the end
+
 // The order of the effects, a hand without energy, the end of the game, and two free cards that draw each other.
 const table = (hand: string[], more: Partial<State['sides'][0]> = {}): State => {
   const s = deal([[], []], 1);
@@ -67,4 +96,4 @@ assert.deepEqual([won.state.winner, moves(won.state), apply(won.state, 'end')], 
 const free: Cards = { a: { cost: 0, effects: [{ do: 'draw', by: 1 }] } };
 let loop = table(['a', 'a']), plays = 0;
 for (; moves(loop, free).length > 1; plays++) loop = apply(loop, 0, free)!.state;
-assert.equal(plays, RULES.plays);
+assert.deepEqual([plays, why(loop, 0, free), foresee(loop, 0, free)], [RULES.plays, 'plays', undefined]);
