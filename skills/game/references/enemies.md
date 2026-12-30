@@ -8,7 +8,7 @@ R="<this skill>/templates/rules"
 cp "$R"/src/enemies.ts src/ && cp "$R"/tests/enemies.ts tests/ && node tests/enemies.ts
 ```
 
-`stepGuards()` decides: patrol, alert, attack, search the last known place, patrol again. Your `sim.ts` moves the guards and does the damage.
+`stepGuards()` decides: patrol, alert, attack, search the last known place, patrol again. A sound leads to the search too. Your `sim.ts` moves the guards and does the damage.
 `clear(from, to)` is yours too. It says whether a wall stands between the two. In 3D send one ray to the head and one to the chest.
 
 ```ts
@@ -29,6 +29,22 @@ The numbers are in `GUARD`, at the top of the file. They are starting values, an
 - Look about 7 times a second, and start each guard at another seeded moment. Test distance first, then the cone, then the ray.
 - Seeing fills `aware` from 0 to 1, and the guard attacks when it is full. Show it: the head turns, a sign fills, a sound plays.
 - Handle death and stun in one place, before all states.
+
+## Hearing
+
+`stepGuards()` takes a fifth value, if you give one: how many metres the player is heard in this step, 0 for silence. Starting values: 14 running,
+6 walking, 2 crouching. A shot is one step with a large number.
+
+```ts
+stepGuards(s.guards, s.player, clear, emit, NOISE[s.player.pace]);
+```
+
+- A wall between the two halves the range.
+- A guard that hears turns to the sound and searches there, at `known`. It does not attack before it sees. While it searches it sees to all sides.
+- Each sound starts the 4 s of the search anew. Then it goes back on patrol.
+- Your `sim.ts` walks it to `known`.
+
+There is one source of sound, the player, and no echo or way round a corner. Light does not give the player away.
 
 ## A table, a tree or a plan
 
@@ -75,7 +91,7 @@ const r = spread * Math.sqrt(random()), angle = 2 * Math.PI * random();
 
 ## Check
 
-`tests/enemies.ts` fails when a guard flickers, shoots too early, sees behind its back, or when more than two attack. It also counts the shots in
+`tests/enemies.ts` fails when a guard flickers, hears a walker through a wall, shoots too early, sees behind its back, or when more than two attack. It also counts the shots in
 10 s. Run it after each change in `GUARD`, and then let the bot play whole fights.
 
 ## Around walls

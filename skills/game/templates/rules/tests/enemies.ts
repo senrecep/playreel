@@ -1,4 +1,4 @@
-// Checks that guards are fair and that weapons keep their numbers. Run: node tests/enemies.ts
+// Checks that guards are fair, that they hear and that weapons keep their numbers. Run: node tests/enemies.ts
 import assert from 'node:assert/strict';
 import { fire, GUARD, makeGuard, MODES, RULES, stepGuards, timeToKill, type GuardEvent, type Spot, type Weapon } from '../src/enemies.ts';
 import { makeRng } from '../src/rng.ts';
@@ -41,6 +41,37 @@ for (const start of MODES) {
   const seen = new Set<(typeof MODES)[number]>([start]);
   for (const mode of seen) for (const [from, to] of RULES) if (from === mode || from === 'any') seen.add(to);
   assert.deepEqual(MODES.filter((mode) => !seen.has(mode)), [], `no way from ${start}`);
+}
+
+// Hearing, behind a wall along x = 0: the guard at its left, the player at its right, 4 to 7 m apart. Metres that running, walking and crouching carry.
+const NOISE = { run: 14, walk: 6, crouch: 2 };
+const wall = (from: Spot, to: Spot) => from.x < 0 === to.x < 0;
+/** One guard that stands, or walks to the place it knows while it searches. */
+function listen(seed: number, seconds: number, noise: (t: number) => number, walks = false, where?: (t: number) => Spot) {
+  const random = makeRng(seed), log: Entry[] = [];
+  const g = makeGuard(0, -2 - random() * 1.8, 0, random() * 2 * Math.PI, random), player = { x: 2 + random(), y: random() * 2 - 1 };
+  for (let t = 0; t < seconds; t += STEP) {
+    stepGuards([g], where?.(t) ?? player, wall, (e) => log.push({ ...e, time: t }), noise(t));
+    const dx = g.known.x - g.x, dy = g.known.y - g.y, left = Math.hypot(dx, dy);
+    if (walks && g.mode === 'search' && left > 0.1) { g.x += (dx / left) * 2 * STEP; g.y += (dy / left) * 2 * STEP; }
+  }
+  return { g, player, log, types: log.map((e) => e.type) };
+}
+for (let seed = 1; seed <= 200; seed++) {
+  assert(listen(seed, 6, () => NOISE.run, true).types.includes('attack'), `seed ${seed}: the runner was not found`);
+  for (const noise of [NOISE.walk, NOISE.crouch]) assert.deepEqual(listen(seed, 6, () => noise, true).types, [], `seed ${seed}: heard at ${noise} m through a wall`);
+  const { g, player, types } = listen(seed, 6, () => NOISE.run);
+  assert.deepEqual(types, ['search'], 'a sound alone is no reason to attack');
+  assert.deepEqual([g.known, g.facing], [player, Math.atan2(player.y - g.y, player.x - g.x)], 'it looks to where the sound was');
+}
+// In and out at the border of hearing, 7 m through the wall: one change and no flicker.
+const post = listen(1, 0, () => 0).g.x;
+assert.deepEqual(listen(1, 20, () => NOISE.run, false, (t) => ({ x: post + NOISE.run / 2 + Math.sin(t * 9) * 0.3, y: 0 })).types, ['search']);
+// The search lasts from the last sound on. A single bang is enough, also between two looks.
+for (const [noise, last] of [[(t: number) => (t < 3 ? NOISE.run : 0), 3], [(t: number) => (Math.abs(t - 1) < STEP / 2 ? NOISE.run : 0), 1]] as const) {
+  const { log, types } = listen(1, 12, noise);
+  assert.deepEqual(types, ['search', 'patrol']);
+  assert(Math.abs(log[1].time - last - GUARD.search) < 0.1, `back on patrol at ${log[1].time.toFixed(2)} s`);
 }
 
 for (const rate of [9.75, 11, 13, 90]) {
