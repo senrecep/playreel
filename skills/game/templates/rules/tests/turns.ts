@@ -48,14 +48,16 @@ while (state.winner === undefined) {
 assert.equal(JSON.stringify(played.reduce((s, m) => apply(s, m)!.state, history[0])), JSON.stringify(state));
 while (history.length) assert.equal(JSON.stringify(history.pop()), written.pop(), 'undo must give back the whole state, with the generator');
 
-// What is foreseen is what happens, it does not depend on the order of a deck, and each move that is not possible has its reason.
+// What is foreseen is what happens, it does not depend on what the player cannot know, and each move that is not possible has its reason.
 const chance = makeRng(11), seen = new Set<string>();
 for (let tried = 0, seed = 1, s = deal([[...names, ...names], [...names, ...names]], seed); tried < 10_000; tried++) {
   const move: Move = chance() < 0.15 ? 'end' : Math.floor(chance() * (s.sides[s.who].hand.length + 1));
   const written = JSON.stringify(s), reason = why(s, move), said = foresee(s, move), done = apply(s, move);
   const turned = structuredClone(s);
   for (const side of turned.sides) side.deck.reverse();
-  assert.deepEqual(foresee(turned, move), said, `move ${tried}: the answer shows the order of the deck`);
+  turned.sides[s.who ? 0 : 1].hand.push('strike'); // between its turns it is empty
+  turned.rng++;
+  assert.deepEqual(foresee(turned, move), said, `move ${tried}: the answer shows a deck, the other hand or the generator`);
   assert.equal(JSON.stringify(s), written, `move ${tried}: asking changed the state`);
   assert.equal(!done, reason !== undefined, `move ${tried}: ${reason}`);
   assert.equal(!said, !done || move === 'end', `move ${tried}: foreseen`);

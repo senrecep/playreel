@@ -50,6 +50,11 @@ const cut = (pieces: number) => {
   return cleaned(s);
 };
 assert(Math.abs(cut(5) - cut(60)) < 1e-9, `5 pieces ${cut(5)}, 60 pieces ${cut(60)}`);
+// One pass through the middle of the tool takes away `strength`.
+const once = makeSurface(9, 9);
+wipe(once, { x: -5, y: 4.5 }, { x: 14, y: 4.5 }, 2, 0.3);
+assert(Math.abs(once.dirt[4 * 9 + 4] - 0.7) < 1e-9, `one pass leaves ${once.dirt[4 * 9 + 4]}`);
+assert.equal(cleaned(makeSurface(4, 4, () => false)), 1, 'where nothing counts, nothing is left to do');
 
 // Saved and read again, and a broken save is refused.
 const back: Surface = JSON.parse(JSON.stringify(some));
