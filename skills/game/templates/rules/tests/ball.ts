@@ -41,6 +41,21 @@ for (let i = 0; i < 1000; i++) {
 }
 console.log(JSON.stringify({ furthestFromTheParabolaInMetres: +worst.toFixed(4) }));
 assert(worst <= 0.05);
+// A long fall ends at the speed where the air holds the weight.
+const falling: Ball = { x: 0, y: 1000, z: 0, vx: 0, vy: 0, vz: 0 };
+assert.deepEqual([whereItLands(falling, [], BALL, 30).land, whereItLands(falling, [], BALL, 30).path.length], [undefined, 30], 'after `most` steps it is still in the air');
+for (let i = 0; i < 900; i++) step(falling);
+assert(Math.abs(falling.vy + Math.sqrt(BALL.gravity / BALL.air)) < 0.01, `falls at ${-falling.vy} m/s`);
+
+const near = (is: number[], should: number[], what: string) => is.forEach((n, i) => assert(Math.abs(n - should[i]) < 1e-9, `${what}: ${is}, not ${should}`));
+// Straight into a wall at x = 5, without weight and air: its side touches the wall and not its middle.
+const thrown: Ball = { x: 0, y: 1, z: 0, vx: 10, vy: 0, vz: 2 }, side = 5 - BALL.radius;
+for (let i = 0; i < 60; i++) step(thrown, COURT, { ...vacuum, gravity: 0 });
+near([thrown.x, thrown.z, thrown.vx, thrown.vz], [side - BALL.bounce * (10 - side), 2, -10 * BALL.bounce, 2], 'off the wall');
+// One bounce on the floor.
+const dropped: Ball = { x: 0, y: 1, z: 0, vx: 3, vy: 0, vz: -2 };
+while (!step(dropped, [], vacuum));
+near([dropped.vx, dropped.vy, dropped.vz], [3 * BALL.keep, BALL.bounce * Math.sqrt(2 * BALL.gravity * (1 - BALL.radius)), -2 * BALL.keep], 'off the floor');
 
 // It comes to rest, and stays on the floor.
 const ball = throwOne();

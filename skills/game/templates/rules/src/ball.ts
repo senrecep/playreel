@@ -1,7 +1,7 @@
 // A thrown ball: its one step, and where it will land. The game and the aiming line use the same step, so they cannot disagree.
 import { STEP } from './sim.ts';
 
-/** Metres and seconds, y up, the floor at y = 0. Starting values. */
+/** Metres and seconds, y up, the floor at y = 0. A ball's place is its centre, so on the floor it is at y = radius. Starting values. */
 export const BALL = {
   radius: 0.12,
   gravity: 9.81,
