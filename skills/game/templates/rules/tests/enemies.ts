@@ -1,6 +1,6 @@
 // Checks that guards are fair, that they hear and that weapons keep their numbers. Run: node tests/enemies.ts
 import assert from 'node:assert/strict';
-import { fire, GUARD, makeGuard, MODES, RULES, stepGuards, timeToKill, type GuardEvent, type Spot, type Weapon } from '../src/enemies.ts';
+import { fire, GUARD, makeGuard, MODES, RULES, stepGuards, timeToKill, type Guard, type GuardEvent, type Spot, type Weapon } from '../src/enemies.ts';
 import { makeRng } from '../src/rng.ts';
 import { STEP } from '../src/sim.ts';
 
@@ -73,6 +73,22 @@ for (const [noise, last] of [[(t: number) => (t < 3 ? NOISE.run : 0), 3], [(t: n
   assert.deepEqual(types, ['search', 'patrol']);
   assert(Math.abs(log[1].time - last - GUARD.search) < 0.1, `back on patrol at ${log[1].time.toFixed(2)} s`);
 }
+// In the open the whole range counts: 14 m are heard at 13 m and not at 15 m.
+for (const [away, types] of [[13, ['search']], [15, []]] as const) {
+  assert.deepEqual(listen(1, 3, () => NOISE.run, false, () => ({ x: post - away, y: 0 })).types, types, `${away} m away in the open`);
+}
+/** The player, 5 m in front of the guard, is in view for some seconds, then behind a wall. */
+function lost(g: Guard, inView: number, noise: (t: number) => number): string[] {
+  const types: string[] = [];
+  for (let t = 0; t < 15; t += STEP) stepGuards([g], { x: 5, y: 0 }, () => t < inView, (e) => types.push(e.type), noise(t));
+  return types;
+}
+// Seen for a moment, then heard behind the wall: from alert it goes to look, and not back on patrol first.
+assert.deepEqual(lost(makeGuard(0, 0, 0, 0, () => 0), 0.2, (t) => (t < 6 ? NOISE.run : 0)), ['alert', 'search', 'patrol']);
+assert.deepEqual(lost(makeGuard(0, 0, 0, 0, () => 0), 0.2, () => 0), ['alert', 'patrol']);
+// A guard from a save that is older than the hearing also finds back.
+const { heard: _, ...old } = makeGuard(0, 0, 0, 0, () => 0);
+assert.deepEqual(lost(old as Guard, 1, () => 0).slice(-2), ['search', 'patrol']);
 
 for (const rate of [9.75, 11, 13, 90]) {
   const clock = { cooldown: 0 };

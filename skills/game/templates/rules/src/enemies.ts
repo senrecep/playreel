@@ -43,7 +43,7 @@ export function stepGuards(guards: Guard[], player: Spot, clear: (from: Guard, t
     // Every step, or a single bang between two looks is lost. The ray is needed only in the outer half.
     const away = Math.hypot(player.x - g.x, player.y - g.y), hears = noise > 0 && away <= noise && (away <= noise / 2 || clear(g, player));
     if (hears) g.known = { x: player.x, y: player.y };
-    g.heard = hears ? GUARD.search : Math.max(0, g.heard - STEP);
+    g.heard = hears ? GUARD.search : Math.max(0, (g.heard || 0) - STEP); // An older save has no `heard`.
     if (g.aware > 0 || hears) g.facing = Math.atan2(g.known.y - g.y, g.known.x - g.x);
 
     const want = next(g);
@@ -64,6 +64,7 @@ export const RULES: [from: Guard['mode'] | 'any', to: Guard['mode'], when: (g: G
   ['search', 'patrol', (g) => g.since > GUARD.search && g.heard <= 0],
   ['patrol', 'alert', (g) => g.aware > 0],
   ['patrol', 'search', (g) => g.heard > 0], // A sound alone never leads to an attack: for that it has to see.
+  ['alert', 'search', (g) => g.aware <= 0 && g.heard > 0], // Before the next line, or it gives up while it still hears.
   ['alert', 'patrol', (g) => g.aware <= 0],
 ];
 const next = (g: Guard): Guard['mode'] => RULES.find(([from, , when]) => (from === 'any' || from === g.mode) && when(g))?.[1] ?? g.mode;
