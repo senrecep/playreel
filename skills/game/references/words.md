@@ -47,9 +47,11 @@ How to add one and prove that it works, the same for all of them: "The rule for 
 | **Glass**, crystal | Facets inside run against those outside | `dungeon.md` |
 | **Global illumination**, GI, light that bounces | The road beside a red car is a little red | `race.md`, "Light that bounces, two ways" |
 | **Halo in the air** around a lamp | Far arches are paler than near ones | `dungeon.md` |
+| **Hearing**, noise, sneaking, "they do not hear me" | A guard looks where the sound was | `enemies.md`, "Hearing" |
 | **Hour of the day**, noon to night | Sun, colour and sky change together | `weather.md`, "The hour" |
 | **Instancing**, grass, "it is empty" | One tuft, drawn thousands of times | `landscape.md` |
 | **Interior mapping**, rooms behind glass | A room in a flat pane | `night-street.md` |
+| **Landing preview**, aiming line, trajectory | One sees where the ball will come down | `ball.md`, "Where the ball will land" |
 | **Level of detail**, LOD | Far things have fewer triangles | `fast.md` |
 | **Light baking**, lightmap | Forty lamps for the price of a picture | `fast.md` |
 | **Light from signs**, many lamps | Each pixel asks only the lamps near it | `night-street.md`, "Lamps by number" |
@@ -105,6 +107,7 @@ How to add one and prove that it works, the same for all of them: "The rule for 
 | **Wet mud** | Low places shine, high ones are only dark | `offroad.md` |
 | **Wet road** that mirrors | Puddles mirror, wet asphalt smears | `night-street.md` |
 | **Wind** in grass and trees | Plants move in the shader | `cinematic.md`, "Move plants in" |
+| **Wiping**, cleaning, scraping, painting, shovelling | A surface gets done stroke by stroke | `wipe.md`, "A surface that is wiped" |
 
 ## A new word
 

@@ -137,13 +137,15 @@ When two rules collide: safety and saves, controls, readability, steady rhythm, 
 | A figure that walks and hops, a camera behind it, a thumb stick, a gamepad | `references/third-person.md` |
 | Through the eyes of the player: a walk, aiming, a shooting range | `references/first-person.md` |
 | Hands and a gun in view, recoil, the sound of a shot | `references/gun-in-view.md` |
-| Enemies that see and shoot, weapon numbers, enemy AI that grows: a table of states, a behaviour tree or GOAP | `references/enemies.md` |
+| Enemies that see, hear and shoot, weapon numbers, enemy AI that grows: a table of states, a behaviour tree or GOAP | `references/enemies.md` |
 | Enemies that find their way around walls | "Around walls" in `references/enemies.md` |
 | Waves, tower defence, arena survival, money | `references/waves.md` |
 | Something stays after a round: money, levels, a shop, tasks, the next goal | `references/progress.md` |
 | Puzzle with levels, sliding tiles, match-3 | `references/puzzle.md` |
 | Cards, a deck, turns with energy | "Cards and turns" in `references/puzzle.md` |
 | Chess, checkers or another board game against the computer | "Against the computer" in `references/puzzle.md` |
+| A surface that is cleaned, scraped, painted or shovelled free | `references/wipe.md` |
+| A ball or anything thrown: where it will come down | `references/ball.md` |
 | Platforms, keys and doors, tile maps. A way the player must find, a climb, open ground in 3D | `references/levels.md` |
 | Story with choices, and saves for any game | `references/story.md` |
 | People, dwarfs or animals in the game | `characters.md` in `playreel:assets` |
