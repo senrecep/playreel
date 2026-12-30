@@ -52,6 +52,10 @@ const near = (is: number[], should: number[], what: string) => is.forEach((n, i)
 const thrown: Ball = { x: 0, y: 1, z: 0, vx: 10, vy: 0, vz: 2 }, side = 5 - BALL.radius;
 for (let i = 0; i < 60; i++) step(thrown, COURT, { ...vacuum, gravity: 0 });
 near([thrown.x, thrown.z, thrown.vx, thrown.vz], [side - BALL.bounce * (10 - side), 2, -10 * BALL.bounce, 2], 'off the wall');
+// The same across the other way.
+const across: Ball = { x: 0, y: 1, z: 0, vx: 2, vy: 0, vz: -10 };
+for (let i = 0; i < 60; i++) step(across, [{ nx: 0, nz: 1, at: -5 }], { ...vacuum, gravity: 0 });
+near([across.x, across.z, across.vx, across.vz], [2, BALL.bounce * (10 - side) - side, 2, 10 * BALL.bounce], 'off the wall across');
 // One bounce on the floor.
 const dropped: Ball = { x: 0, y: 1, z: 0, vx: 3, vy: 0, vz: -2 };
 while (!step(dropped, [], vacuum));
