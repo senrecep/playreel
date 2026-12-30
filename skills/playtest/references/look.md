@@ -76,6 +76,8 @@ hero.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { worn.set(m, m.
 // draw one frame and take it, then: for (const [m, was] of worn) m.material = was;
 ```
 
+Hair, leaves or cloth cut out of flat cards by `alphaTest` or `alphaMap` become full rectangles this way, and the hero too large. Give such a mesh its own `MeshLambertMaterial({ color: 0, emissive: 0xff00ff, fog: false, toneMapped: false })` with the `map`, `alphaMap`, `alphaTest` and `side` of the old one: the holes stay, and the colours of `map` do not come through.
+
 In Phaser it is `setTint(0xff00ff).setTintMode(Phaser.TintModes.FILL)` on the sprite.
 
 ```
