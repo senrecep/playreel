@@ -1,4 +1,5 @@
 // Accounts by passkey or mail code. No library: the browser gives the public key as WebCrypto reads it. See references/accounts.md
+import { addressOf } from './limits.ts';
 
 const DAY = 86_400_000, SESSION = '__Host-session', STEP = '__Host-step';
 /** For the mails and for the list of passkeys on the device. */
@@ -36,8 +37,6 @@ const sha = async (data: Bytes) => new Uint8Array(await crypto.subtle.digest('SH
 const hashed = async (text: string) => base64(await sha(new TextEncoder().encode(text)));
 const cookieOf = (request: Request, name: string) => (request.headers.get('cookie') ?? '').split('; ').find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1) ?? '';
 const cookie = (name: string, value: string, ms: number) => `${name}=${value}; Path=/; Max-Age=${ms / 1000}; HttpOnly; Secure; SameSite=Strict`;
-/** One household has 2^64 IPv6 addresses. */
-const placeOf = (ip: string) => (ip.includes(':') ? `${ip.split('::')[0]}:0:0:0`.split(':').slice(0, 4).join(':') : ip);
 
 /** With the secret in the hash, who reads the table cannot try out addresses. */
 export async function allowed(c: Call, name: string, most: number): Promise<void> {
@@ -45,7 +44,7 @@ export async function allowed(c: Call, name: string, most: number): Promise<void
     .bind(await hashed(`${c.env.HUMAN_SECRET} ${day} ${name}`), (day + 1) * DAY, most).first('n');
   if (!n) no(429, 'many');
 }
-export const allowedHere = (c: Call, name: string, most: number) => allowed(c, `${name} from ${placeOf(c.request.headers.get('cf-connecting-ip') ?? 'local')}`, most);
+export const allowedHere = (c: Call, name: string, most: number) => allowed(c, `${name} from ${addressOf(c.request.headers.get('cf-connecting-ip') ?? 'local')}`, most);
 
 /** What the other side says stays out of the log: it may name the address. */
 const post = (url: string, body: object, headers = {}): Promise<any> => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) })

@@ -47,4 +47,4 @@ When: `cloudflare.md`, or your rules need more memory. `src/` moves as it is, bu
 
 ## Not here
 
-Scores (`cloudflare-publish.md`, Trust), chat, blocking or throwing somebody out, rude names, shots rewound for a slow line. Not tried: real lines, phones, many rooms at once.
+Scores (`cloudflare-publish.md`, Trust), chat, blocking or throwing somebody out. Names are held against a short English list: "Names and levels" in `accounts.md`. Blows rewound for a slow line: "Several players" in `combat.md`. Not tried: real lines, phones, many rooms at once.

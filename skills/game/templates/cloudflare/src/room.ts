@@ -2,7 +2,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { GAMES } from './games.ts';
 import { allow, type Book } from './limits.ts';
-import { FIRST, TRIES, isWord, lockOf, opens, readSetup, readText, startOf, type Lock, type Setup, type Start } from './lobby.ts';
+import { FIRST, TRIES, isWord, lockOf, opens, readPlayer, readSetup, startOf, type Lock, type Setup, type Start } from './lobby.ts';
 import { begin, dueAt, pause, resume, runs, seenBy, step, type Game, type Match } from './match.ts';
 import { RULES, canMove, reachNow } from './rules.ts';
 
@@ -41,7 +41,7 @@ export class Room extends DurableObject<Env> {
     const { 0: client, 1: ws } = new WebSocketPair(), k = this.#kept, now = Date.now(), url = new URL(request.url);
     this.ctx.acceptWebSocket(ws);   // not ws.accept(): that one would keep the room awake and paid for
     const player = request.headers.get('x-player')!, old = this.#stored(player);
-    const me: Seat = { player, name: readText(url.searchParams.get('name')) ?? '', seat: 0, ...RULES.start, left: RULES.reach, at: now, stored: now, second: 0, count: 0, minute: 0, words: 0 };
+    const me: Seat = { player, name: readPlayer(url.searchParams.get('name')), seat: 0, ...RULES.start, left: RULES.reach, at: now, stored: now, second: 0, count: 0, minute: 0, words: 0 };
     k.code = url.pathname.split('/').pop()!;
     if (!k.lock || old || k.invited.includes(player)) this.#join(ws, me);   // who was in before needs no password
     else if (this.ctx.getWebSockets().length > RULES.players + 30) this.#leave(ws, 'full');   // a crowd at the door keeps out no friend

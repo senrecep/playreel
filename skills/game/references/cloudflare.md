@@ -28,7 +28,7 @@ before you promise a number. An address on developers.cloudflare.com with /index
 | 1. Alone | The built game as static files | No limit on requests for files | Nothing | Size of the first download, seconds until play |
 | 2. Small API | One Worker and D1: saves, scores, feedback | 100,000 Worker requests a day and 10 ms of processor time for each. D1: 100,000 written rows a day, 5 GB | Workers Paid, 5 USD a month for the account | Requests and written rows per player and hour |
 | 3. Rooms | One Durable Object per room | 100,000 requests and 13,000 GB-s a day | The same 5 USD, then by use | Messages a second per player, hours in which rooms are awake |
-| 4. Many players | Lobby, a smaller send area, more rooms | Not free any more | Time awake and messages | Cost per 1,000 player hours, players per room at the slowest step |
+| 4. Many players | A smaller send area, more rooms, a daily share for each person | Not free any more | Time awake and messages | Cost per 1,000 player hours, players per room at the slowest step |
 
 - When a free limit is reached the API stops until 00:00 UTC. Files that do not run the Worker still load. So the game must stay playable
   without the API, with its save in the browser.
@@ -44,17 +44,23 @@ cp -R "<this skill>/templates/cloudflare/." server
 cd server && npm install && npm run check
 ```
 
-It holds saves and rooms. Scores, feedback and statistics are for you to add when the table above says so.
+It holds saves, rooms with a lobby and matches, and a hall with open rooms and invitations: `online.md`. Accounts and feedback stay shut until you give them their keys: `accounts.md`.
+Scores and statistics are for you to add when the table above says so.
 
 `check` starts the server on this computer, without an account, and plays against it. Then `npm run build` in the game,
 `npm run dev` in `server`, and open `http://127.0.0.1:8787`.
 
 | File | Holds |
 |---|---|
-| `src/rules.ts` | Speed, world size, what a valid save is. The page and the server read the same file. **Change this first** |
+| `src/rules.ts` | Speed, world size, what a valid save is. The page and the server read the same file |
 | `src/worker.ts` | Who is asking, saves, the door to a room |
-| `src/room.ts` | One room: who is where, which move is allowed, sleep and clean-up |
-| `client/online.ts` | For the page: joins a room and comes back after a lost line |
+| `src/games.ts` | The small games a room can play. **Change this first** |
+| `src/match.ts`, `src/lobby.ts`, `src/limits.ts` | Rounds and table, password and ready wait, limits of a person. Plain Node |
+| `src/room.ts`, `src/hall.ts` | One room: who is where, which move is allowed, sleep and clean-up. One hall for all: who is online, open rooms, invitations |
+| `client/online.ts`, `client/smooth.ts`, `client/coop.ts` | For the page: joins and comes back after a lost line, draws what is between two messages, friends in one world |
+| `friend.mjs` | A friend from Node who plays in your room |
+| `src/account.ts`, `src/feedback.ts`, `client/account.ts` | Signing in, the save that goes along, a form that sends |
+| `src/names.ts`, `src/card.ts` | Rude and false names. Points that a guest keeps and the server signed |
 | `migrations/` | The tables. Add a new file for each change and never edit one that was published |
 | `wrangler.jsonc` | Name, database, room, rate limit, domain |
 
@@ -79,8 +85,8 @@ How to publish, and the traps with files, trust, data and people: `cloudflare-pu
 - **Workers static assets, not Pages.** Cloudflare itself sends new projects to Workers. API, rooms and files live in one project.
 - **D1 for accounts and saves.** One row per player. A database holds 500 MB on the free plan and 10 GB on the paid one. Not KV: it may show an old
   value for a while after a write and allows 1,000 writes a day for free.
-- **Guest first.** The first call sets a random secret in a cookie that scripts cannot read, and D1 keeps only its hash. An account later
-  ties an e-mail address or a passkey to the same row, so nobody loses a save by signing up.
+- **Guest first.** The first call sets a random secret in a cookie that scripts cannot read, and D1 keeps only its hash. An account comes
+  later with a row of its own, and the page sends the save of this browser there, so nobody loses one by signing up.
 - **Codes by e-mail or passkeys, no passwords.** You then have no passwords to lose. Keep a code hashed, valid for 10 minutes, for one use and five tries.
   Cloudflare Email Sending is in beta, needs a domain on Cloudflare, and writes to strangers only on Workers Paid (3,000 mails a month
   included, then 0.35 USD per 1,000).
@@ -108,9 +114,9 @@ How to publish, and the traps with files, trust, data and people: `cloudflare-pu
 ## What a room costs
 
 A fixed tick is needed when something moves without the players: enemies, balls, projectiles. Step the same `sim.ts` 20 times a second
-in the room and send the state 10 to 20 times. But **a room with a running timer never sleeps**, and time awake is what costs.
+in the room and send the state 10 to 20 times. For blows between players make three steps of 1/60 s each time: "Several players" in `combat.md`. But **a room with a running timer never sleeps**, and time awake is what costs.
 
-The template has no such tick. It collects moves and starts a 50 ms timer only when there is one to send. When you add enemies,
+The template has no such tick. It collects moves, starts a 50 ms timer only when there is one to send, and ends a round by an alarm. When you add enemies,
 start the interval with the first player and stop it when the last one leaves or everybody has been idle for a minute.
 
 These numbers are calculated from the price page, not from a bill:
@@ -156,4 +162,4 @@ The template is not for this case: its rooms and its database are Cloudflare's. 
 - **Seen in one published game,** served as files with a small Worker for statistics: the upload without a key, going back to the last version by one API call,
   and rows in Analytics Engine about a minute after they were sent.
 - **Only read:** prices and limits, everything in `cloudflare-publish.md` after the dry run with this template, own domain, `wrangler rollback`, Tunnel, Access, WAF, Turnstile, Email Sending, R2,
-  Queues, KV, Containers and Realtime. Passkeys and e-mail codes are advice, not code from here. No load test was made.
+  Queues, KV, Containers and Realtime. Passkeys, mail codes and feedback ran on one computer, with test keys: `accounts.md`. No load test was made.

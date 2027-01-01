@@ -1,6 +1,7 @@
 // Starts the server on this computer, without an account, and plays against it. Run: npm run check
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -25,12 +26,18 @@ writeFileSync(join(work, 'dist/_headers'), '/assets/*\n  ! Cache-Control\n  Cach
 const free = () => new Promise((done) => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => done(port)); }); });
 const base = `http://127.0.0.1:${await free()}`;
 let log = '';
-const migrate = spawnSync(process.execPath, [...wrangler, 'd1', 'migrations', 'apply', 'DB', ...local], { cwd: here, env, encoding: 'utf8' });
-assert.equal(migrate.status, 0, migrate.stdout + migrate.stderr);
+function d1(...args) {
+  const r = spawnSync(process.execPath, [...wrangler, 'd1', ...args, ...local], { cwd: here, env, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+}
+d1('migrations', 'apply', 'DB');
+// One account, signed in on two devices. How one signs in: account.test.mjs.
+const kept = (key) => `('${createHash('sha256').update(key).digest('base64url')}', 'ann', ${Date.now()})`;
+d1('execute', 'DB', '--command', `INSERT INTO accounts (id, born) VALUES ('ann', 0); INSERT INTO sessions (id, account, born) VALUES ${kept('phone')}, ${kept('desk')}`);
 let server;
 async function start() {
   server = spawn(process.execPath, [...wrangler, 'dev', '--ip', '127.0.0.1', '--port', new URL(base).port, '--inspector-port', String(await free()),
-    '--assets', join(work, 'dist'), '--var', 'KEEP_ROOM_HOURS:0.001', '--show-interactive-dev-session=false', ...local], { cwd: here, env, detached: !windows });
+    '--assets', join(work, 'dist'), '--var', 'KEEP_ROOM_HOURS:0.001', '--var', 'HUMAN_SITE:site', '--var', 'HUMAN_SECRET:secret', '--show-interactive-dev-session=false', ...local], { cwd: here, env, detached: !windows });
   for (const out of [server.stdout, server.stderr]) out.on('data', (d) => { log += d; });
   for (let i = 0; !await fetch(base).then((r) => r.ok, () => false); i++) {
     if (i > 240 || server.exitCode !== null) throw new Error(`the server did not start\n${log}`);
@@ -96,6 +103,23 @@ const checks = {
     assert.equal((await a.call('PUT', '{}', { cookie: '' })).status, 401);
     assert.equal((await a.call('DELETE')).status, 200);
     assert.deepEqual(await (await a.call('GET')).json(), { rev: 0, data: null });
+  },
+  async 'who is signed in has one save and one place on all devices'() {
+    const on = async (key) => {
+      const g = await guest(), cookie = `${g.cookie}; __Host-session=${key}`, call = (method, body) => g.call(method, body && JSON.stringify(body), { cookie });
+      return { guest: g, cookie, call };
+    };
+    const phone = await on('phone'), desk = await on('desk'), data = { level: 2, coins: 5 };
+    assert.equal((await phone.call('PUT', { rev: 0, data })).status, 401, 'a page that still takes itself for a guest');
+    assert.equal((await phone.guest.call('PUT', JSON.stringify({ who: 'ann', rev: 0, data }))).status, 401, 'a guest who says he is Ann');
+    assert.equal((await phone.call('PUT', { who: 'ann', rev: 0, data })).status, 200);
+    assert.deepEqual(await (await desk.call('GET')).json(), { who: 'ann', rev: 1, data });
+    assert.deepEqual(await (await phone.guest.call('GET')).json(), { rev: 0, data: null }, 'the guest of this browser has his own');
+    const one = await enter('account', phone), two = await enter('account', desk);
+    assert.equal((await one.until(is('end'), 'the first device ends')).why, 'opened elsewhere');
+    two.ws.close();
+    assert.equal((await (await fetch(`${base}/api/account/me`, { headers: { cookie: desk.cookie } })).json()).me.sessions.length, 2);
+    assert.equal((await fetch(`${base}/api/feedback/send`, { method: 'POST', headers: { origin: base }, body: '{}' })).status, 400, 'an empty feedback');
   },
   async 'two players share a room and the room refuses a jump'() {
     const a = await guest(), b = await guest();
@@ -182,7 +206,7 @@ const checks = {
     const ann = await friend(base, 'friends', 'Ann'), bob = await friend(base, 'friends', 'Bob'), cem = await friend(base, 'friends', 'Cem');
     await until(() => ann.room?.people.length === 3, 'three people');
     ann.set({ ...FIRST, game: 'lamps', late: false });
-    await until(() => cem.room.match?.you.lamp0, 'the first lamp', 20);
+    await until(() => cem.room?.match?.you.lamp0, 'the first lamp', 20);
     cem.leave();
     assert.equal(await why('friends', { cookie: (await guest()).cookie }), 'begun');
     const late = await enter('friends', cem);

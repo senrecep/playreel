@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node test-rules.mjs && node test.mjs",
+    "check": "node test-rules.mjs && node account.test.mjs && node names.test.mjs && node test.mjs",
     "typecheck": "wrangler types && tsc --noEmit",
     "dev": "wrangler d1 migrations apply DB --local && wrangler dev --ip 127.0.0.1 --port 8787"
   },

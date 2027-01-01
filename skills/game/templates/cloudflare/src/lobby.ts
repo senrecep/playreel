@@ -1,13 +1,19 @@
 // Before a match: who may come in, when it begins.
 import { GAMES, type GameId } from './games.ts';
+import { isRude, readName } from './names.ts';
 import { RULES } from './rules.ts';
 
 /** `listed`: shown in the hall. `late`: strangers may come after the start. */
 export interface Setup { title: string; seats: number; game: GameId; listed: boolean; late: boolean }
 export const FIRST: Setup = { title: '', seats: RULES.players, game: 'coins', listed: false, late: true };
 
-/** Names and titles. It stops code and turned writing, not rude words. */
-export const readText = (v: unknown) => typeof v === 'string' && /^[\p{L}\p{M}\p{N} .,!?'-]{0,28}$/u.test(v) ? v.trim() : null;
+/** Titles. It stops code, turned writing and rude words. */
+export const readText = (v: unknown) => typeof v === 'string' && /^[\p{L}\p{M}\p{N} .,!?'-]{0,28}$/u.test(v) && !isRude(v) ? v.trim() : null;
+/** Empty: no name, or one that others need not read. */
+export function readPlayer(v: string | null): string {
+  const { name, wrong } = readName(v ?? '');
+  return wrong ? '' : name;
+}
 
 export function readSetup(v: any): Setup | null {
   const title = readText(v.title), { seats, game, listed, late } = v;

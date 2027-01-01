@@ -12,6 +12,7 @@
   "exports": { "Room": { "type": "durable-object", "storage": "sqlite" }, "Hall": { "type": "durable-object", "storage": "sqlite" } },
   // Roughly 120 calls a minute from one address, counted in each Cloudflare location on its own.
   "ratelimits": [{ "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } }],
+  "triggers": { "crons": ["17 3 * * *"] },   // what has had its time is deleted: tidy() in src/account.ts
   "vars": { "KEEP_ROOM_HOURS": "24" }
   // Your own domain, once it is on Cloudflare:
   // , "routes": [{ "pattern": "play.example.com", "custom_domain": true }]

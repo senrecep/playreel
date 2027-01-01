@@ -5,7 +5,7 @@ import { joinRoom } from './client/online.ts';
 import { createOther, createSelf } from './client/smooth.ts';
 import { GAMES, LAMPS } from './src/games.ts';
 import { addressOf, allow } from './src/limits.ts';
-import { FIRST, lockOf, opens, readSetup, readText, startOf } from './src/lobby.ts';
+import { FIRST, lockOf, opens, readPlayer, readSetup, readText, startOf } from './src/lobby.ts';
 import { begin, dueAt, pause, resume, seenBy, step } from './src/match.ts';
 
 const dice = (n) => () => (n = (n * 16807) % 2147483647) / 2147483647;
@@ -21,7 +21,8 @@ const checks = {
     assert.ok(a.hash !== b.hash && !JSON.stringify(a).includes('sesame'));
     assert.deepEqual([await opens(a, 'sesame'), await opens(a, 'Sesame'), await opens(a, null)], [true, false, false]);
     for (const bad of [{ seats: 9 }, { game: 'toString' }, { game: ['coins'] }, { title: '<b>' }, { late: 1 }]) assert.equal(readSetup({ ...FIRST, ...bad }), null);
-    assert.deepEqual([readText('Zoë 2'), readText('a\u202eb')], ['Zoë 2', null]);
+    assert.deepEqual([readText('Zoë 2'), readText('a\u202eb'), readText('Sh1t, all in!')], ['Zoë 2', null, null]);
+    assert.deepEqual(['Zoë 2', 'admin', 'cock69', null].map(readPlayer), ['Zoë 2', '', '', '']);
     const some = startOf(null, [1, 2], [1, 2, 3], 2, 0), all = startOf(some, [1, 2, 3], [1, 2, 3], 2, 1000);
     assert.deepEqual([some.at, all.at, startOf(all, [1, 2, 3], [1, 2, 3], 2, 2000).at, startOf(all, [1], [1], 2, 3000)], [30_000, 4000, 4000, null]);
   },

@@ -1,7 +1,7 @@
 // One object for all: who is online, open rooms, invitations.
 import { DurableObject } from 'cloudflare:workers';
 import { allow, type Book } from './limits.ts';
-import { readText, type Setup } from './lobby.ts';
+import { readPlayer, type Setup } from './lobby.ts';
 
 interface Guest { player: string; address: string; id: string; name: string; minute: number; words: number }
 export type Open = Pick<Setup, 'title' | 'game' | 'seats'> & { people: number; locked: boolean; open: boolean };
@@ -23,7 +23,7 @@ export class Hall extends DurableObject<Env> {
     const { 0: client, 1: ws } = new WebSocketPair(), player = request.headers.get('x-player')!, address = request.headers.get('x-address')!;
     this.ctx.acceptWebSocket(ws);
     for (const [other, guest] of this.#guests()) if (guest.player === player) this.#end(other, 'opened elsewhere');
-    const all = this.#guests(), name = readText(new URL(request.url).searchParams.get('name'));
+    const all = this.#guests(), name = readPlayer(new URL(request.url).searchParams.get('name'));
     if (!name) this.#end(ws, 'no name');
     else if (all.length >= FULL || all.filter(([, g]) => g.address === address).length >= SAME_ADDRESS) this.#end(ws, 'full');
     else {

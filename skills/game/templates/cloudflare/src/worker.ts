@@ -1,4 +1,6 @@
 // The API next to the static files. It runs only for addresses that are not a file of the game.
+import { account, signedIn, tidy } from './account.ts';
+import { feedback } from './feedback.ts';
 import { addressOf } from './limits.ts';
 import { RULES, readSave } from './rules.ts';
 export { Hall } from './hall.ts';
@@ -13,15 +15,17 @@ const cookie = (token: string, days: number) =>
 const hash = async (text: string) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))).toHex();
 
 /** Who is asking. Only the cookie decides, never an id in the address or the body. */
-async function whoIs(request: Request) {
+async function whoIs(request: Request, env: Env) {
   const token = new RegExp(`(?:^|; )${COOKIE}=([0-9a-f]{64})(?:;|$)`).exec(request.headers.get('cookie') ?? '')?.[1];
+  const me = await signedIn(request, env);
+  if (me) return { token: token ?? crypto.getRandomValues(new Uint8Array(32)).toHex(), id: me.id, account: me.id };
   return token ? { token, id: await hash(token) } : null;
 }
 
 async function save(request: Request, env: Env) {
-  const player = await whoIs(request);
+  const player = await whoIs(request, env);
   const read = () => env.DB.prepare('SELECT rev, data FROM saves WHERE player = ?').bind(player!.id).first<{ rev: number; data: string }>();
-  const shown = (row: { rev: number; data: string } | null) => ({ rev: row?.rev ?? 0, data: row && JSON.parse(row.data) });
+  const shown = (row: { rev: number; data: string } | null) => ({ who: player?.account, rev: row?.rev ?? 0, data: row && JSON.parse(row.data) });
 
   if (request.method === 'GET') {   // the first call makes a guest, without an account and without a row
     const token = player?.token ?? crypto.getRandomValues(new Uint8Array(32)).toHex();
@@ -36,6 +40,8 @@ async function save(request: Request, env: Env) {
   const size = Number(request.headers.get('content-length') ?? NaN);
   if (!(size <= 4096)) return reply({ error: 'too large' }, 413);
   const body = await request.json<any>().catch(() => null);
+  // The page says whose save it sends: another tab may have signed in, or out, since.
+  if (body?.who !== player.account) return reply({ error: 'out' }, 401);
   const data = readSave(body?.data);
   if (!data || !Number.isInteger(body.rev)) return reply({ error: 'not a save' }, 400);
   // One statement, so two devices that save at once cannot overwrite each other unseen.
@@ -47,7 +53,7 @@ async function save(request: Request, env: Env) {
 }
 
 /** The door to a room or the hall. It tells them who it is, never the page. */
-async function enter(request: Request, url: URL, address: string, to: { fetch(request: Request): Promise<Response> }) {
+async function enter(request: Request, env: Env, url: URL, address: string, to: { fetch(request: Request): Promise<Response> }) {
   if (request.headers.get('upgrade') !== 'websocket') return reply({ error: 'websocket only' }, 426);
   if (url.searchParams.get('v') !== String(RULES.protocol)) {
     // A page cannot read the status of a refused socket. So open it, say why, and close it.
@@ -57,7 +63,7 @@ async function enter(request: Request, url: URL, address: string, to: { fetch(re
     server.close();
     return new Response(null, { status: 101, webSocket: client });
   }
-  const player = await whoIs(request);
+  const player = await whoIs(request, env);
   if (!player) return reply({ error: 'load the save first' }, 401);
   const inside = new Request(request);
   inside.headers.set('x-player', player.id);   // replaces what the client may have sent
@@ -77,8 +83,11 @@ export default {
       return reply({ error: 'origin' }, 403);
     }
     if (url.pathname === '/api/save') return save(request, env);
-    if (url.pathname === '/api/hall') return enter(request, url, address, env.HALL.getByName('hall'));
+    if (url.pathname.startsWith('/api/account/')) return account(request, env);
+    if (url.pathname.startsWith('/api/feedback/')) return feedback(request, env);
+    if (url.pathname === '/api/hall') return enter(request, env, url, address, env.HALL.getByName('hall'));
     const code = /^\/api\/room\/([a-z0-9]{4,20})$/.exec(url.pathname)?.[1];
-    return code ? enter(request, url, address, env.ROOM.getByName(code)) : reply({ error: 'not found' }, 404);
+    return code ? enter(request, env, url, address, env.ROOM.getByName(code)) : reply({ error: 'not found' }, 404);
   },
+  scheduled: (_, env) => tidy(env),
 } satisfies ExportedHandler<Env>;

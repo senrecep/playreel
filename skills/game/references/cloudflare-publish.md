@@ -30,7 +30,7 @@ This suits a game of files with a small Worker. The template needs a database an
 **Back to the last version.** `npx wrangler deployments list`, then `npx wrangler rollback`. The code and the files go back, the data does not.
 Try it once before you need it, with the person's yes. When a release is broken, **go back first and search afterwards**: the players wait. Pages that are already open
 may then ask for files that the older version does not have, and the older game leaves a save with a higher `version` alone and starts without it.
-It is refused when a room class was added, renamed or deleted in between. Data goes back with `npx wrangler d1 time-travel restore`, 7 days on
+It is refused when a room class was added, renamed or deleted in between: publish a new class first with the old game, note the number of that version, and only then publish the game. Data goes back with `npx wrangler d1 time-travel restore`, 7 days on
 the free plan and 30 on the paid one, and everything saved after that moment is lost.
 
 Cloudflare now recommends its newer tool `cf` for new projects. It wants another configuration file. The template uses wrangler, which is still supported.
@@ -70,7 +70,7 @@ Cloudflare now recommends its newer tool `cf` for new projects. It wants another
 
 **People**
 - An e-mail address, an IP address and an id that follows a player are personal data. Collect the least, write a short privacy page, and offer "delete my data": the
-  template has `DELETE /api/save`, add every new table there. Ask before statistics that store something on the device.
+  template has `DELETE /api/save`, and `account/delete` with accounts. Add every new table there. What the page must say: "The privacy page" in `accounts.md`. Ask before statistics that store something on the device.
 - A "no" counts at once in every open tab. Read the answer again before each send and listen to the `storage` event. Test it with two tabs: here the second tab went on
   sending and later turned the "no" back into a "yes".
 - D1 databases and objects can be tied to the EU, but only when they are created. Decide before the first deploy:

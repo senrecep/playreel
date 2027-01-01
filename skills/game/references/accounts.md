@@ -42,6 +42,11 @@ Each save has a number, and only who knows the last one may write. When both dev
 Tie a limit to the person or the address, not to the connection: he can leave and come back.
 Not guarded: who talks a player out of his code may be in, ten addresses use up the 100 mails of a day and two the 10 codes of one player, and no mail tells of a new passkey.
 
+## Names and levels
+
+`src/names.ts`: for a name that strangers read. The hall and the rooms ask it, for titles too. It was tried on real surnames as well as on bad names: a filter that knows only the bad ones refuses a Hancock. Put the surnames of your players into `names.test.mjs`.
+`src/card.ts`: a level without an account. The server counts the points and signs them with a secret `LEVEL_KEY`, the browser keeps the card. Only for what never goes down: an old card stays true. The template itself counts no points, so nothing calls it yet.
+
 ## Content rule
 
 Against foreign scripts. In `vite.config.ts`, in front of the text of `_headers`; the hash lets in the script of `index.html`:
@@ -57,10 +62,10 @@ An `onclick` in the HTML is dead under this rule: give the button a listener in 
 ## The privacy page
 
 It says who answers for the data and how to reach him; what is kept, why and how long (address and keys until delete, sessions 90 days, feedback a year, what was typed to sign in and hashed addresses a day); who carries it (Cloudflare, the mail service);
-how to get and delete it; that D1 can bring deleted rows back for 7 to 30 days. **A lawyer has to read it.**
+how to get and delete it; that a room keeps the place of a player until a day after the last one left; that D1 can bring deleted rows back for 7 to 30 days. **A lawyer has to read it.**
 
 ## What was run
 
 2027-01-01, Linux, Node 24 and 26: the test, which noticed each of 61 guards and rules taken out. In wrangler 4.177.0 with Chromium: its virtual passkey, a code from the console, Turnstile with test keys,
 a save on two devices, a page closed while it saved. Both starters ran under the rule.
-Not tried: a real mail, real Turnstile keys, a real phone, Safari, Firefox. No outsider audited it. Accounts have no names, so no filter for them.
+Not tried: a real mail, real Turnstile keys, a real phone, Safari, Firefox. No outsider audited it.
