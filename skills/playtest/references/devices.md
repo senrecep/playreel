@@ -29,7 +29,7 @@ It opens the game in Chromium, Firefox and WebKit, plays the same seconds, saves
 So look at the pictures of one view side by side as well.
 
 - **The trap: each browser may draw another way.** Read the column `drew`. A browser that fell back to WebGL 2 says nothing about your WebGPU shaders. For those the script also reads every WebGPU shader that Chromium gets, for the one fault that Firefox was seen to refuse: `smoothstep` or `mix` with bare numbers in every place.
-  Write one of them as `float(0.5)` or work the value out yourself.
+  `float(0.5)` is no cure: three.js writes the same bare number for it. Work the value out in JavaScript, or make one of the numbers a `uniform`.
 - All shaders of a game are seen only when all places are. Give it a `scenario()` for each place, each weather and each weapon.
 - Chromium opens a window for this, because a hidden one had no WebGPU. In Firefox the script turns WebGPU on, and **your players' Firefox may have it off**: run it with `--query off=webgpu` too, if your game knows that switch.
 - WebKit of Playwright is not Safari: no iPhone and no graphics card of Apple.
