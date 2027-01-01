@@ -67,4 +67,5 @@ Copy `swarm.ts` from the same two folders: the player only moves, the weapon fir
 - **Work out every push first, then move.** Otherwise the order of the list shapes the crowd.
 - **Two bots set the numbers:** the one that runs wins 6 of 10 rounds of three minutes, the one that stands still none. A hand 300 ms late wins 7: this is about where to go, not about quick fingers.
 - **It tips over.** `tougher` at 0.15 instead of 0.11 left 3 wins, at 0.2 none. Change one number of `SWARM` at a time.
+- **What the web starter lacks for it:** `input.ts` knows only left and right, so up and down in `ACTIONS`, in `Input` and in `text.ts` are yours to add, and `stick.ts` for the thumb. The field is 2400 wide and the picture 960: `glide.ts` moves the camera both ways ("A camera that follows" in `phaser.md`), with the score fixed to the picture.
 - Not tried on a screen. Draw the foes as instances, and read the warning about thousands of bodies in `steps.ts`.
