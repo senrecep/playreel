@@ -1,4 +1,4 @@
-// The page half of a hint: all goes dark but the one thing to use now, with a few words beside it. This file needs the DOM, the rules never import it.
+// The page half of a hint: all goes dark but the one thing to use now, with a few words beside it. Needs the DOM.
 
 const css = `
   #point { position: fixed; z-index: 6; box-sizing: border-box; border: 3px solid #fff; border-radius: 12px; box-shadow: 0 0 0 200vmax #000a; pointer-events: none }
@@ -20,12 +20,12 @@ export function pointAt(where: () => { x: number; y: number; width: number; heig
   (function follow() {
     const box = where();
     ring.style.visibility = box ? '' : 'hidden';
-    if (box && text.textContent !== words()) text.textContent = words(); // in the page first, then the words: else a screen reader says nothing
+    if (box && text.textContent !== words()) text.textContent = words(); // not before it is in the page, or a screen reader says nothing
     if (box) {
       Object.assign(ring.style, { left: `${box.x - GAP}px`, top: `${box.y - GAP}px`, width: `${box.width + 2 * GAP}px`, height: `${box.height + 2 * GAP}px` });
-      // The words stand on the side with more room, so they never lie on the thing itself.
-      const above = box.y > innerHeight - box.y - box.height;
-      Object.assign(text.style, { top: above ? '' : `${box.y + box.height + 2 * GAP}px`, bottom: above ? `${innerHeight - box.y + 2 * GAP}px` : '' });
+      // The words stand on the side with more room, and on the thing only when it fills the screen.
+      const high = text.offsetHeight, top = box.y > innerHeight - box.y - box.height ? box.y - 2 * GAP - high : box.y + box.height + 2 * GAP;
+      text.style.top = `${Math.max(GAP, Math.min(top, innerHeight - high - GAP))}px`;
     }
     frame = requestAnimationFrame(follow);
   })();
