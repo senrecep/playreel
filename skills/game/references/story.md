@@ -41,6 +41,10 @@ A player who runs and turns the mouse misses a scene that a tester, standing sti
 - Count it as seen when it was in the picture, not when it began. After a reload in the middle it starts again.
 - Give a way to watch it again, for example from the menu. This also makes it testable.
 
+## One line at the right moment
+
+A rule that the player cannot see is told once, when it has hit him for the second time. Not in the first scene, where he has no question yet: "A rule that nobody sees" in `clear.md`.
+
 ## Saves
 
 `src/saves.ts` is in every web game. The harness keeps the running round with it, see `starter.md`. For a story
