@@ -18,7 +18,7 @@ For a place that no template holds, such as a harbour, a snow field or a station
 4. **Add them in this order,** one at a time by the rule in `techniques.md`, each with `off.has('name')`: shape, light and shadow, surfaces, water and mirrors, things that move, air, lens. Look from three places after each.
 5. **Write `budget.ts`** anew: the one of the base is for its own scene.
 
-What is known to collide: two suns (`hour.ts` moves the one of `look.ts`), a `scene.fogNode` that a mirror switches off (everything compiles again), rain and spray in the scene that is smoothed (`traa` wipes them away: a scene of their own, as in the street and the race),
+What is known to collide: two suns (`hour.ts` moves the one of `look.ts`), a `scene.fogNode` that a mirror switches off (everything compiles again), rain and spray in the scene that is smoothed (`traa` wipes them away: a scene of their own, as in the street and the race), two lights that fill the shade of the hero, one his own and one of the house he stands at (they add up, and his coat glows),
 and a material that moves without `still`. Another pair may collide in a way that nobody has seen yet: run it with `?off=webgpu` too.
 
 ## Files to copy

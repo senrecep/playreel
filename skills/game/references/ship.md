@@ -11,6 +11,8 @@ Before you share it:
    In PowerShell: `$env:PLAYREEL_BUILD=1; npm run play; Remove-Item Env:PLAYREEL_BUILD`.
 2. `node "<this skill>/../assets/scripts/ledger.mjs" check --commercial` passes, and the game shows its credits.
 3. The title, the icon and the description in `index.html` are yours: `npm run live` names what is left over. For a link in a chat add `og:image`, a real picture of the game, 1200x630, with its full address. Look at it as small as a thumb.
+4. Somebody who has never seen the game reads the page that presents it and says what it is. Somebody else tries each claim on that page in the game.
+5. Look as a stranger does, who has seen many games made with AI: hands, wrists and steps from near, the sound that comes again and again, a weak machine. Would he open it a second time?
 
 ## Separate files, for a game that gets updates
 
@@ -40,6 +42,7 @@ The template itself was not deployed to Cloudflare or Netlify.
 
 **The first start on a slow line.** 41 MB took 43 seconds at 9 Mbit/s, before anybody could play. `npm run live -- --slow` prints `secondsUntilPlay` on such a line, beside `megabytes`, `longestMs` and `over50`, the
 pictures above 50 ms. That is a target and no measured limit. Compare them with the last release, because the median hides a single pause.
+Work behind the loading screen makes the start longer and the first minute smooth. Show the person both numbers and let him choose.
 
 - Write down two lists: what the first minute needs, and what may come while the person plays, such as far places, music and large textures. Load the second list after the start.
 - Test the start with the second list held back and with one of its files missing. The game must run with a stand-in. The stand-in shows everything that
@@ -89,6 +92,8 @@ Publishing is visible to others. Ask first, and let the person press the button 
 - **itch.io:** zip the content of `dist` so that `index.html` is at the top level. Choose "This file will be played in
   the browser". `butler push dist user/game:html5` uploads later versions.
 - **Your own site:** any static host works. Without a server, or when the game needs saves on every device, scores or rooms, read `cloudflare.md`.
+  A `Content-Security-Policy` stops text that gets into the page from running as code. Set it with the first release and play the whole game under it, not with `-Report-Only`: that stayed quiet in one game, because what workers report does not reach the console of the page, and under the real rule it did not start.
+  WebAssembly needs `'wasm-unsafe-eval'`, workers made by a loader `worker-src blob:`. The KTX2 decoder of three 0.187.0 writes functions as text and asks for `'unsafe-eval'`, which opens the door again: change those two places in the build instead, or take WebP.
 - **Desktop:** wrap it with Electron, or with Tauri for a light 2D game. If desktop is the main target, use
   `playreel:godot` from the start.
 - **Phone:** try the browser first. `devices.md` in `playreel:playtest` lists what to check. Capacitor turns it into an app.

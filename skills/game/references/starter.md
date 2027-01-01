@@ -19,7 +19,7 @@ your own rules, change these places:
 - **A hidden player.** `audit()` asks the page what lies at the place of the player, with `hidden(x, y)` from `harness.ts`. Give it the place of your hero.
 - **Keys and words.** `ACTIONS` in `input.ts` is the one table of keys: the game reads it and the menu lists it. What an action is called, and every other word on the screen, stands in `text.ts`, and TypeScript names what
   is missing. For another language translate that file, and in `index.html` the title, the description, "Loading", "Try again" and the two messages, because those must be there when no module loads. `offroad`, `race`
-  and `third-person` bring a `text.ts` of their own.
+  and `third-person` bring a `text.ts` of their own. Before you add a key, look for one that has nothing to do in that place: fingers and gamepad have it already.
 - **Help for players.** "Game speed" (100, 75, 50 %) makes the same steps come slower, so rules, bot and replays do not change. With shared scores or several players take out its row in `settings.ts` and its line in `harness.ts`.
   "Pictures per second" is in 3D only.
 - **Loading.** The name and the look are in `index.html`. Report real steps, `await progress(0.4)` before each heavy one. It waits for one picture. Move

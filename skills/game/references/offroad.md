@@ -68,7 +68,7 @@ adds the light of the sky in that direction. `AIR.clear` is 9.5: the air is that
 ## The car
 
 `sim.ts` knows no three.js. Two half steps of 1/120 s, four springs with dampers, and for each wheel: how far it sinks, how fast it slips, how much grip is left. The body rolls, dips and hits the ground with its corners.
-Grip falls with mud and with the rain of the day. The engine lets go of a wheel that spins far too fast. `tests/bot.ts` checks all of that. Of 24 games the bot wins 17, and 8 when it reacts 300 ms late. Holding the gas alone wins none.
+Grip falls with mud and with the rain of the day. The engine lets go of a wheel that spins far too fast. `tests/bot.ts` checks all of that. Of 24 games the bot wins 17, and 8 when it reacts 300 ms late. Holding the gas alone wins none. It steers with every value from -1 to 1. A key knows only left, nothing and right, so its wins say less about a player at a keyboard: `race.md` has a bot with keys.
 
 ## What went wrong here, and why
 

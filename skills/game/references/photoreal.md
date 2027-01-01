@@ -74,6 +74,7 @@ On the processor the finished game took 1.5 to 2.6 ms. Limits there: 250 draws a
 
 Take the noise out of the ground shader first, and read ripples and patches from textures. It was the largest saving of all.
 
+Measure also when the picture stays the same: two mirrors moved into one shared file took the processor from 10 to 180 ms a picture, and no pair of pictures could show it.
 Measure every named view after each merge, and send a part over its budget back to its owner:
 
 ```
@@ -83,7 +84,7 @@ node "<this skill>/scripts/measure.mjs" start,ruin@2000,ruin-shade --keys KeyW -
 Run it in the folder of the game. A view is a `scenario()` of `sim.ts`, so write one for the sunny and one for the shaded side of every place.
 It opens a window, saves a picture of each view, and prints the time of the card, its clock and the load of other programs.
 
-- **Never compare with a number from yesterday.** The same build seemed twice as slow when the card had lowered its clock. Open the old and the new build by turns, four times each:
+- **Never compare with a number from yesterday.** And write over the column what "before" was: the release that is online, or the try of this morning. Who reads it takes it for the first. The same build seemed twice as slow when the card had lowered its clock. Open the old and the new build by turns, four times each:
   `measure.mjs start,ruin --url http://localhost:4181 --against http://localhost:4180`. It compares the time of each view and the time until the game is ready, and calls something a difference only when all
   numbers of one side lie above all of the other. By chance that happens to equal builds in about 3 of 100 lines. Tried with the plain 3D starter: half the pixels were found, 0.51 against 1.02 ms, and the same
   build against itself gave no difference. Serve both with `npx vite preview --bypass-lock --outDir ... --port ...`, built with `--mode playtest`.

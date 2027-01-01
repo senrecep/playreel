@@ -46,6 +46,7 @@ How to read the share:
 
 They ran in one small scene made by code: a ruin, a pool, a cloth, a drum and a lamp. The flat scene took 1.1 ms, and 4.6 ms with all twelve. The tone curve is first, because every colour is chosen through it.
 Light and shadow come before surfaces, because a normal map shows nothing without a light to answer to. Surfaces come before the lens, because haze and glow hide a bad one.
+Two words stand under all of them. A **texture** is a picture laid on a surface: its colour, and in further pictures its bumps and its gloss. A **shadow** says where a thing stands.
 The last two columns are what each step added to the one above it.
 
 | Technique | Without it | Usual failure | It works when | ms | % |
@@ -90,7 +91,7 @@ Added to the scene with all twelve and measured on their own, two or three times
 | **Screen space reflection** `ssr` from `SSRNode.js`, ready in `parts/mirror.ts` | Uneven wet ground mirrors only the sky | It mirrors only what is on the screen. With the camera turned down, the lamp left the picture and its reflection was cut off with it | Things that touch the floor meet their reflection, and nothing important stands just outside the picture | 5.1, at half size 1.6 | 4.9 |
 | **Rain particles** `parts/rain.ts`: `weather.md` | The ground is wet and nothing falls | One grey line for each drop at one speed looks like scratches on the lens. By day against a bright sky it is hardly there | A burst shows streaks in three lengths, at a slant, in front of something dark | 0.1 or less | 0.3 for 1,000 drops, 1.7 for 5,000 |
 
-**Which reflection?** The **planar** one for one flat surface, such as still water or a flat road: it also shows what is outside the picture, but draws the scene a second time. **Screen space** for uneven wet ground or floors at several heights.
+**Which reflection?** The **planar** one for one flat surface, such as still water or a flat road: it also shows what is outside the picture, but draws the scene a second time. One such mirror serves every water at one height, so lay all pools of a floor level with each other from the start. **Screen space** for uneven wet ground or floors at several heights.
 The **environment map** for all else: rough things, small things, a phone. It costs next to nothing and knows the sky, not the jar beside it. Keep it under the screen space reflection too, because it fills in where a ray finds nothing.
 This choice is a judgement from one scene. `night-street.md` and `race.md` have one of each at work.
 
