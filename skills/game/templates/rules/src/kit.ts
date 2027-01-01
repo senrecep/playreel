@@ -13,6 +13,12 @@ export const PLANS: Plan[] = [
   { name: 'court', rows: ['2222', '2..2', '2..2', '2112'], windows: 0.75, wall: 0xe0dcd0 },
   { name: 'terraces', rows: ['4321', '3321'], windows: 0.9, wall: 0x9c7b8c },
 ];
+/** As many plans as you want, for whole streets: one to four floors, two to four bays wide, some with a yard cut out of the back. */
+export const makePlans = (random: () => number, many: number): Plan[] => Array.from({ length: many }, (_, i) => {
+  const dice = (low: number, high: number) => low + Math.floor(random() * (high - low + 1)), tall = dice(1, 4), wide = dice(2, 4), deep = dice(1, 3), yard = deep > 1 && random() < 0.5 ? dice(1, wide - 1) : 0;
+  const rows = Array.from({ length: deep }, (_, z) => Array.from({ length: wide }, (_, x) => (z < deep - 1 && x < yard ? '.' : Math.max(1, tall - dice(0, 1)))).join(''));
+  return { name: `house ${i + 1}`, rows, windows: 0.5 + random() * 0.4, wall: PLANS[dice(0, PLANS.length - 1)].wall };
+});
 
 export type Kind = 'wall' | 'window' | 'door' | 'corner' | 'roof' | 'edge' | 'cap';
 /** Where a piece stands: the middle of its foot, and the side it looks to in quarter turns. 0 is south (+z), 1 east (+x). */

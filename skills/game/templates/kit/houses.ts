@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { assemble, BAY, merge, PLANS } from './kit.ts';
 import { makeRng } from './rng.ts';
 
-/** Sets the plans side by side along x, their south sides at z = 0. `paint(true)` shows each kind of piece in a colour of its own. */
-export function createHouses(scene: THREE.Scene, seed = 1, gap = 2, plans = PLANS) {
+/** Sets the plans side by side along x from 0, their south sides at z = 0. For the other side of the street `scene` is a group that is turned. `paint(true)` shows each kind of piece in a colour of its own. */
+export function createHouses(scene: THREE.Object3D, seed = 1, gap = 2, plans = PLANS) {
   const random = makeRng(seed), material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), tint = new THREE.Color();
   let x = 0;
   const houses = plans.map((plan) => {

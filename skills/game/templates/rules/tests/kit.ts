@@ -1,6 +1,6 @@
 // Looks for open seams in the corners that the card gets, for a roof edge with a gap, and for walls that look inwards. Run: node tests/kit.ts
 import assert from 'node:assert/strict';
-import { assemble, BAY, FLOOR, merge, PLANS, type Piece, type Plan } from '../src/kit.ts';
+import { assemble, BAY, FLOOR, makePlans, merge, PLANS, type Piece, type Plan } from '../src/kit.ts';
 import { makeRng } from '../src/rng.ts';
 
 /** Edges that only one triangle has: there the sky shines through. Two that meet run along it in opposite directions. Only the ground may be open. */
@@ -21,10 +21,10 @@ function volume(pieces: Piece[]): number {
   return sum;
 }
 
-const random = makeRng(1), some = Array.from({ length: 60 }, (_, i): Plan => ({ // and 60 that nobody drew
+const random = makeRng(1), town = makePlans(makeRng(2), 40), some = Array.from({ length: 60 }, (_, i): Plan => ({ // and 60 that nobody drew
   name: `random ${i}`, windows: random(), wall: 0, rows: [...Array.from({ length: 3 }, () => Array.from({ length: 4 }, () => Math.floor(random() * 4)).join('')), '1000'],
 }));
-for (const plan of [...PLANS, ...some]) {
+for (const plan of [...PLANS, ...town, ...some]) {
   const pieces = assemble(plan, makeRng(7)), bays = plan.rows.join('').split('').reduce((sum, n) => sum + (Number(n) || 0), 0) * BAY * BAY * FLOOR;
   assert.deepEqual(open(pieces), [], `${plan.name}: a seam is open`);
   const shell = volume(pieces.filter((p) => ['wall', 'window', 'door', 'roof'].includes(p.kind)));
@@ -41,6 +41,8 @@ for (const plan of [...PLANS, ...some]) {
   }
 }
 assert.equal(new Set(PLANS.map((p) => JSON.stringify(p.rows))).size, 6);
+const rng = makeRng(3), streets = town.map((plan) => assemble(plan, rng));
+assert.equal(new Set(streets.map((pieces) => JSON.stringify(pieces))).size, 40, 'no two houses of the town are the same');
 
 // The test must see a missing piece and one that is 1 mm off.
 const house = assemble(PLANS[1], makeRng(7));
@@ -49,5 +51,5 @@ for (const kind of ['wall', 'window', 'door', 'roof']) {
   assert(open(house.toSpliced(i, 1)).length >= 3, `nobody notices that a ${kind} is missing`);
   assert(open(house.with(i, { ...house[i], x: house[i].x + 0.001 })).length > 0, `nobody notices a ${kind} 1 mm off`);
 }
-const all = PLANS.map((plan) => assemble(plan, makeRng(7)));
-console.log(JSON.stringify({ pieces: all.map((p) => p.length), triangles: all.reduce((sum, p) => sum + merge(p, 0).index.length / 3, 0) }));
+const count = (many: Piece[][]) => many.reduce((sum, p) => sum + merge(p, 0).index.length / 3, 0), all = PLANS.map((plan) => assemble(plan, makeRng(7)));
+console.log(JSON.stringify({ pieces: all.map((p) => p.length), triangles: count(all), town: count(streets) }));
