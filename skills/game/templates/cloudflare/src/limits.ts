@@ -1,6 +1,6 @@
 // A limit belongs to a person, an address or a room, never to a connection: who calls again finds it as it was.
 
-/** When each key was let through. The caller stores it. */
+/** When each key was let through. Store it. */
 export type Book = Record<string, number[]>;
 
 /** At most `many` within `ms` for this key. False: too many. */

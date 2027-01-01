@@ -1,20 +1,18 @@
-// A friend who plays in your room by the same rules, cheaper than a second window.
+// A friend who plays in your room, cheaper than a second window.
 // Run: npm run dev, then node friend.mjs http://127.0.0.1:8787 room1
 import { joinRoom } from './client/online.ts';
 import { LAMPS } from './src/games.ts';
 import { RULES } from './src/rules.ts';
 
-const Plain = WebSocket, cookies = new Map();   // Node keeps none, so the name in the address finds the right one
+const Plain = WebSocket;
 
 export async function friend(base, code, name = 'Friend', word) {
   const cookie = (await fetch(`${base}/api/save`)).headers.get('set-cookie').split(';')[0], f = { cookie, seat: 0, at: null, room: null };
-  cookies.set(name, cookie);
   globalThis.location = { origin: base };
-  globalThis.WebSocket = class extends Plain { constructor(url, init) { super(url, init ?? { headers: { origin: base, cookie: cookies.get(new URL(url).searchParams.get('name')) } }); } };
+  globalThis.WebSocket = class extends Plain { constructor(url) { super(url, { headers: { origin: base, cookie } }); } };   // Node keeps no cookies
   const far = (p) => Math.hypot(p.x - f.at.x, p.y - f.at.y);
   const goal = ({ phase, seats, you }) => {
-    if (phase !== 'round' || !seats.includes(f.seat)) return;
-    return you.coins ? you.coins.filter((c) => !c.by).sort((a, b) => far(a) - far(b))[0] : Object.entries(LAMPS).map(([key, p]) => ({ ...p, key })).find(({ key }) => !you[key]);
+    if (phase === 'round' && seats.includes(f.seat)) return you.coins ? you.coins.filter((c) => !c.by).sort((a, b) => far(a) - far(b))[0] : Object.entries(LAMPS).map(([key, p]) => ({ ...p, key })).find(({ key }) => !you[key]);
   };
   const line = joinRoom(code, {
     lost() { f.room = null; },
@@ -26,6 +24,7 @@ export async function friend(base, code, name = 'Friend', word) {
       if (m.t === 'end') clearInterval(walk);
     },
   }, name);
+  globalThis.WebSocket = Plain;
   const walk = setInterval(() => {
     const to = f.room?.match && goal(f.room.match);
     if (!to) return;

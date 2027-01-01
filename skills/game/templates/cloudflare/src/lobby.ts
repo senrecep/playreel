@@ -1,12 +1,12 @@
-// Before a match: what a room is called, who may come in, when it begins.
+// Before a match: who may come in, when it begins.
 import { GAMES, type GameId } from './games.ts';
 import { RULES } from './rules.ts';
 
-/** `listed`: in the hall, else only for who has the code. `late`: strangers may come after the start. */
+/** `listed`: shown in the hall. `late`: strangers may come after the start. */
 export interface Setup { title: string; seats: number; game: GameId; listed: boolean; late: boolean }
 export const FIRST: Setup = { title: '', seats: RULES.players, game: 'coins', listed: false, late: true };
 
-/** Names and titles. It stops code and turned writing, not rude words: that list is yours. */
+/** Names and titles. It stops code and turned writing, not rude words. */
 export const readText = (v: unknown) => typeof v === 'string' && /^[\p{L}\p{M}\p{N} .,!?'-]{0,28}$/u.test(v) ? v.trim() : null;
 
 export function readSetup(v: any): Setup | null {
@@ -18,7 +18,7 @@ export function readSetup(v: any): Setup | null {
 /** Never the word: people use the same one elsewhere. */
 export interface Lock { salt: string; hash: string }
 export const isWord = (v: unknown): v is string => typeof v === 'string' && v.length >= 4 && v.length <= 32;
-/** Words in a minute: of one person, and of all strangers, for who comes with a new cookie each time. */
+/** A minute: of one person, and of all strangers, because a new cookie is a new person. */
 export const TRIES = { own: 5, all: 20 };
 
 export async function lockOf(word: string, salt = crypto.getRandomValues(new Uint8Array(16)).toHex()): Promise<Lock> {
@@ -28,7 +28,7 @@ export async function lockOf(word: string, salt = crypto.getRandomValues(new Uin
 }
 export const opens = async (lock: Lock, word: unknown) => isWord(word) && (await lockOf(word, lock.salt)).hash === lock.hash;
 
-/** All are ready: in 3 s. Enough are ready: in 30 s, so that one who went for tea holds up nobody. */
+/** All are ready: in 3 s. Enough are: in 30 s, so that one who went for tea holds up nobody. */
 export interface Start { at: number; all: boolean }
 export function startOf(old: Start | null, ready: number[], here: number[], least: number, now: number): Start | null {
   if (!ready.length || ready.length < least) return null;

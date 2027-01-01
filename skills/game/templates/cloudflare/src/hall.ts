@@ -1,4 +1,4 @@
-// One object for all: who is online, which rooms are open, who invites whom.
+// One object for all: who is online, open rooms, invitations.
 import { DurableObject } from 'cloudflare:workers';
 import { allow, type Book } from './limits.ts';
 import { readText, type Setup } from './lobby.ts';
@@ -8,8 +8,8 @@ export type Open = Pick<Setup, 'title' | 'game' | 'seats'> & { people: number; l
 
 const LISTS_MS = 1000;   // a list that changes all the time keeps the hall awake
 const SHOWN = 50, FULL = 500, MAX_WORDS = 30;
-const SAME_ADDRESS = 30;   // room for a school, and one computer cannot fill the list
-const CALLS = { from: 5, same: 1, to: 3 };   // in a minute: from one person, to the same one, to one from everybody
+const SAME_ADDRESS = 30;   // a school, but not the whole list
+const CALLS = { from: 5, same: 1, to: 3 };   // a minute: from one person, to the same one, to one from all
 
 export class Hall extends DurableObject<Env> {
   #timer: ReturnType<typeof setTimeout> | undefined;
@@ -27,7 +27,7 @@ export class Hall extends DurableObject<Env> {
     if (!name) this.#end(ws, 'no name');
     else if (all.length >= FULL || all.filter(([, g]) => g.address === address).length >= SAME_ADDRESS) this.#end(ws, 'full');
     else {
-      const id = crypto.randomUUID().slice(0, 8);   // for the others. The one of the tables stays here
+      const id = crypto.randomUUID().slice(0, 8);   // the real one is told to nobody
       ws.serializeAttachment({ player, address, id, name, minute: 0, words: 0 } satisfies Guest);
       ws.send(JSON.stringify({ t: 'you', id }));
       this.#later();
@@ -69,7 +69,7 @@ export class Hall extends DurableObject<Env> {
     } catch { /* the line was already dead */ }
   }
 
-  /** A room says how it stands. Null: not to be seen any more. */
+  /** From a room. Null: take it off the list. */
   post(code: string, row: Open | null) {
     const { kv } = this.ctx.storage;
     if (row) kv.put(`r:${code}`, row);

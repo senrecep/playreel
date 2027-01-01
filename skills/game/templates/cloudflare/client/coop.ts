@@ -1,10 +1,10 @@
-// Friends in one world: each browser runs the game for one player as before, and after every step the shared part
-// of the world is written over by what the room says.
+// Friends in one world: each browser runs the game for one, and after every step the room writes over the shared part.
 
-/** An answer for every field of your world. `room`: shared. `own`: of this player. `closed`: the room does not know it, so switch it off while friends play. */
+/** An answer for every field of your world. `room`: shared, a plain value (a change inside a list is not noticed).
+ * `own`: of this player. `closed`: the room does not know it, so switch it off while friends play. */
 export type Parts<World> = Record<keyof World, 'room' | 'own' | 'closed'>;
 
-const WAIT = 180;   // steps until a wish without an answer is taken back
+const WAIT = 180;   // steps until an unanswered wish is taken back
 
 /** `send` gives the room a wish: `(key, value) => room.act({ key, value })`. */
 export function shareWorld<World extends object>(parts: Parts<World>, send: (key: keyof World, value: unknown) => void) {
@@ -21,7 +21,7 @@ export function shareWorld<World extends object>(parts: Parts<World>, send: (key
     after(world: World) {
       step++;
       if (said) for (const key of keys) {
-        // The rules of this browser changed it: show that at once, ask the room, and wait for its word.
+        // Changed here: show that at once, ask the room, and wait for its word.
         if (key in last && world[key] !== last[key]) { send(key, world[key]); wish.set(key, step + WAIT); last[key] = world[key]; }
         if (said[key] === last[key] || step > (wish.get(key) ?? 0)) wish.delete(key);
         if (!wish.has(key)) world[key] = last[key] = said[key]!;

@@ -1,10 +1,10 @@
-// The small games a room can play. **Change this first.** A new one is a new row, and no other file has to know it.
+// The small games a room can play. **Change this first.** A new one is a new row here and nowhere else.
 import type { Game } from './match.ts';
 import { RULES, type Point } from './rules.ts';
 
 const near = (a: Point, b: Point, reach: number) => Math.hypot(a.x - b.x, a.y - b.y) <= reach;
 
-/** All against all: a coin gives 1, or 3 if you wish for its kind. Nobody is told what the others wish for. */
+/** Rivals: a coin gives 1, or 3 if you wish for its kind. */
 const coins: Game<{ coins: (Point & { kind: number; by: number })[]; wish: Record<number, number> }> = {
   least: 2, rounds: 3, seconds: 60, goal: 20,
   start: (seats, random) => ({
@@ -21,12 +21,12 @@ const coins: Game<{ coins: (Point & { kind: number; by: number })[]; wish: Recor
   see: (s, who, over) => ({ coins: s.coins, wish: over ? s.wish : { [who]: s.wish[who] } }),
 };
 
-/** Friends in one world. The state is the shared part of it, by name: see `client/coop.ts`. */
+/** Friends: the state is the shared part of their world. See `client/coop.ts`. */
 export const LAMPS: Record<string, Point> = { lamp0: { x: 45, y: 45 }, lamp1: { x: 55, y: 45 }, lamp2: { x: 50, y: 56 } };
 const lamps: Game<Record<string, boolean>> = {
   least: 1, rounds: 1, seconds: 600, goal: 1, trusts: true,
   start: () => ({ lamp0: false, lamp1: false, lamp2: false, door: false }),
-  act(s, _, what, at) {   // it can only be lit, and only by who stands there
+  act(s, _, what, at) {   // only by who stands there
     if (what?.value !== true || typeof what.key !== 'string' || !Object.hasOwn(LAMPS, what.key) || !near(at, LAMPS[what.key], 2)) return;
     s[what.key] = true;
     s.door = Object.keys(LAMPS).every((key) => s[key]);

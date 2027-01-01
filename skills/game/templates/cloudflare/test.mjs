@@ -115,7 +115,12 @@ const checks = {
     await one.until(is('back'), 'an impossible move in small steps is refused');
     one.ws.send('ping');
     await one.until(is('pong'), 'pong');
-    for (let i = 0; i < 60; i++) two.move(X, Y);
+    const flood = (x) => { for (let i = 0; i < 200; i++) two.move(x, Y); };
+    flood(X + 0.5);
+    await one.until(at(two.me.seat, X + 0.5), 'a line that hung for 20 s');
+    await sleep(200);
+    assert.ok(!two.got.some(is('end')));
+    flood(X);
     assert.equal((await two.until(is('end'), 'the flood ends')).why, 'too many messages');
     await one.until(is('left'), 'the others hear it');
     one.ws.close();
@@ -143,6 +148,8 @@ const checks = {
     const a = await guest(), b = await guest(), c = await guest();
     const hall = (who, name) => socket('', { cookie: who.cookie }, `?v=${RULES.protocol}&name=${name}`, 'hall');
     const host = await enter('closed', a);
+    host.say({ t: 'set', ...FIRST, title: 'Open', listed: true, word: 'abc' });
+    await sleep(200);
     host.say({ t: 'set', ...FIRST, title: 'Tea', listed: true, seats: 2, word: 'sesame' });
     const ann = await hall(a, 'Ann'), bob = await hall(b, 'Bob');
     const { people, rooms } = await bob.until((m) => m.people?.length === 2 && m.rooms.length, 'the lists');
@@ -150,6 +157,7 @@ const checks = {
     for (let i = 0; i <= TRIES.own; i++) {   // each time on a new line
       const s = await socket('closed', { cookie: c.cookie }), last = i === TRIES.own;
       await s.until(is('word'), 'the question');
+      s.move(X, Y);   // is no try
       s.say({ t: 'word', word: last ? 'sesame' : 'wrong' });
       await until(() => last ? s.got[1]?.why === 'too many tries' : is('word')(s.got[1] ?? {}), 'an answer');
       s.ws.close();
@@ -161,8 +169,12 @@ const checks = {
     };
     assert.deepEqual([await call(bob, 'Ann'), await call(ann, 'Bob'), await call(ann, 'Bob')], [false, true, false], 'only who is inside, and once in a minute');
     assert.deepEqual(bob.got.filter(is('call')), [{ t: 'call', from: 'Ann', code: 'closed' }]);
-    const inside = await enter('closed', b);   // without the password
+    assert.ok(!host.got.some((m) => m.title === 'Open'), 'a word too short sets nothing');
+    const inside = await enter('closed', b);
     await bob.until((m) => m.rooms?.[0]?.open === false, 'the row of a full room');
+    inside.say({ t: 'set', ...FIRST, word: null });
+    await sleep(200);
+    assert.ok(inside.got.findLast(is('room')).locked, 'only the host opens the lock');
     for (const s of [host, inside]) s.ws.close();
     await bob.until((m) => m.rooms?.length === 0, 'no row for an empty room');
   },
@@ -173,12 +185,12 @@ const checks = {
     await until(() => cem.room.match?.you.lamp0, 'the first lamp', 20);
     cem.leave();
     assert.equal(await why('friends', { cookie: (await guest()).cookie }), 'begun');
-    const late = await enter('friends', cem);   // who was in before comes in again
+    const late = await enter('friends', cem);
     await until(() => ann.room.match.phase === 'result', 'the open door', 20);
     assert.deepEqual(ann.room.match.table.map(([, points]) => points), [1, 1, 1]);
     ann.set({ ...FIRST, game: 'coins' });
     await late.until((m) => m.game === 'coins', 'the next game');
-    late.say({ t: 'ready', on: true });   // and then nothing more, as from a hidden tab
+    late.say({ t: 'ready', on: true });   // then nothing more, as a hidden tab
     await until(() => bob.room.match.you.coins?.some((c) => c.by), 'somebody takes a coin', 20);
     assert.deepEqual([...late.got.findLast(is('room')).match.seats, ...Object.keys(ann.room.match.you.wish)], [1, 2, 3, String(ann.seat)], 'each knows one wish');
     stop();

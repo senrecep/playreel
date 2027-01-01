@@ -1,4 +1,4 @@
-// One object per room. It alone knows where everybody is: a client asks to move, the room decides. The rules stand in other files.
+// One object per room. It alone knows where everybody is: a client asks to move, the room decides.
 import { DurableObject } from 'cloudflare:workers';
 import { GAMES } from './games.ts';
 import { allow, type Book } from './limits.ts';
@@ -6,7 +6,7 @@ import { FIRST, TRIES, isWord, lockOf, opens, readSetup, readText, startOf, type
 import { begin, dueAt, pause, resume, runs, seenBy, step, type Game, type Match } from './match.ts';
 import { RULES, canMove, reachNow } from './rules.ts';
 
-/** Kept on the socket for the sleep of the room, and stored with its limits when the player goes. Seat 0 waits at the door. */
+/** Kept on the socket while the room sleeps, and stored with its limits when the player goes. Seat 0 waits at the door. */
 interface Seat { player: string; name: string; seat: number; x: number; y: number; left: number; at: number; stored: number; second: number; count: number; minute: number; words: number }
 /** The rest, in one stored row. `gone`: when a seat was left. */
 interface Kept {
@@ -17,7 +17,8 @@ const fresh = (): Kept => ({ code: '', setup: FIRST, lock: null, host: 0, ready:
 
 const SEND_MS = 50;         // moves are collected and sent 20 times a second, and only while somebody moves
 const STORE_MS = 5000;      // every written row counts, so a position is stored now and then, not with every step
-const MAX_MESSAGES = 40;    // in one second from one person
+const MESSAGES = 20;        // a second from one person in the long run
+const AT_ONCE = 300;        // a line that hung for 25 s brings all its moves at once
 const MAX_WORDS = 60;       // in one minute: all but a move may write a row
 const GRACE_MS = 15_000;    // who loses the line stays so long in the match
 
@@ -42,11 +43,12 @@ export class Room extends DurableObject<Env> {
     const player = request.headers.get('x-player')!, old = this.#stored(player);
     const me: Seat = { player, name: readText(url.searchParams.get('name')) ?? '', seat: 0, ...RULES.start, left: RULES.reach, at: now, stored: now, second: 0, count: 0, minute: 0, words: 0 };
     k.code = url.pathname.split('/').pop()!;
-    if (this.ctx.getWebSockets().length > RULES.players + 30) this.#leave(ws, 'full');   // many stand at the door
-    else if (k.lock && !old && !k.invited.includes(player)) {   // who was in before needs no password
+    if (!k.lock || old || k.invited.includes(player)) this.#join(ws, me);   // who was in before needs no password
+    else if (this.ctx.getWebSockets().length > RULES.players + 30) this.#leave(ws, 'full');   // a crowd at the door keeps out no friend
+    else {
       ws.serializeAttachment(me);
       ws.send('{"t":"word"}');
-    } else this.#join(ws, me);
+    }
     return new Response(null, { status: 101, webSocket: client });
   }
   #stored(player: string) { return this.ctx.storage.kv.get<Seat>(`p:${player}`); }
@@ -70,8 +72,9 @@ export class Room extends DurableObject<Env> {
   webSocketMessage(ws: WebSocket, text: string | ArrayBuffer) {
     const me = ws.deserializeAttachment() as Seat | null, now = Date.now();
     if (!me) return;
-    if (now - me.second >= 1000) { me.second = now; me.count = 0; }
-    if (++me.count > MAX_MESSAGES || typeof text !== 'string' || text.length > 300) return this.#leave(ws, 'too many messages');
+    me.count = Math.max(0, me.count - (now - me.second) / 1000 * MESSAGES) + 1;
+    me.second = now;
+    if (me.count > AT_ONCE || typeof text !== 'string' || text.length > 300) return this.#leave(ws, 'too many messages');
     let m: any;
     try { m = JSON.parse(text); } catch { return this.#leave(ws, 'not a message'); }
     if (m?.t !== undefined) {
@@ -79,7 +82,7 @@ export class Room extends DurableObject<Env> {
       if (++me.words > MAX_WORDS) return this.#leave(ws, 'too many messages');
     }
     ws.serializeAttachment(me);
-    if (!me.seat) return this.#knock(ws, me, m?.word, now);
+    if (!me.seat) return m?.t === 'word' ? this.#knock(ws, me, m.word, now) : undefined;   // a move at the door is no try
     return m?.t === undefined ? this.#move(ws, me, m, now) : this.#hear(me, m, now);
   }
 
@@ -88,7 +91,7 @@ export class Room extends DurableObject<Env> {
     if (!allow(k.tries, me.player, now, TRIES.own, 60_000) || !allow(k.tries, 'all', now, TRIES.all, 60_000)) return this.#leave(ws, 'too many tries');
     this.ctx.storage.kv.put('room', k);
     const open = !k.lock || await opens(k.lock, word);
-    if (!ws.deserializeAttachment()) return;   // gone while we counted
+    if (ws.deserializeAttachment()?.seat !== 0) return;   // gone meanwhile, or in by a second click
     if (open) this.#join(ws, me);
     else ws.send('{"t":"word"}');
   }
@@ -115,13 +118,14 @@ export class Room extends DurableObject<Env> {
     else if (m.t === 'ready') k.ready = [...k.ready.filter((s) => s !== me.seat), ...(m.on === true ? [me.seat] : [])];
     else if (m.t === 'set' && me.seat === k.host) {
       const setup = readSetup(m), lock = isWord(m.word) ? await lockOf(m.word) : m.word === null ? null : k.lock;
-      if (!setup || runs(k.match)) return;   // it may have begun while we counted
-      Object.assign(k, { setup, lock, ready: [], start: null });   // they were ready for something else
+      if (m.word != null && !isWord(m.word)) return;   // or the host believes in a lock that is not there
+      if (!setup || runs(k.match)) return;   // it may have begun meanwhile
+      Object.assign(k, { setup, lock, ready: [], start: null });
     } else return;
     this.#settle(now);
   }
 
-  /** The hall asks: may this friend come in without the password? Only who is inside says so. */
+  /** From the hall: this friend needs no password. Only who is inside may say so. */
   invite(from: string, to: string): boolean {
     const k = this.#kept, inside = this.#seats().some(([, s]) => s.player === from);
     if (inside) { k.invited = [...k.invited.slice(-49), to]; this.ctx.storage.kv.put('room', k); }
@@ -133,22 +137,23 @@ export class Room extends DurableObject<Env> {
 
   /** Alarms can run twice and can come while people play. Both are harmless here. */
   async alarm() {
-    const now = Date.now(), { empty } = this.#kept;
+    const now = Date.now(), { empty, code } = this.#kept;
     this.#alarm = 0;
     if (this.#seats().length || !empty || now < empty + this.#keep()) return this.#settle(now);
+    await this.env.HALL.getByName('hall').post(code, null);   // if the last word to the hall was lost
     await this.ctx.storage.deleteAll();   // otherwise every room ever opened is stored for ever
-    this.#kept = fresh();
+    this.#kept = { ...fresh(), code };
   }
   #keep() { return Number(this.env.KEEP_ROOM_HOURS) * 3_600_000; }
 
-  /** After all but a step: does it begin, is it over, what is stored, when to wake up. */
+  /** Does it begin, is it over, what is stored, when to wake up. */
   #settle(now: number) {
     const k = this.#kept, seats = this.#seats().map(([, s]) => s.seat).sort((a, b) => a - b), here = this.#here(now);
     if (!here.includes(k.host)) k.host = seats[0] ?? 0;
     if (seats.length) {
       k.empty = 0;
       if (k.match) {
-        // The first one back does not end the match for the others.
+        // The first one back waits for the others.
         if (k.match.left !== undefined) for (const s of k.match.seats) if (!here.includes(s)) { k.gone[s] = now; here.push(s); }
         resume(k.match, now);
         step(k.match, here, now);
@@ -160,11 +165,11 @@ export class Room extends DurableObject<Env> {
     k.ready = runs(k.match) ? [] : k.ready.filter((s) => seats.includes(s));
     k.start = startOf(k.start, k.ready, seats, GAMES[k.setup.game].least, now);
     if (k.start && now >= k.start.at) {
-      k.match = begin(k.setup.game, seats, now, crypto.getRandomValues(new Uint32Array(1))[0]);
+      k.match = begin(k.setup.game, seats, now);
       Object.assign(k, { ready: [], start: null });
     }
     const due = Math.min(k.start?.at ?? Infinity, dueAt(k.match), ...Object.values(k.gone).map((at) => at + GRACE_MS).filter((at) => at > now));
-    const wake = k.empty ? k.empty + this.#keep() : due < Infinity ? due : now + this.#keep();   // the last is for a room that loses all lines without a word
+    const wake = k.empty ? k.empty + this.#keep() : due < Infinity ? due : now + this.#keep();   // the last: all lines lost without a word
     if (wake !== this.#alarm) void this.ctx.storage.setAlarm(this.#alarm = wake);
     k.seen = now;
     this.#post(seats.length);
@@ -173,7 +178,7 @@ export class Room extends DurableObject<Env> {
     this.#later();
   }
 
-  /** The row in the hall. Each call there is counted, so only when it changed. */
+  /** The row in the hall. Each call is counted, so only when it changed. */
   #post(people: number) {
     const k = this.#kept, { title, seats, game, listed, late } = k.setup;
     const row = listed && people ? { title, game, people, seats, locked: !!k.lock, open: people < seats && (late || !runs(k.match)) } : null, text = JSON.stringify(row);
@@ -182,11 +187,11 @@ export class Room extends DurableObject<Env> {
     this.ctx.waitUntil(this.env.HALL.getByName('hall').post(k.code, row).catch(() => { k.posted = ''; }));
   }
 
-  /** Everybody who is in. A socket without an attachment has been sent away. */
+  /** A socket without an attachment has been sent away. */
   #seats() {
     return this.ctx.getWebSockets().map((ws) => [ws, ws.deserializeAttachment()] as [WebSocket, Seat | null]).filter((pair): pair is [WebSocket, Seat] => !!pair[1]?.seat);
   }
-  /** With those who are away for seconds, as a phone that changes its network. */
+  /** With those who lost the line a moment ago. */
   #here(now: number) {
     return [...this.#seats().map(([, s]) => s.seat), ...Object.entries(this.#kept.gone).filter(([, at]) => now - at < GRACE_MS).map(([seat]) => +seat)];
   }

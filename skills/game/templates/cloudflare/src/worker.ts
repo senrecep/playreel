@@ -46,7 +46,7 @@ async function save(request: Request, env: Env) {
   return row ? reply({ rev: row.rev }) : reply(shown(await read()), 409);   // ask the player which one to keep
 }
 
-/** The door to a room or to the hall. They hear from here who it is, never from the page. */
+/** The door to a room or the hall. It tells them who it is, never the page. */
 async function enter(request: Request, url: URL, address: string, to: { fetch(request: Request): Promise<Response> }) {
   if (request.headers.get('upgrade') !== 'websocket') return reply({ error: 'websocket only' }, 426);
   if (url.searchParams.get('v') !== String(RULES.protocol)) {
@@ -70,7 +70,7 @@ export default {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return new Response('Not found', { status: 404 });
     const address = addressOf(request.headers.get('cf-connecting-ip') ?? 'local');
-    const { success } = await env.LIMIT.limit({ key: address });   // without the binding this throws, and the door stays shut
+    const { success } = await env.LIMIT.limit({ key: address });   // no binding: this throws, and the door stays shut
     if (!success) return reply({ error: 'slow down' }, 429);
     // Another site must not act with the cookie of our player. Browsers always send Origin with these.
     if ((request.method !== 'GET' || request.headers.has('upgrade')) && request.headers.get('origin') !== url.origin) {
