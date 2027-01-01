@@ -1,5 +1,7 @@
 // The API next to the static files. It runs only for addresses that are not a file of the game.
+import { addressOf } from './limits.ts';
 import { RULES, readSave } from './rules.ts';
+export { Hall } from './hall.ts';
 export { Room } from './room.ts';
 
 const COOKIE = '__Host-player';
@@ -8,12 +10,12 @@ const reply = (data: unknown, status = 200, headers: Record<string, string> = {}
 const cookie = (token: string, days: number) =>
   `${COOKIE}=${token}; Path=/; Max-Age=${days * 86400}; HttpOnly; Secure; SameSite=Strict`;
 
+const hash = async (text: string) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))).toHex();
+
 /** Who is asking. Only the cookie decides, never an id in the address or the body. */
 async function whoIs(request: Request) {
   const token = new RegExp(`(?:^|; )${COOKIE}=([0-9a-f]{64})(?:;|$)`).exec(request.headers.get('cookie') ?? '')?.[1];
-  if (!token) return null;
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
-  return { token, id: new Uint8Array(hash).toHex() };
+  return token ? { token, id: await hash(token) } : null;
 }
 
 async function save(request: Request, env: Env) {
@@ -44,7 +46,8 @@ async function save(request: Request, env: Env) {
   return row ? reply({ rev: row.rev }) : reply(shown(await read()), 409);   // ask the player which one to keep
 }
 
-async function room(request: Request, env: Env, url: URL, code: string) {
+/** The door to a room or to the hall. They hear from here who it is, never from the page. */
+async function enter(request: Request, url: URL, address: string, to: { fetch(request: Request): Promise<Response> }) {
   if (request.headers.get('upgrade') !== 'websocket') return reply({ error: 'websocket only' }, 426);
   if (url.searchParams.get('v') !== String(RULES.protocol)) {
     // A page cannot read the status of a refused socket. So open it, say why, and close it.
@@ -58,21 +61,24 @@ async function room(request: Request, env: Env, url: URL, code: string) {
   if (!player) return reply({ error: 'load the save first' }, 401);
   const inside = new Request(request);
   inside.headers.set('x-player', player.id);   // replaces what the client may have sent
-  return env.ROOM.getByName(code).fetch(inside);
+  inside.headers.set('x-address', await hash(address));
+  return to.fetch(inside);
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return new Response('Not found', { status: 404 });
-    const { success } = await env.LIMIT.limit({ key: request.headers.get('cf-connecting-ip') ?? 'local' });
+    const address = addressOf(request.headers.get('cf-connecting-ip') ?? 'local');
+    const { success } = await env.LIMIT.limit({ key: address });   // without the binding this throws, and the door stays shut
     if (!success) return reply({ error: 'slow down' }, 429);
     // Another site must not act with the cookie of our player. Browsers always send Origin with these.
     if ((request.method !== 'GET' || request.headers.has('upgrade')) && request.headers.get('origin') !== url.origin) {
       return reply({ error: 'origin' }, 403);
     }
     if (url.pathname === '/api/save') return save(request, env);
+    if (url.pathname === '/api/hall') return enter(request, url, address, env.HALL.getByName('hall'));
     const code = /^\/api\/room\/([a-z0-9]{4,20})$/.exec(url.pathname)?.[1];
-    return code ? room(request, env, url, code) : reply({ error: 'not found' }, 404);
+    return code ? enter(request, url, address, env.ROOM.getByName(code)) : reply({ error: 'not found' }, 404);
   },
 } satisfies ExportedHandler<Env>;

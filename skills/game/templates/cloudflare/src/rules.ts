@@ -2,7 +2,7 @@
 
 export const RULES = {
   /** Raise it when messages or rules change. A page with another number is told to load the new version. */
-  protocol: 1,
+  protocol: 2,
   players: 8,
   /** Units a second. */
   speed: 4,
