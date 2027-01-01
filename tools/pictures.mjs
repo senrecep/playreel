@@ -122,7 +122,7 @@ async function lay(browser) {
     const word = Number(file.match(/-(\d+)/)[1]), [said, name] = WORDS[word];
     await show(960, src(`loop/${file.slice(0, -4)}`) + bar(`“${said}”`, word ? `${word}&ensp;${name}` : ''), join(work, `${file.slice(0, 3)}.png`));
   }
-  ffmpeg('-i', join(work, '%03d.png'), '-vf', 'scale=800:-2:flags=lanczos', '-c:v', 'libwebp', '-quality', '45', '-compression_level', '6', '-f', 'image2', join(work, '%03d.webp'));
+  ffmpeg('-i', join(work, '%03d.png'), '-vf', 'scale=720:-2:flags=lanczos', '-c:v', 'libwebp', '-quality', '35', '-compression_level', '6', '-f', 'image2', join(work, '%03d.webp'));
   writeFileSync(join(docs, 'race.webp'), film(readdirSync(work).filter((f) => f.endsWith('.webp')).sort().map((f) => readFileSync(join(work, f))), 125));
   for (const f of readdirSync(docs)) if (/jpg|webp/.test(f)) console.log(f, Math.round(statSync(join(docs, f)).size / 1000), 'kB');
 }
