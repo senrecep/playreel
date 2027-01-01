@@ -8,7 +8,7 @@ For a game on the server of `cloudflare.md`, when players ask to go on on anothe
 
 1. Change `GAME` in `account.ts`. Passkeys belong to one domain: move to your own **before** the first account, or they are lost.
 2. To try it, write `LOCAL=yes`, `HUMAN_SITE=1x00000000000000000000AA` and `HUMAN_SECRET=1x0000000000000000000000000000000AA` into `.dev.vars`. Codes appear in the console. Open `localhost`: passkeys refuse `127.0.0.1`.
-3. For real: a Turnstile widget for your domain. `HUMAN_SITE` and `MAIL_FROM` go into `vars`, `HUMAN_SECRET` and `MAIL_KEY` (Resend) in with `npx wrangler secret put`. Without `MAIL_KEY` there are only passkeys.
+3. For real: a Turnstile widget for your domain. `HUMAN_SITE` and `MAIL_FROM` go into `vars`, `HUMAN_SECRET` and `MAIL_KEY` (Resend) through `npx wrangler secret put`. Without `MAIL_KEY` there are only passkeys.
 
 ```ts
 void follow({ read: () => mySave, write: load, ask: showBoth });   // at the start, from client/account.ts
@@ -44,7 +44,7 @@ Not guarded: who talks a player out of his code may be in, ten addresses use up 
 
 ## Content rule
 
-Against foreign scripts. For `vite.config.ts` of the game, in front of the text of `_headers`; the hash lets in the script of `index.html`:
+Against foreign scripts. In `vite.config.ts`, in front of the text of `_headers`; the hash lets in the script of `index.html`:
 
 ```ts
 const own = createHash('sha256').update(String(page.source).match(/<script>([^]*?)<\/script>/)![1]).digest('base64');
@@ -61,6 +61,6 @@ how to get and delete it; that D1 can bring deleted rows back for 7 to 30 days. 
 
 ## What was run
 
-2027-01-01, Linux, Node 26: the test, which noticed each of 27 guards taken out. In wrangler 4.177.0 with Chromium: its virtual passkey, a code from the console, Turnstile with test keys,
-a save on two devices, a page closed while it saved. Both starters were played under the rule.
+2027-01-01, Linux, Node 24 and 26: the test, which noticed each of 61 guards and rules taken out. In wrangler 4.177.0 with Chromium: its virtual passkey, a code from the console, Turnstile with test keys,
+a save on two devices, a page closed while it saved. Both starters ran under the rule.
 Not tried: a real mail, real Turnstile keys, a real phone, Safari, Firefox. No outsider audited it. Accounts have no names, so no filter for them.
