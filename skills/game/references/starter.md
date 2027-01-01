@@ -23,9 +23,41 @@ your own rules, change these places:
 - **Help for players.** "Game speed" (100, 75, 50 %) makes the same steps come slower, so rules, bot and replays do not change. With shared scores or several players take out its row in `settings.ts` and its line in `harness.ts`.
   "Pictures per second" is in 3D only.
 - **Loading.** The name and the look are in `index.html`. Report real steps, `await progress(0.4)` before each heavy one. It waits for one picture. Move
-  only `transform` and `opacity`, because anything else stands still while the page is busy. `harness.ready()` takes the screen away.
+  only `transform` and `opacity`, because anything else stands still while the page is busy. `harness.ready()` takes the screen away. `progress(0.4, 'A tip')` puts a line under the bar.
+- **A card that refuses a part.** `WebGPURenderer` tells the console alone, leaves the thing out and goes on. Write `watchCard(renderer)` from `card.ts` behind `await renderer.init()`: the player reads it once and may go on with WebGL 2. The list
+  `refused` has the reasons, for your feedback and your tests.
 - **A failed start** and **a lost graphics card** show a message. The listeners stand in `index.html` before the modules, because a module that fails to load
   never runs its own. The first error stands under the message, because a picture of the screen is often all a player can send. WebGL reports a lost card to the page. `WebGPURenderer` does not, so the cinematic `main.ts` passes it on from `onDeviceLost`.
 
+## Files that come later
+
+The one-file build holds everything, so a game of more than a few megabytes is better made with `npm run release`, its models in `public/`. Split them: **start** is what stands in the first picture and what the rules need, **later** is the rest.
+
+```ts
+import { createDownload } from './download.ts';
+const files = createDownload(({ done, seconds }) => progress(done * 0.8, seconds === null ? '' : `${seconds} s`)); // the last fifth is for building
+const got = await files.start([{ url: 'hero.glb', bytes: 2_400_000 }, { url: 'birds.glb', bytes: 300_000, optional: true }]);
+const hero = await loader.parseAsync(await got['hero.glb']!.arrayBuffer(), '');
+files.later('castle.glb').then(build); // a light shape stands there until then
+```
+
+- The bar counts bytes on the disk. A second try begins at the first byte again, and only what is new moves the bar.
+- **The trap: an optional file that breaks at the same place each time.** A bar that waits for all of it never ends. Here each file has three tries, a silence of 10 s ends one, and then the game goes on with `null`. One that the game needs ends the start, and the screen names it.
+- What comes later joins a scene that is already drawn, so make its shaders before you show it: "Compile before play" in `fast.md`. Play with the later files blocked too: no wall may be missing because its picture is.
+- `node tests/download.ts` runs it against lines that break, fall silent and fail. A phone on a real bad line was not tried.
+
+## Checks for a game that has grown
+
+Each says in its first lines how to use it. The first two and the last want the hook of the template, and the first two three.js as well.
+
+| You want to know | Run | The trap |
+|---|---|---|
+| Does he stop where nothing stands, or walk through what does? | `scripts/walls.mjs start,cave --legs 40` walks at random with real keys and looks at the drawn triangles | The edge of the world is an invisible wall too, and a coin may be walked through: read the list. In the third-person example two planted faults were both found in 50 walks, in a minute and a half, and without them it named only a lamp that one may walk through. After a repair try every way that was open before, because one repair often closes another |
+| Do palms, knees and soles touch the ground? | `scripts/touch.mjs --parts hand_l,calf_l,foot_l flat,slope --keys KeyW` | A clip that is right on level ground hangs in the air on a slope. Measure the skin and not the joint: a wrist was right and the palm 4 to 7 cm too high |
+| How long does he see nothing new? | `scripts/rhythm.ts`, copied into your tests, lets your own rules walk, and `best` finds the one place where a new thing helps most | Metres flatter: breath and slopes made 14 planned seconds into 50. Measure ways beside the line too |
+| Are the rules the same after a rewrite? | `git worktree add ../old HEAD`, then `node tests/same.ts ../old` | It proves only what the rounds go through: put save, sleep and every scene into `BETWEEN` |
+| Is a key or a mail address in the repository? | `scripts/secrets.mjs`, or as a hook before each commit | A key that was pushed once is known. Make a new one |
+| Does it draw in Firefox and Safari? | `scripts/browsers.mjs start` | "Other browsers" in `devices.md` of `playreel:playtest` |
+
 The page tests ran with Phaser and with the plain 3D view in Chromium on Linux, without a graphics card and with an RTX 4060. A lost WebGL card was real, by
-`WEBGL_lose_context`. For WebGPU only the call was tried. Screen readers, Safari, Firefox and a real phone were not tried, and nobody has listened to the tones.
+`WEBGL_lose_context`. For WebGPU only the call was tried. A shader that WebGPU refuses was real, in the third-person example: the notice came, and its button brought the game back with WebGL 2. In Firefox 162 one second of play drew the same picture, and the page tests were not run there. Screen readers, Safari and a real phone were not tried, and nobody has listened to the tones.
