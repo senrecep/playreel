@@ -1,4 +1,4 @@
-// Fighting hand to hand: wind-up, hit and recovery as data, guard, parry, dodge, armour. For any number of fighters, in the page or on a server.
+// Fighting hand to hand, for any number of fighters, in the page or on a server.
 import { STEP } from './sim.ts';
 
 export interface Spot { x: number; y: number }
@@ -15,7 +15,7 @@ export const BLOWS: Record<string, Blow> = {
 };
 export const MELEE = {
   half: 70,                // Degrees to each side that a guard covers.
-  parry: 0.15, again: 0.4, // A younger guard turns a blow aside. The next can only after `again`, or fluttering the key is best.
+  parry: 0.15, again: 0.4, // A younger guard turns a blow aside. The next only after `again`, or one flutters the key.
   opened: 1,               // Seconds in which who was parried can do nothing.
   dodge: 0.45, slips: 0.25, leap: 7, // Its length, how long nothing hits him in it, metres a second at its start.
   mercy: 0.15,             // Seconds he is free and not struck after each hit, or a group holds him for ever.
@@ -41,14 +41,17 @@ export const makeFighter = (id: string, side: string, x: number, y: number, more
 });
 const rad = Math.PI / 180, towards = (a: Spot, b: Spot) => Math.atan2(b.y - a.y, b.x - a.x), apart = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
-/** One step for all. Every blow is judged against the same moment and only then does anything happen: the place in the list helps nobody. `was`: where the striker saw the other, for a server. */
+/** One step for all. First every blow is judged and only then does anything happen, so the place in the list helps nobody. `was`: where the striker saw the other, for a server. */
 export function stepMelee(all: Fighter[], wishes: Record<string, Wish>, emit: (e: MeleeEvent) => void, was: (by: Fighter, at: Fighter) => Spot = (_, t) => t): void {
-  for (const f of all) if (f.hp > 0) act(f, wishes[f.id], emit);
+  for (const f of all) {
+    f.vx *= 1 - 7 * STEP; f.vy *= 1 - 7 * STEP; // The fallen too, or they slide on for ever.
+    if (f.hp > 0) act(f, wishes[f.id], emit);
+  }
   const landed = all.flatMap((f) => {
     const b = BLOWS[f.blow];
     if (f.hp <= 0 || f.doing !== 'blow' || f.at <= b.wind || f.at > b.wind + b.hit) return [];
     const met = all.filter((t) => {
-      if (t.hp <= 0 || t.side === f.side || t.mercy > 0 || t.truce > 0 || f.struck.includes(t.id)) return false;
+      if (t.hp <= 0 || t.side === f.side || t.mercy > 0 || t.truce > 0 || f.struck.includes(t.id)) return;
       const at = was(f, t), far = Math.hypot(at.x - f.x, at.y - f.y);
       return far <= b.reach + t.wide && apart(towards(f, at), f.facing) <= b.half * rad + Math.asin(Math.min(1, t.wide / far));
     }).map((t) => ({ f, t, b, how: judge(t, f, !!b.breaks) }));
@@ -65,7 +68,6 @@ export function stepMelee(all: Fighter[], wishes: Record<string, Wish>, emit: (e
 
 function act(f: Fighter, w: Wish | undefined, emit: (e: MeleeEvent) => void): void {
   f.again -= STEP; f.mercy -= STEP; f.truce -= STEP; f.at += STEP;
-  f.vx *= 1 - 7 * STEP; f.vy *= 1 - 7 * STEP;
   if (w?.act && (w.act === 'dodge' || f.owns.includes(w.act))) { f.next = w.act; f.keep = MELEE.keep; } else if ((f.keep -= STEP) <= 0) f.next = '';
   if (f.at >= f.lasts) f.doing = 'free';
   const free = f.doing === 'free';
@@ -88,7 +90,7 @@ function reel(f: Fighter, seconds: number): void {
   f.doing = 'reel'; f.at = 0; f.next = ''; f.guard = 0;
 }
 
-/** What comes of something that reaches him from there, and below what it does. Falling rocks and the areas of warn.ts use both. */
+/** What comes of something that reaches him from there, and below what it does. For the areas of warn.ts too. */
 export function judge(t: Fighter, from: Spot, breaks: boolean): How {
   const off = apart(towards(t, from), t.facing);
   if (t.doing === 'dodge' && t.at <= MELEE.slips) return 'dodged';
@@ -108,14 +110,14 @@ export function suffer(t: Fighter, from: Spot, how: How, b: Pick<Blow, 'hurts' |
   if ((t.hp = Math.max(0, t.hp - b.hurts)) <= 0) emit({ type: 'dead', by, at: t.id });
 }
 
-/** Walks and throws him on open ground. Ask your walls afterwards, or use your own walk with these shares of its speed. */
+/** Walks and throws him on open ground. Ask your walls afterwards. */
 export function move(f: Fighter, w: Wish | undefined, speed: number): void {
   const pace = f.hp <= 0 || f.doing === 'reel' || f.doing === 'dodge' ? 0 : f.doing === 'blow' ? 0.3 : f.guard > 0 ? 0.5 : 1, { x, y } = w ?? { x: 0, y: 0 }, go = (speed * pace) / Math.max(1, Math.hypot(x, y));
   f.x += (x * go + f.vx) * STEP; f.y += (y * go + f.vy) * STEP;
 }
 
-/** The second of a clip to show `at` seconds into a blow, so that its touch at `contact` falls on `wind`. Until then it runs at most `fast` times as fast, and starts later if that is not enough. */
-export function landing(at: number, b: Blow, contact: number, long: number, fast = 2.5): number {
-  const from = Math.max(0, contact - b.wind * fast);
+/** The second of a clip to show `at` seconds into a blow, so that its touch at `contact` falls on `wind`. Until then it runs at most 2.5 times as fast, or starts later. */
+export function landing(at: number, b: Blow, contact: number, long: number): number {
+  const from = Math.max(0, contact - b.wind * 2.5);
   return at < b.wind ? from + ((contact - from) * at) / b.wind : Math.min(long, contact + ((long - contact) * (at - b.wind)) / (b.hit + b.rest));
 }

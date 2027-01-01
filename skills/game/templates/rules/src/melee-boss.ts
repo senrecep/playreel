@@ -55,7 +55,7 @@ export function stepArena(a: Arena, wish: Wish, emit: (e: ArenaEvent) => void): 
     if (a.left <= 0 && can.length) {
       const attack = can[Math.floor(roll(a) * can.length)], { area, warn, rest, hurts, there } = ATTACKS[attack], { x, y } = there ? hero : body;
       a.mode = 'strikes'; a.left = warn + rest;
-      a.dangers.push({ area, x, y, facing: body.facing, left: warn, warn, hurts }); // Its place is fixed from here on.
+      a.dangers.push({ area, x, y, facing: body.facing, left: warn, warn, hurts });
       emit({ type: 'warn', attack });
     }
   }

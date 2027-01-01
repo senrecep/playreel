@@ -1,4 +1,4 @@
-// An attack with a place and a warning. The picture on the floor and the harm read the same data.
+// A warned attack. The picture on the floor and the harm read the same data.
 import type { Spot } from './melee.ts';
 import { STEP } from './sim.ts';
 

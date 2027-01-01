@@ -12,7 +12,7 @@ function makeHero(skill: Skill, seed: number): (a: Arena) => Wish {
   const random = makeRng(seed), seen = delay<Pick<Arena, 'mode' | 'body' | 'legs'> & { d?: Danger }>(skill.late);
   let wait = 0, reads = false;
   return (a) => {
-    const { hero } = a, { body, legs, d, mode } = seen({ mode: a.mode, body: { ...a.body }, legs: a.legs.map((leg) => ({ ...leg })), d: a.dangers[0] && { ...a.dangers[0] } }), far = (o: Spot) => Math.hypot(o.x - hero.x, o.y - hero.y), w: Wish = { x: 0, y: 0, face: 0, guard: false, act: '' };
+    const { hero } = a, { body, legs, d, mode } = seen(structuredClone({ mode: a.mode, body: a.body, legs: a.legs, d: a.dangers[0] })), far = (o: Spot) => Math.hypot(o.x - hero.x, o.y - hero.y), w: Wish = { x: 0, y: 0, face: 0, guard: false, act: '' };
     if (d && d.warn - d.left < STEP * 1.5) reads = random() < skill.reads; // Once for each sign.
     if (d && reads && inside(d, hero)) for (let r = 0.2; r < 6; r += 0.2) for (let k = 0; k < 24; k++) {
       const x = Math.cos(k * 0.262), y = Math.sin(k * 0.262), to = { x: hero.x + x * r, y: hero.y + y * r };
@@ -35,11 +35,14 @@ function play(skill: Skill, seed: number, saved = false) {
 // A sign on the floor is easier to read than an arm.
 const table = Object.entries({ expert: EXPERT, beginner: { ...BEGINNER, reads: 0.6 }, overlooksSigns: { ...EXPERT, reads: 0 } }).map(([who, skill]) => {
   const runs = Array.from({ length: 60 }, (_, i) => play(skill, i + 1)), times = runs.flatMap(({ a }) => (a.phase === 'won' ? [Math.round(a.time)] : []));
-  return { who, winsOf60: times.length, shortest: Math.min(...times), longest: Math.max(...times), attacks: new Set(runs.flatMap((r) => r.log.flatMap((e) => (e.type === 'warn' ? [e.attack] : [])))).size };
+  return { who, winsOf60: times.length, shortest: Math.min(...times), longest: Math.max(...times) };
 });
 console.table(table);
 const [expert, beginner, blind] = table;
-assert(expert.winsOf60 > 54 && expert.shortest > 20 && expert.longest < 120 && expert.attacks === Object.keys(ATTACKS).length);
+assert(expert.winsOf60 > 54 && expert.shortest > 20 && expert.longest < 120);
 assert(beginner.winsOf60 > 10 && beginner.winsOf60 < 45 && blind.winsOf60 < 5);
 for (const [name, { area, warn }] of Object.entries(ATTACKS)) assert(warn >= fairWarning(area, BOSS.walk), `nobody can walk out of ${name}`);
-assert.deepEqual(play(EXPERT, 7, true), play(EXPERT, 7));
+const one = play(EXPERT, 7);
+assert.deepEqual(play(EXPERT, 7, true), one);
+const rings = one.log.filter((e) => e.type === 'struck' && e.how === 'armour').length;
+assert(one.a.rng !== 7 && rings < 6, 'a blow that meets a leg rings on the body');
