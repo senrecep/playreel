@@ -3,7 +3,7 @@ import { readSave, type Save } from '../src/rules.ts';
 
 /** `message` is the server's word. Have a sentence for each. */
 export class Refused extends Error {}
-/** `open`: false where the server has no accounts. Then show no button. */
+/** Not `open`: show no button. */
 export const account = { open: false, site: '', mail: false, me: null as null | { id: string; mail: string | null; passkeys: { id: string; born: number }[] } };
 
 export async function ask(path: string, body?: object): Promise<any> {
@@ -13,7 +13,7 @@ export async function ask(path: string, body?: object): Promise<any> {
 }
 export const refresh = () => ask('account/me').then((said) => { Object.assign(account, { open: true }, said); }, (e) => { if (e.message !== 'shut') throw e; });
 
-/** What both had last, and what was sent since without an answer. A page that closes hears none. */
+/** What both had last, and what was sent since without an answer. */
 export interface Base { who: string; rev: number; same: string | null; sent: string[] }
 export interface Game {
   /** Null while there is nothing to lose. Leave out what runs by itself, such as a clock. */
@@ -24,8 +24,8 @@ export interface Game {
 }
 const textOf = (save: unknown) => { const known = readSave(save); return known && JSON.stringify(known); };
 
-/** The save that grew out of the other goes on. When both have grown the player says. */
-export function decide(base: Base | null, here: string | null, there: { rev: number; text: string } | null): 'same' | 'up' | 'down' | 'ask' {
+/** The save that grew out of the other goes on. */
+function decide(base: Base | null, here: string | null, there: { rev: number; text: string } | null): 'same' | 'up' | 'down' | 'ask' {
   if (!there) return here ? 'up' : 'same';
   if (here === there.text) return 'same';
   if (!here) return 'down';
@@ -33,7 +33,7 @@ export function decide(base: Base | null, here: string | null, there: { rev: num
   return moved ? (grown ? 'ask' : 'up') : grown ? 'down' : 'same';
 }
 
-// In memory for each tab, or a second one would write over the first unseen.
+// Each tab has its own, or a second one would write over the first unseen.
 let game: Game, base: Base | null = null, asking = 0, line = Promise.resolve('');
 const remember = (b: Base | null) => { base = b; try { localStorage.setItem('account', JSON.stringify(b)); } catch { /* then the player is asked once more */ } };
 const mine = () => (base?.who === account.me!.id ? base : null);
@@ -42,27 +42,27 @@ const agree = (rev: number, same: string) => { remember({ who: account.me!.id, r
 async function up(rev: number): Promise<string> {
   const who = account.me!.id, text = textOf(game.read())!, old = mine() ?? { who, rev, same: null, sent: [] };
   remember({ ...old, sent: [...old.sent, text].slice(-20) });
-  const r = await fetch('/api/save', { method: 'PUT', keepalive: true /* also from a page that closes */, body: JSON.stringify({ who, rev, data: JSON.parse(text) }) });
+  const r = await fetch('/api/save', { method: 'PUT', keepalive: true, body: JSON.stringify({ who, rev, data: JSON.parse(text) }) });
   if (r.status === 409) return meet(await r.json());
   if (r.status === 401) return out();
   if (!r.ok) throw new Refused('busy');
   return agree((await r.json()).rev, text);
 }
-const out = () => { account.me = null; return 'out'; };
+const out = () => { account.me = null; asking = 0; return 'out'; };
 async function meet({ who, rev, data }: { who?: string; rev: number; data: unknown }): Promise<string> {
-  if (who !== account.me!.id) return out();   // signed out, or another tab is somebody else now
+  if (who !== account.me!.id) return out();   // another tab is somebody else now
   const theirs = readSave(data), here = game.read();
   if (rev && !theirs) return 'newer';
   const text = textOf(theirs)!, what = decide(mine(), here && textOf(here), theirs && { rev, text }), take = () => { game.write(theirs!); return agree(rev, text); };
   if (what === 'up') return up(rev);
   if (what === 'down') return take();
   if (what === 'same') return theirs ? agree(rev, text) : what;
-  if (asking !== rev) game.ask(here!, theirs!, (my) => inLine(async () => (my ? up(rev) : take())));
+  if (asking !== rev) game.ask(here!, theirs!, (my) => inLine(async () => (account.me?.id !== who ? 'out' : my ? up(rev) : take())));
   asking = rev;
   return what;
 }
 const inLine = (run: () => Promise<string>) => (line = line.then(run).catch(() => 'late'));
-/** 'late': no line, it is tried again. 'newer': a newer version of the game wrote the other save, so ask for a reload. 'out': signed out. `look`: also when nothing has happened here. */
+/** 'late': tried again later. 'newer': a newer version of the game wrote the other save, ask for a reload. `look`: also when nothing has happened here. */
 export const sync = (look = false): Promise<string> => inLine(async () => {
   if (!account.me) return 'out';
   const b = mine(), here = textOf(game.read());
@@ -76,11 +76,14 @@ export async function follow(of: Game): Promise<void> {
   try { base = JSON.parse(localStorage.getItem('account') ?? 'null'); } catch { /* no memory */ }
   setInterval(() => { if (account.me) void sync(); }, 120_000);
   document.addEventListener('visibilitychange', () => { if (account.me) void sync(!document.hidden); });   // the last moment a phone gives
-  if (base) await refresh().then(() => account.me && sync(true), () => {});
+  const start = (): Promise<unknown> => refresh().then(() => account.me && sync(true), () => setTimeout(start, 60_000));   // no line yet
+  if (base) await start();
 }
 
 const entered = async () => { await refresh(); await sync(true); };
-const device = (e: Error): never => { throw new Refused(e.name === 'InvalidStateError' ? 'have' : e.name === 'NotAllowedError' ? 'cancelled' : 'passkey'); };
+/** An old browser does not know these calls at all. */
+const device = (run: () => Promise<Credential | null>) => run().then((c) => (c as PublicKeyCredential).toJSON())
+  .catch((e) => { throw new Refused(e.name === 'InvalidStateError' ? 'have' : e.name === 'NotAllowedError' ? 'cancelled' : 'passkey'); });
 
 export async function human(box: HTMLElement): Promise<string> {
   const page = globalThis as any, src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
@@ -93,16 +96,17 @@ export async function human(box: HTMLElement): Promise<string> {
 export const sendCode = (mail: string, human: string) => ask('account/code', { mail, human });
 export const useCode = (code: string) => ask('account/enter', { code }).then(entered);
 export async function useKey(): Promise<void> {
-  const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(await ask('account/key-ask', {}));
-  await ask('account/key-enter', (await navigator.credentials.get({ publicKey }).catch(device) as PublicKeyCredential).toJSON());
+  const options = await ask('account/key-ask', {});
+  await ask('account/key-enter', await device(async () => navigator.credentials.get({ publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options) })));
   await entered();
 }
 /** Signed in: one more passkey. A stranger, with `human`: a new account. */
 export async function makeKey(human?: string): Promise<void> {
-  const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(await ask('account/key-new-ask', { human }));
-  await ask('account/key-new', (await navigator.credentials.create({ publicKey }).catch(device) as PublicKeyCredential).toJSON());
+  const options = await ask('account/key-new-ask', { human });
+  await ask('account/key-new', await device(async () => navigator.credentials.create({ publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options) })));
   await entered();
 }
-const gone = () => { account.me = null; remember(null); };
+const gone = () => { out(); remember(null); };
 export async function leave(): Promise<void> { await sync(); await ask('account/out', {}); gone(); }
-export const deleteAll = () => ask('account/delete', { sure: true }).then(gone);
+/** And what this browser had on the server as a guest. Its own copy is yours to clear. */
+export const deleteAll = () => ask('account/delete', { sure: true }).then(gone).then(() => fetch('/api/save', { method: 'DELETE' }));

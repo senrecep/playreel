@@ -3,7 +3,7 @@ import assert, { deepEqual, equal } from 'node:assert/strict';
 import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { account as page, decide, follow, leave, refresh, sync } from './client/account.ts';
+import { account as page, deleteAll, follow, leave, refresh, sync } from './client/account.ts';
 import { LIMITS, account, signedIn, tidy } from './src/account.ts';
 import { feedback } from './src/feedback.ts';
 
@@ -50,7 +50,7 @@ function device(kind = 'ec') {
   const answer = (client, data, more) => ({ id, response: { clientDataJSON: client.toString('base64url'), authenticatorData: data.toString('base64url'), ...more } });
   return {
     async join(b, lie = {}) {
-      const o = await b.ask('key-new-ask', { human: 'yes' }), key = publicKey.export({ type: 'spki', format: 'der' }).toString('base64url');
+      const o = await b.ask('key-new-ask', { human: 'yes' }), _ = await lie.between?.(), key = publicKey.export({ type: 'spki', format: 'der' }).toString('base64url');
       const said = await b.ask('key-new', answer(...says('webauthn.create', o, lie), { publicKey: key, publicKeyAlgorithm: kind === 'ec' ? -7 : -257 }));
       if (!said.error) userHandle = o.user.id;
       return said;
@@ -66,21 +66,21 @@ function device(kind = 'ec') {
 }
 
 const checks = {
-  async 'without its bindings, or with the test keys, there is nothing'() {
+  async 'without its bindings it is shut'() {
     for (const less of [{ HUMAN_SITE: '' }, { HUMAN_SECRET: '' }, { DB: undefined }, { HUMAN_SECRET: '1x0000000000000000000000000000000AA' }]) {
       const shut = { ...env, ...less }, request = new Request(`${HOME}/api/account/me`, { headers: { cookie: '__Host-session=x' } });
       deepEqual([(await account(request, shut)).status, (await feedback(request, shut)).status, await signedIn(request, shut)], [404, 404, null]);
     }
     env.MAIL_KEY = ''; equal((await browser().ask('me')).mail, false); await is(browser().code('a@example.com'), 'mail'); env.MAIL_KEY = 'key';
   },
-  async 'a code works once, where it was asked for, with five tries, for ten minutes'() {
+  async 'a code works once, where it was asked for'() {
     const a = browser();
     for (const mail of ['a@b', 'a@example.com\nBcc: x@example.com', 'a@example.com,b@example.com', null]) await is(a.code(mail), 'address');
-    await is(a.ask('code', { mail: 'a@example.com', human: 'no' }), 'human'); await is(a.code(' A@Example.com '));
+    for (const [path, body] of [['code', { mail: 'a@example.com' }], ['key-new-ask', {}]]) await is(a.ask(path, { ...body, human: 'no' }), 'human'); await is(a.code(' A@Example.com '));
     const thief = browser('192.0.2.1', new Map(a.jar));
     assert(!all(['steps']).includes(code()) && !all(['steps']).includes(a.jar.get('__Host-step')));
     await is(browser().enter(code()), 'gone'); await is(a.enter(wrong()), 'code');
-    await is(a.ask('enter', { code: code() }, 'https://evil.example'), 'origin');
+    await is(a.ask('enter', { code: code() }, 'https://evil.example'), 'origin'); await is(a.ask('enter', { code: ' '.repeat(2e4) }), 'too large');
     equal((await Promise.all([1, 2, 3].map(() => a.enter(code())))).filter((r) => !r.error).length, 1);
     await is(thief.enter(code()), 'gone');
     const me = await a.me(); equal(me.mail, 'a@example.com'); equal((await (await byMail('a@example.com')).me()).id, me.id);
@@ -88,16 +88,14 @@ const checks = {
     await thief.code('b@example.com'); now += LIMITS.step + 1; await is(thief.enter(code()), 'gone');
     mailWorks = false; await is(thief.code('b@example.com'), 'mail'); mailWorks = true; assert(logged.includes('500') && !logged.includes('example.com'));
   },
-  async 'nobody uses up the mails of all, or the codes of one inbox'() {
-    now += DAY;
-    for (let i = 0; i < LIMITS.codes; i++) await is(browser().code(['vic.tim@gmail.com', 'victim+1@gmail.com', 'v.ictim@googlemail.com'][i % 3]));
-    await is(browser().code('victim@gmail.com'), 'many');
-    env.HUMAN_SECRET = '0xother'; await is(browser().code('victim@gmail.com')); env.HUMAN_SECRET = '0xsecret';
-    const before = mails.length, count = () => rows('SELECT sum(n) AS n FROM counts')[0].n;
-    for (let i = 0; i < 20; i++) await browser(i % 2 ? '2001:db8:1:2::1' : '2001:db8:1:2:f::9').code(`x${i}@example.com`);
-    equal(mails.length - before, LIMITS.mailsHere);
-    const was = count(), one = browser('2001:db8:1:2::1'); await is(one.code('x@example.com'), 'many'); equal(count(), was);
-    now += DAY; await byMail('x@example.com', one);
+  async 'each limit holds until tomorrow'() {
+    const was = { ...LIMITS }, mail = (b, to = `y${++homes}`) => b.code(`${to}@example.com`), note = (b) => b.ask('feedback/send', { text: 'x', version: '1', human: 'yes' });
+    for (const [limit, call] of [['mails', mail], ['mailsHere', mail], ['codes', (b) => mail(b, `v+${++homes}`)], ['codesHere', (b) => mail(b, 'v')], ['feedbacks', note], ['feedbacksHere', note],
+      ['stepsHere', (b) => b.ask('key-ask', {})], ['accountsHere', (b) => b.ask('key-new-ask', { human: 'yes' })], ['accountsHere', async (b) => { await mail(b); return b.enter(code()); }]]) {
+      const house = `2001:db8:${++homes}:2:`, here = limit.endsWith('Here'), a = browser(`${house}:1`), b = browser(`${house}f::9`), far = browser();
+      now += DAY; if (here) LIMITS[limit.slice(0, -4)] = 2; LIMITS[limit] = 1; await is(call(a)); await is(call(b), 'many'); await is(call(far), here ? undefined : 'many');
+      env.HUMAN_SECRET = '0xother'; await is(call(b)); env.HUMAN_SECRET = '0xsecret'; now += DAY; await is(call(b)); Object.assign(LIMITS, was);
+    }
   },
   async 'a passkey opens its account, and nothing bent does'() {
     const evil = [{ origin: 'https://evil.example' }, { host: 'evil.example' }, { cross: true }];
@@ -112,17 +110,18 @@ const checks = {
       await is(key.enter(browser(), { user: 'x' }), 'unknown'); await is(a.ask('key-remove', { id: passkeys[0].id }), 'last');
     }
   },
-  async 'an old or stolen session takes no account over'() {
+  async 'a stolen session takes no account over'() {
     const a = await byMail('owner@example.com'), b = await byMail('owner@example.com'), other = await byMail('other@example.com'), key = device();
     assert(!all(['sessions']).includes(a.jar.get('__Host-session')));
     await is(key.join(a)); await is(other.ask('key-remove', { id: (await a.me()).passkeys[0].id }), 'last');
     now += LIMITS.fresh + 1;
     for (const [path, body] of [['key-new-ask', {}], ['key-remove', {}], ['delete', { sure: true }], ['data']]) await is(a.ask(path, body), 'again');
-    await is(key.enter(a));
+    const old = browser('192.0.2.3', new Map(a.jar)); await is(key.enter(a)); equal(await old.me(), null);
     const stolen = browser('192.0.2.2', new Map(a.jar));
     await a.ask('out', {}); equal(await stolen.me(), null); await key.enter(a); await a.ask('out', { all: true }); equal(await b.me(), null);
+    await key.enter(a); await is(device().join(a, { between: () => a.ask('out', {}) }), 'out');   // the next one at this computer
     await key.enter(a); now += LIMITS.session + 1; equal(await a.me(), null);
-    await tidy(env, now); equal(all(['sessions', 'steps', 'counts']), '[[],[],[]]');
+    await tidy({ DB: env.DB }, now); equal(all(['sessions', 'steps', 'counts']), '[[],[],[]]');
   },
   async 'all data comes out, and nothing stays behind'() {
     const a = await byMail('gone@example.com'), { id } = await a.me(); await is(device().join(a));
@@ -130,20 +129,18 @@ const checks = {
     const data = await a.ask('data'); deepEqual([data.account.id, data.account.passkeys.length, data.save.data], [id, 1, { level: 3 }]);
     const tables = rows("SELECT name, sql FROM sqlite_schema WHERE type = 'table'");
     deepEqual(tables.filter((t) => /\b(account|player)\b +TEXT/.test(t.sql)).map((t) => t.name).sort(), ['passkeys', 'saves', 'sessions', 'steps'], 'add the new table to data and delete');
-    await is(a.ask('delete', {}), 'form'); await is(a.ask('delete', { sure: true }));
+    await a.ask('key-new-ask', {}); await a.code('gone@example.com'); await is(a.ask('delete', {}), 'form'); await is(a.ask('delete', { sure: true }));
     const left = all(tables.map((t) => t.name)); assert(!left.includes(id) && !left.includes('gone@'));
   },
-  async 'feedback is kept without its sender, who can take it back'() {
+  async 'feedback is kept without its sender'() {
     const a = await byMail('f@example.com'), send = (b, text = 'The boat sinks', human = 'yes') => b.ask('feedback/send', { text, version: '1.2.0', human }), kept = () => rows('SELECT * FROM feedback');
+    rows('DELETE FROM feedback');
     for (const bad of [' ', 'x'.repeat(4001), 5]) await is(send(a, bad), 'form'); await is(send(a, 'x', ''), 'human');
-    const { id } = await send(a); deepEqual(kept(), [{ id, born: now, version: '1.2.0', text: 'The boat sinks' }]);
+    const { id } = await send(a, '\x07The boat sinks\x1b'); deepEqual(kept(), [{ id, born: now, version: '1.2.0', text: 'The boat sinks' }]);
     await a.ask('feedback/remove', { id: 'x' }); equal(kept().length, 1); await a.ask('feedback/remove', { id }); equal(kept().length, 0);
-    for (let i = 0; i < 19; i++) await send(a); await is(send(a), 'many'); await is(send(browser()));
-    await tidy(env, now + LIMITS.feedback + 1); equal(kept().length, 0);
+    await send(a); await tidy(env, now + LIMITS.feedback + 1); equal(kept().length, 0);
   },
-  async 'the save goes along, and only two that went on are asked about'() {
-    const base = { who: 'a', rev: 3, same: 'S', sent: ['X'] };
-    for (const [b, here, there, what] of [[null, 'S', null, 'up'], [null, null, 'S', 'down'], [null, 'S', 'S', 'same'], [null, 'S', 'T', 'ask'], [base, 'S', 'T', 'down'], [base, 'Y', 'T', 'ask'], [base, 'Y', 'X', 'up']]) equal(decide(b, here, there && { rev: 4, text: there }), what);
+  async 'the save goes along'() {
     const store = new Map(), save = (coins) => ({ level: 1, coins }), play = (coins) => { own = save(coins); };
     let own = save(1), asked, there = { rev: 0, data: null }, deaf = false, who = 'ann';
     const other = (data) => { there = { rev: there.rev + 1, data }; }, game = { read: () => own, write: (s) => { own = s; }, ask: (...a) => { asked = a; } };
@@ -162,6 +159,8 @@ const checks = {
     await refresh(); equal(await sync(true), 'same'); equal(there.rev, 1);
     deaf = true; for (const coins of [2, 3]) { play(coins); equal(await sync(), 'late'); } deaf = false;
     play(4); await follow(game); deepEqual([there.data.coins, asked], [4, undefined]);
+    play(6); equal(await sync(true), 'same');
+    for (const mine of [save(6), null]) { own = mine; store.set('account', '{}'); await follow(game); deepEqual([own.coins, asked], [6, undefined]); }   // a new device
     other(save(9)); await sync(true); equal(own.coins, 9);
     other(save(5)); play(10); equal(await sync(), 'ask'); deepEqual([own.coins, there.data.coins, asked[1].coins], [10, 5, 5]);
     await asked[2](true); equal(there.data.coins, 10);
@@ -169,6 +168,13 @@ const checks = {
     there.data = save(50); who = 'bob';   // in another tab
     for (const look of [false, true]) { await sync(look); deepEqual([page.me, own.coins, there.data.coins], [null, 11, 50]); page.me = { id: 'ann' }; }
     await leave(); equal(store.get('account'), 'null');
+    await refresh(); await sync(true); const late = asked[2]; asked = null; await leave(); who = 'eve'; await refresh();
+    await late(true); equal(there.data.coins, 50); await sync(true); assert(asked);   // that question was for bob
+    const up = globalThis.fetch, calls = []; let again;
+    globalThis.fetch = async (url, { method = 'GET' } = {}) => { calls.push(`${method} ${url}`); return Response.json({}); };
+    await deleteAll(); deepEqual(calls, ['POST /api/account/delete', 'DELETE /api/save']);
+    globalThis.fetch = async () => { throw new Error('no line'); }; globalThis.setTimeout = (run) => { again = run; };
+    store.set('account', '{}'); await follow(game); equal(page.me, null); globalThis.fetch = up; await again(); equal(page.me.id, 'eve');
   },
 };
 for (const [name, check] of Object.entries(checks)) { await check(); console.log(`ok   ${name}`); }
