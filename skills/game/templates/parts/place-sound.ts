@@ -24,7 +24,7 @@ export function createPlaces(context: BaseAudioContext, to: AudioNode) {
       const place = new PannerNode(context, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: PLACED.near, positionX: at.x, positionY: at.y, positionZ: at.z });
       source.connect(new BiquadFilterNode(context, { type: 'lowpass', frequency: hidden ? PLACED.wall : context.sampleRate / 2, Q: 0 })).connect(gain).connect(place).connect(to);
       source.onended = () => place.disconnect();
-      source.start(context.currentTime + (loop ? 0 : far / PLACED.speed)); // 0.3 s after one sees it at 100 m.
+      source.start(context.currentTime + (loop ? 0 : far / PLACED.speed));
       return { source, place };
     },
   };

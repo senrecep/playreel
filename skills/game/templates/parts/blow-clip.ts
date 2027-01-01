@@ -12,7 +12,7 @@ export function carried(root: THREE.Object3D, clip: THREE.AnimationClip, spine: 
   const out = part(root, clip, spine, 'upper'), chain: { rest: THREE.Quaternion; track?: THREE.KeyframeTrack; at?: THREE.Interpolant }[] = [];
   for (let o: THREE.Object3D | null = root.getObjectByName(spine)!; o && o !== root; o = o.parent) {
     const track = clip.tracks.find((t) => t.name === `${o!.name}.quaternion`);
-    chain.unshift({ rest: o.quaternion.clone(), track, at: track && new THREE.QuaternionLinearInterpolant(track.times, track.values, 4, new Float32Array(4)) });
+    chain.unshift({ rest: o.quaternion.clone(), track, at: (track as any)?.createInterpolant(new Float32Array(4)) });
   }
   const times = [...new Set(chain.flatMap(({ track }) => [...(track?.times ?? [])]))].sort((a, b) => a - b), one = new THREE.Quaternion();
   const back = chain.slice(0, -1).reduce((q, { rest }) => q.multiply(rest), new THREE.Quaternion()).invert();
