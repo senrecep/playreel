@@ -14,7 +14,7 @@ const made = (sql, args = []) => {
   const run = async () => ({ results: rows(sql, ...args), meta: { changes: rows('SELECT changes() AS n')[0].n } });
   return { bind: (...a) => made(sql, a), all: run, run, first: async (name) => { const [row] = (await run()).results; return (name ? row?.[name] : row) ?? null; } };
 };
-const env = { DB: { prepare: made, batch: async (list) => { const said = []; for (const one of list) said.push(await one.run()); return said; } }, HUMAN_SITE: 'site', HUMAN_SECRET: '0xsecret', MAIL_FROM: 'game@game.example', MAIL_KEY: 'key' };
+const env = { DB: { prepare: made, batch: async (list) => { const said = []; for (const one of list) said.push(await one.run()); return said; } }, HUMAN_SITE: 'site', HUMAN_SECRET: '0xsecret', MAIL_FROM: 'game@example.com', MAIL_KEY: 'key' };
 let now = Date.UTC(2027, 0, 1), mailWorks = true, logged = '', homes = 0;
 const mails = [];
 console.error = (line) => { logged += line; };
@@ -67,7 +67,7 @@ function device(kind = 'ec') {
 
 const checks = {
   async 'without its bindings it is shut'() {
-    for (const less of [{ HUMAN_SITE: '' }, { HUMAN_SECRET: '' }, { DB: undefined }, { HUMAN_SECRET: '1x0000000000000000000000000000000AA' }]) {
+    for (const less of [{ HUMAN_SITE: '' }, { HUMAN_SECRET: '' }, { DB: undefined }, { HUMAN_SECRET: `1x${'0'.repeat(31)}AA` }]) {
       const shut = { ...env, ...less }, request = new Request(`${HOME}/api/account/me`, { headers: { cookie: '__Host-session=x' } });
       deepEqual([(await account(request, shut)).status, (await feedback(request, shut)).status, await signedIn(request, shut)], [404, 404, null]);
     }
