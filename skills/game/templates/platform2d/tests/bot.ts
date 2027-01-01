@@ -48,8 +48,16 @@ const edge = (wait: number) => { begin(LEVEL[9].indexOf(' ') * TILE - 60); while
 assert(edge(Math.floor(T.late / STEP) - 3) && !edge(Math.ceil(T.late / STEP)), 'a jump shortly after the edge');
 const top = (hold: number) => { begin(); return sim.state.home.y - Math.min(...Array.from({ length: 90 }, (_, i) => on(0, i < hold).y)); };
 assert(top(60) > TILE * 1.7 && top(4) < top(60) * 0.6, `a short press jumps ${top(4)} high, a long one ${top(60)}`);
-const again = (high: number) => { begin(); let p = on(0, true); while (p.vy < 0 || sim.state.home.y - p.y > high) p = on(0, p.vy < 0); for (let i = 0; i < 20; i++) on(0, true); return jumps(); };
-assert(again(20) === 2 && again(70) === 1, 'a press shortly before landing counts, an early one does not');
+/** A second press while he falls, `high` above the ground, held for so many steps: how many jumps that gave, and how high the second went. */
+const again = (high: number, hold: number) => {
+  begin();
+  let p = on(0, true), up = 0;
+  while (p.vy < 0 || sim.state.home.y - p.y > high) p = on(0, p.vy < 0);
+  for (let i = 0; i < 40; i++) { p = on(0, i < hold); if (jumps() > 1) up = Math.max(up, sim.state.home.y - p.y); }
+  return { jumps: jumps(), up };
+};
+assert(again(20, 30).jumps === 2 && again(70, 30).jumps === 1, 'a press shortly before landing counts, an early one does not');
+assert(again(20, 1).jumps === 2 && again(20, 1).up < again(20, 30).up * 0.6, 'a short press before landing is a small hop too');
 
 // Never inside the ground, whatever is pressed, and a save goes on the same.
 for (let seed = 1; seed <= 60; seed++) {

@@ -61,9 +61,10 @@ export class Sim {
     p.late = p.ground ? T.late : p.late - STEP;
     p.held = input.jump;
     const jumps = p.early > 0 && p.late > 0;
-    if (was.held && !input.jump && p.vy < 0) p.vy *= T.cut;
+    const short = !input.jump && (jumps || (was.held && p.vy < 0)); // Also a press before the ground that is over when he lands.
     if (jumps) { p.early = p.late = p.vy = 0; this.events.push('jump'); }
     move(p, Math.max(-1, Math.min(1, input.x)), jumps);
+    if (short) p.vy *= T.cut;
 
     // First across, then up and down: who does both at once sticks to every wall he falls along.
     if (solid(p.x, was.y)) { p.x = was.x; p.vx = 0; }
