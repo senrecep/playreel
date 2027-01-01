@@ -27,7 +27,7 @@ class Play extends Phaser.Scene {
       const [left, up, low] = [x * TILE, y * TILE, (y + 1) * TILE];
       if (c === '#') ground.fillStyle(0x4a5670).fillRect(left, up, TILE, TILE);
       if (c === '#' && LEVEL[y - 1]?.[x] !== '#') ground.fillStyle(0x9fd356).fillRect(left, up, TILE, 7); // A light edge says: here one can stand.
-      if (c === '^') for (let at = left; at < left + TILE; at += 16) ground.fillStyle(0xef476f).fillTriangle(at, low, at + 16, low, at + 8, low - 26);
+      if (c === '^') for (let at = left; at < left + TILE; at += 16) ground.fillStyle(0xef476f).fillTriangle(at, low, at + 16, low, at + 8, low - T.spikes);
       if (c === 'E') ground.fillStyle(0xffffff).fillRect(left + 6, up - 18, TILE - 12, TILE + 18);
     }));
     this.g = this.add.graphics();

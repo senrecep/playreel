@@ -35,7 +35,7 @@ reads the list of keys better than people do, so this shows what nobody discover
 ```bash
 T="<this skill>/templates"   # in a game that began as templates/web
 cp "$T"/rules/src/{search,levels}.ts "$T"/parts/glide.ts src/ && cp -R "$T"/platform2d/. .
-perl -0pi -e "s/Catch the gold, dodge the rocks/Run and jump to the white door/; s/  actions: \{/  score: (coins: number, lives: number) => \`\\\$\{coins\} coins   \\\$\{lives\} lives\`,\n  actions: { jump: 'Jump, longer for higher',/; s/Hold a side of the screen. A tap starts/Left thumb runs, right thumb jumps/" src/text.ts
+perl -0pi -e "s/Catch the gold, dodge the rocks/Run and jump to the white door/; s/Hit!/No lives left/; s/  actions: \{/  score: (coins: number, lives: number) => \`Coins \\\$\{coins\}   Lives \\\$\{lives\}\`,\n  actions: { jump: 'Jump, longer for higher',/; s/Hold a side of the screen. A tap starts/Left thumb runs, right thumb jumps/" src/text.ts
 perl -0pi -e "s/  test\('a second finger works.*?(?=  test\('two fingers)//s" tests/shell.spec.ts   # it steers the old game; "two thumbs" in play.spec.ts stands in for it
 npx tsc --noEmit && node tests/bot.ts
 ```

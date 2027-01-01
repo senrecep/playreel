@@ -79,7 +79,7 @@ export class Sim {
       return false;
     });
     for (const flag of all('F')) if (Math.abs(flag.x - p.x) < TILE / 2 && s.home.x < flag.x) { s.home = flag; this.events.push('flag'); } // Also high above it.
-    if (p.y > WORLD.height + 2 * TILE || letter(p.x, p.y - 8) === '^') {
+    if (p.y > WORLD.height + 2 * TILE || letter(p.x, p.y - TILE + T.spikes) === '^') {
       this.events.push('hit');
       if (--s.lives > 0) this.put(s.home); else { s.phase = 'lost'; this.events.push('lost'); }
     } else if (Math.hypot(EXIT.x - p.x, EXIT.y - p.y) < TILE / 2) { s.phase = 'won'; this.events.push('win'); }

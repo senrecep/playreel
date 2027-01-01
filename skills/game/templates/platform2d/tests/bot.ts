@@ -59,6 +59,10 @@ const again = (high: number, hold: number) => {
 assert(again(20, 30).jumps === 2 && again(70, 30).jumps === 1, 'a press shortly before landing counts, an early one does not');
 assert(again(20, 1).jumps === 2 && again(20, 1).up < again(20, 30).up * 0.6, 'a short press before landing is a small hop too');
 
+sim.scenario('about-to-lose');
+while (sim.state.phase === 'playing') on(0);
+assert(sim.state.player.y >= all('^').at(-1)!.y - T.spikes, 'the spikes hurt before he touches them');
+
 // Never inside the ground, whatever is pressed, and a save goes on the same.
 for (let seed = 1; seed <= 60; seed++) {
   const random = makeRng(seed), a = new Sim(seed), b = new Sim(0);
