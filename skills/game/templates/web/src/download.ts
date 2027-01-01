@@ -9,8 +9,9 @@ export interface Wanted { url: string; bytes: number; optional?: boolean }
 /** `seconds` that are left at the pace of the last ones, null while nobody can tell. */
 export interface Progress { done: number; seconds: number | null }
 
-/** Tries for each file of the start, seconds without a byte after which a try is over, and seconds until a late file is asked for again. */
-export const PATIENCE = { tries: 3, silent: 10, again: 10 };
+/** Tries for each file of the start, seconds between them, seconds without a byte after which a try is over, and seconds until a late file is asked for again: twice as many each time, or a broken one eats the data of a phone. */
+export const PATIENCE = { tries: 3, pause: 1, silent: 10, again: 10 };
+const wait = (seconds: number) => new Promise((go) => setTimeout(go, seconds * 1000));
 
 export function createDownload(tell: (now: Progress) => void = () => {}) {
   /** One try. A line that is open and brings nothing throws no error, so a clock ends it. */
@@ -35,14 +36,14 @@ export function createDownload(tell: (now: Progress) => void = () => {}) {
   const lanes = <T>(n: number, list: T[], work: (one: T) => Promise<void>) => Promise.all(Array.from({ length: n }, async () => { for (let one: T | undefined; (one = list.shift());) await work(one); }));
 
   let begun: Promise<unknown> = Promise.resolve(), busy = 0;
-  const waiting: { url: string; give: (file: Blob) => void }[] = [];
+  const waiting: { url: string; give: (file: Blob) => void; again: number }[] = [];
   const fetchLate = async () => {
     await begun.catch(() => {}); // what he waits for has the line for itself
     if (busy >= 2) return;
     busy++;
     for (let one; (one = waiting.shift());) {
-      const { url, give } = one;
-      try { give(await bring(url, () => {})); } catch { setTimeout(() => { waiting.push({ url, give }); void fetchLate(); }, PATIENCE.again * 1000); }
+      const { url, give, again } = one;
+      try { give(await bring(url, () => {})); } catch { void wait(again).then(() => { waiting.push({ url, give, again: again * 2 }); void fetchLate(); }); }
     }
     busy--;
   };
@@ -63,7 +64,7 @@ export function createDownload(tell: (now: Progress) => void = () => {}) {
       const run = lanes(6, [...files], async (file) => {
         for (let n = 1; ; n++) {
           try { result[file.url] = await bring(file.url, (bytes) => count(file, bytes)); break; } catch (e) {
-            if (n < PATIENCE.tries) continue;
+            if (n < PATIENCE.tries) { await wait(PATIENCE.pause); continue; } // a phone that changes from one net to the other has none for a moment
             if (!file.optional) throw e;
             console.warn(`The game goes on without ${file.url}:`, e);
             result[file.url] = null; break;
@@ -75,6 +76,6 @@ export function createDownload(tell: (now: Progress) => void = () => {}) {
       return run;
     },
     /** Comes while he plays. Never fails: until it is there something lighter stands in its place. */
-    later: (url: string): Promise<Blob> => new Promise((give) => { waiting.push({ url, give }); void fetchLate(); }),
+    later: (url: string): Promise<Blob> => new Promise((give) => { waiting.push({ url, give, again: PATIENCE.again }); void fetchLate(); }),
   };
 }
