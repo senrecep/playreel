@@ -4,7 +4,7 @@ Read this when a place needs many different houses, or when the picture should l
 
 ## Houses from one kit
 
-Seven pieces on a grid of 3 m: wall, window, door, corner, roof, roof edge and the corner of that. A house is rows of numbers, one for each bay: how many floors.
+Seven pieces on a grid of 3 m: wall, window, door, corner, roof, roof edge and the corner of that. A house is rows of numbers, one for each bay: how many floors, a point for open ground. The last row is the street side, where the door goes.
 
 ```bash
 T="<this skill>/templates"

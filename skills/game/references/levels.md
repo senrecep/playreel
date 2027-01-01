@@ -30,7 +30,7 @@ reads the list of keys better than people do, so this shows what nobody discover
 
 ## A platform game to start from
 
-`templates/platform2d/` goes over the web template: run, jump, coins, spikes, flags to come back to, a door. Body, level and proof share `move()` from `levels.ts`, so what the search calls possible is possible in the game.
+`templates/platform2d/` goes over the web template: run, jump, coins, spikes, flags to come back to, a door. Body and proof share `move()` from `levels.ts`, so a jump is as long in the game as in the proof.
 
 ```bash
 T="<this skill>/templates"   # in a game that began as templates/web
