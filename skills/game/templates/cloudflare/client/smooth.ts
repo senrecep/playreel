@@ -1,4 +1,4 @@
-// How others and you are drawn between the messages of the room. Times are in milliseconds.
+// Draws others and you between the messages of the room. Times are in milliseconds.
 import type { Point } from '../src/rules.ts';
 
 /** Others are drawn so long ago. Less: they stutter. More: you aim at the past. */
@@ -11,12 +11,12 @@ const JUMP = 6;
 /** One other player: `hear` each place with its `at`, ask `place` in every picture. */
 export function createOther(first: Point) {
   const track = [{ at: 0, ...first }];
-  // The clock of the room against ours, the moment that is shown, and when it was.
+  // The clock of the room against ours, the moment shown, and when.
   let late = Infinity, play = 0, drawn = 0;
   return {
     hear(at: number, { x, y }: Point, now: number) {
       const lag = now - at, last = track.at(-1)!;
-      late = lag < late ? lag : late + (lag - late) * 0.002;   // slowly, if the way gets longer for good
+      late = lag < late ? lag : late + (lag - late) * 0.002;   // the way may get longer for good
       if (at <= last.at) return;
       if (Math.hypot(x - last.x, y - last.y) > JUMP) track.length = 0;
       else if (at - last.at > PAUSE_MS) track.push({ ...last, at: at - STEP_MS });
@@ -24,11 +24,11 @@ export function createOther(first: Point) {
     },
     place(now: number): Point {
       const then = now - late - DELAY_MS, still = () => track[0].x === track[1].x && track[0].y === track[1].y;
-      play = Math.min(then, play + (now - drawn) * 1.5);   // after a hole in the line it walks faster instead of jumping
+      play = Math.min(then, play + (now - drawn) * 1.5);   // after a hole in the line it walks faster
       drawn = now;
       while (track.length > 1 && (track[1].at <= play || (track[1].at <= then && still()))) { track.shift(); play = Math.max(play, track[0].at); }
       const [a, b] = track;
-      if (!b) play = a.at;   // nothing newer: stand. A guess walks through walls
+      play = b ? Math.max(play, a.at) : a.at;   // nothing newer: stand. A guess walks through walls
       const part = b ? Math.max(0, (play - a.at) / (b.at - a.at)) : 0;
       return b ? { x: a.x + (b.x - a.x) * part, y: a.y + (b.y - a.y) * part } : a;
     },
