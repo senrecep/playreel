@@ -44,11 +44,12 @@ def fill(image, done, normal):
     return painted
 
 
-def bake(obj, size=512, samples=8, source=None, reach=0, shade=0):
+def bake(obj, size=512, samples=8, source=None, reach=0, shade=0, gap=0):
     """Replace all materials of obj by one with a base colour, a normal and an ORM image (occlusion, roughness, metallic).
 
     With source, a detailed object in the same place, its materials and its shape are baked onto obj. reach is how far apart the two
     surfaces are at most, in metres. shade is how far occlusion looks, in metres: without it half the size of obj.
+    gap is the room between two islands, as a part of the picture.
     """
     painted = source or obj
     if obj.modifiers:
@@ -75,7 +76,7 @@ def bake(obj, size=512, samples=8, source=None, reach=0, shade=0):
     obj.data.uv_layers.active = obj.data.uv_layers[layer]
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.002 if source else 0.01)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=gap or (0.002 if source else 0.01))
     bpy.ops.object.mode_set(mode="OBJECT")
 
     images = {}

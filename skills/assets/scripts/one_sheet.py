@@ -73,7 +73,7 @@ if sum(len(t["meshes"]) for t in things) > 1:
     bpy.ops.object.join()
 whole = bpy.context.view_layer.objects.active
 try:
-    sheet = bake(whole, size=args.size, shade=shade)
+    sheet = bake(whole, size=args.size, shade=shade, gap=4 / args.size)  # four pixels: with the usual gap nine tenths of a sheet of balls stayed empty
 except ValueError as problem:
     raise SystemExit(f"{problem}. This one does not go onto the sheet")
 sheet.name = "Sheet"
