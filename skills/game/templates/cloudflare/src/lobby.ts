@@ -7,6 +7,8 @@ import { RULES } from './rules.ts';
 export interface Setup { title: string; seats: number; game: GameId; listed: boolean; late: boolean }
 /** Its row in the hall. */
 export type Open = Pick<Setup, 'title' | 'game' | 'seats'> & { people: number; locked: boolean; open: boolean };
+/** `from`: the address of the host, hashed. Only the hall knows it. */
+export type Row = Open & { from?: string };
 export const FIRST: Setup = { title: '', seats: RULES.players, game: 'coins', listed: false, late: true };
 
 /** A word of two alphabets looks like another word, a pile of marks runs over its neighbours, and some letters are not seen at all. */
@@ -23,6 +25,13 @@ export function readSetup(v: any): Setup | null {
   const title = readText(v.title), { seats, game, listed, late } = v;
   return title !== null && Number.isInteger(seats) && seats >= 1 && seats <= RULES.players && typeof game === 'string' && Object.hasOwn(GAMES, game)
     && typeof listed === 'boolean' && typeof late === 'boolean' ? { title, seats, game: game as GameId, listed, late } : null;
+}
+
+/** What the hall shows. The second room of one address comes after the first of all others, or one guest with fifty rooms fills the list. */
+export function shownOf<R extends Row>(rooms: R[], most: number): Omit<R, 'from'>[] {
+  const count: Record<string, number> = {}, open = (a: Row, b: Row) => Number(b.open) - Number(a.open);
+  return rooms.sort((a, b) => open(a, b) || b.people - a.people).map(({ from = '', ...row }) => ({ row, nth: count[from] = (count[from] ?? 0) + 1 }))
+    .sort((a, b) => open(a.row, b.row) || a.nth - b.nth).slice(0, most).map(({ row }) => row);
 }
 
 /** Never the word: people use the same one elsewhere. */

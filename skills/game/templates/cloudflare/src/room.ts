@@ -2,11 +2,11 @@
 import { DurableObject } from 'cloudflare:workers';
 import { GAMES } from './games.ts';
 import { allow, type Book } from './limits.ts';
-import { FIRST, TRIES, isWord, lockOf, opens, readPlayer, readSetup, startOf, whoGoes, type Lock, type Setup, type Start } from './lobby.ts';
+import { FIRST, TRIES, isWord, lockOf, opens, readPlayer, readSetup, startOf, whoGoes, type Lock, type Row, type Setup, type Start } from './lobby.ts';
 import { begin, dueAt, pause, resume, runs, seenBy, step, type Game, type Match } from './match.ts';
 import { RULES, canMove, reachNow } from './rules.ts';
 
-/** Kept on the socket while the room sleeps, and stored with its limits when the player goes. Seat 0 waits at the door, and only there its address is known. */
+/** Kept on the socket while the room sleeps, and stored with its limits when the player goes. Seat 0 waits at the door. The address is known only while the line stands. */
 interface Seat { player: string; name: string; seat: number; x: number; y: number; left: number; at: number; stored: number; second: number; count: number; minute: number; words: number; address?: string }
 /** The rest, in one stored row. `gone`: when a seat was left. */
 interface Kept {
@@ -41,11 +41,10 @@ export class Room extends DurableObject<Env> {
     const { 0: client, 1: ws } = new WebSocketPair(), k = this.#kept, now = Date.now(), url = new URL(request.url);
     this.ctx.acceptWebSocket(ws);   // not ws.accept(): that one would keep the room awake and paid for
     const player = request.headers.get('x-player')!, old = this.#stored(player);
-    const me: Seat = { player, name: readPlayer(url.searchParams.get('name')), seat: 0, ...RULES.start, left: RULES.reach, at: now, stored: now, second: 0, count: 0, minute: 0, words: 0 };
+    const me: Seat = { player, name: readPlayer(url.searchParams.get('name')), seat: 0, ...RULES.start, left: RULES.reach, at: now, stored: now, second: 0, count: 0, minute: 0, words: 0, address: request.headers.get('x-address')! };
     k.code = url.pathname.split('/').pop()!;
     if (!k.lock || old || k.invited.includes(player)) this.#join(ws, me);   // who was in before needs no password
     else {
-      me.address = request.headers.get('x-address')!;
       const door = this.#all().filter(([, s]) => !s.seat).map(([other, s]) => ({ ...s, other }));
       for (const { other, player: who } of whoGoes(door, { ...me, other: ws })) this.#leave(other, who === player ? 'opened elsewhere' : 'full');
       ws.serializeAttachment(me);
@@ -62,7 +61,7 @@ export class Room extends DurableObject<Env> {
     const old = this.#stored(me.player), here = this.#here(now);
     if (!(old && here.includes(old.seat)) && here.length >= k.setup.seats) return this.#leave(ws, 'full');
     if (!old && !k.setup.late && runs(k.match)) return this.#leave(ws, 'begun');
-    me = old ? { ...old, name: me.name, left: reachNow(old.left, now - old.at), at: now, stored: now } : { ...me, seat: ++k.seats, address: undefined };
+    me = old ? { ...old, name: me.name, left: reachNow(old.left, now - old.at), at: now, stored: now, address: me.address } : { ...me, seat: ++k.seats };
     delete k.gone[me.seat];
     ws.serializeAttachment(me);
     this.#store(me);
@@ -174,16 +173,16 @@ export class Room extends DurableObject<Env> {
     const wake = k.empty ? k.empty + this.#keep() : due < Infinity ? due : now + this.#keep();   // the last: all lines lost without a word
     if (wake !== this.#alarm) void this.ctx.storage.setAlarm(this.#alarm = wake);
     k.seen = now;
-    this.#post(seats.length);
+    this.#post();
     this.ctx.storage.kv.put('room', k);
     this.#news = true;
     this.#later();
   }
 
   /** The row in the hall. Each call is counted, so only when it changed. */
-  #post(people: number) {
-    const k = this.#kept, { title, seats, game, listed, late } = k.setup;
-    const row = listed && people ? { title, game, people, seats, locked: !!k.lock, open: people < seats && (late || !runs(k.match)) } : null, text = JSON.stringify(row);
+  #post() {
+    const k = this.#kept, all = this.#seats(), people = all.length, [, host] = all.find(([, s]) => s.seat === k.host) ?? all[0] ?? [], { title, seats, game, listed, late } = k.setup;
+    const row: Row | null = listed && people ? { title, game, people, seats, locked: !!k.lock, open: people < seats && (late || !runs(k.match)), from: host?.address } : null, text = JSON.stringify(row);
     if (text === k.posted) return;
     k.posted = text;
     this.ctx.waitUntil(this.env.HALL.getByName('hall').post(k.code, row).catch(() => { k.posted = ''; }));
@@ -196,7 +195,7 @@ export class Room extends DurableObject<Env> {
   #here(now: number) {
     return [...this.#seats().map(([, s]) => s.seat), ...Object.entries(this.#kept.gone).filter(([, at]) => now - at < GRACE_MS).map(([seat]) => +seat)];
   }
-  #store(s: Seat) { this.ctx.storage.kv.put(`p:${s.player}`, s); }
+  #store(s: Seat) { this.ctx.storage.kv.put(`p:${s.player}`, { ...s, address: undefined }); }
 
   /** The reason goes as a message: the close event with its code can reach a page many seconds later. */
   #leave(ws: WebSocket, why?: string, settle = true) {

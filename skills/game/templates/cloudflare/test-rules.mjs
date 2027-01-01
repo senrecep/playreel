@@ -6,7 +6,7 @@ import { joinRoom } from './client/online.ts';
 import { createOther, createSelf } from './client/smooth.ts';
 import { GAMES, LAMPS } from './src/games.ts';
 import { addressOf, allow } from './src/limits.ts';
-import { DOOR, FIRST, lockOf, opens, readPlayer, readSetup, readText, startOf, whoGoes } from './src/lobby.ts';
+import { DOOR, FIRST, lockOf, opens, readPlayer, readSetup, readText, shownOf, startOf, whoGoes } from './src/lobby.ts';
 import { begin, dueAt, pause, resume, seenBy, step } from './src/match.ts';
 
 const dice = (n) => () => (n = (n * 16807) % 2147483647) / 2147483647;
@@ -30,6 +30,12 @@ const checks = {
     for (const bad of ['admin', 'The Official Game Support', '\u1d00\u1d05\u1d0d\u026a\u0274', '\u0410dmin', 'cock69', '<b>', '...', '\u3164', 'x'.repeat(29), '', null]) assert.equal(readPlayer(bad), '', bad);
     const some = startOf(null, [1, 2], [1, 2, 3], 2, 0), all = startOf(some, [1, 2, 3], [1, 2, 3], 2, 1000);
     assert.deepEqual([some.at, all.at, startOf(all, [1, 2, 3], [1, 2, 3], 2, 2000).at, startOf(all, [1], [1], 2, 3000)], [30_000, 4000, 4000, null]);
+  },
+  'one address with many rooms leaves the others their place in the hall'() {
+    const room = (from, people, open = true) => ({ from, people, open }), many = Array.from({ length: 60 }, () => room('a', 2));
+    assert.deepEqual(shownOf([...many, room('b', 1), room('c', 8, false), room('b', 3)], 50).slice(0, 4).map((r) => r.people), [3, 2, 2, 1]);
+    assert.equal(shownOf([...many], 50).length, 50, 'a school alone may fill it');
+    assert.ok(!JSON.stringify(shownOf(many, 50)).includes('from'), 'no address goes out');
   },
   'nobody holds the door shut by standing in it'() {
     const door = [], come = (player, address, at) => { const me = { player, address, at }, go = whoGoes(door, me); for (const w of go) door.splice(door.indexOf(w), 1); door.push(me); return go.map((w) => w.player); };

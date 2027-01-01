@@ -1,7 +1,7 @@
 // One object for all: who is online, open rooms, invitations.
 import { DurableObject } from 'cloudflare:workers';
 import { allow, type Book } from './limits.ts';
-import { readPlayer, type Open } from './lobby.ts';
+import { readPlayer, shownOf, type Row } from './lobby.ts';
 
 interface Guest { player: string; address: string; id: string; name: string; minute: number; words: number }
 
@@ -69,7 +69,7 @@ export class Hall extends DurableObject<Env> {
   }
 
   /** From a room. Null: take it off the list. */
-  post(code: string, row: Open | null) {
+  post(code: string, row: Row | null) {
     const { kv } = this.ctx.storage;
     if (row) kv.put(`r:${code}`, row);
     else kv.delete(`r:${code}`);
@@ -82,10 +82,9 @@ export class Hall extends DurableObject<Env> {
   #later() {
     this.#timer ??= setTimeout(() => {
       this.#timer = undefined;
-      const guests = this.#guests(), rooms = [...this.ctx.storage.kv.list<Open>({ prefix: 'r:' })].map(([key, row]) => ({ code: key.slice(2), ...row }));
-      rooms.sort((a, b) => Number(b.open) - Number(a.open) || b.people - a.people);
+      const guests = this.#guests(), rooms = [...this.ctx.storage.kv.list<Row>({ prefix: 'r:' })].map(([key, row]) => ({ code: key.slice(2), ...row }));
       const people = guests.slice(-SHOWN).map(([, { id, name }]) => ({ id, name }));
-      const text = JSON.stringify({ t: 'hall', online: guests.length, people, rooms: rooms.slice(0, SHOWN) });
+      const text = JSON.stringify({ t: 'hall', online: guests.length, people, rooms: shownOf(rooms, SHOWN) });
       for (const [ws] of guests) try { ws.send(text); } catch { /* it is closing */ }
     }, LISTS_MS);
   }

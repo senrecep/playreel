@@ -204,6 +204,18 @@ const checks = {
     for (const s of [host, inside]) s.ws.close();
     await bob.until((m) => m.rooms?.length === 0, 'no row for an empty room');
   },
+  async 'the second room of one address stands behind the first of all others'() {   // or one guest fills the hall
+    const spam = await guest(), all = [];
+    for (const [code, title, { cookie }] of [['zoo1', 'Honest', await guest()], ['a001', 'Spam', spam], ['a002', 'Spam', spam]]) {
+      const s = await socket(code, { cookie, 'cf-connecting-ip': title === 'Spam' ? '203.0.113.50' : '203.0.113.51' });
+      await s.until(is('welcome'), 'a seat');
+      s.say({ t: 'set', ...FIRST, title, listed: true });
+      all.push(s);
+    }
+    const hall = await socket('', { cookie: spam.cookie }, `?v=${RULES.protocol}&name=Ann`, 'hall'), { rooms } = await hall.until((m) => m.rooms?.length === 3, 'the list');
+    assert.deepEqual(rooms.map((r) => r.title), ['Spam', 'Honest', 'Spam']);
+    for (const s of [hall, ...all]) s.ws.close();
+  },
   async 'a crowd at the door and its wrong words keep out no friend'() {
     const host = await enter('crowd', await guest()), door = [];
     host.say({ t: 'set', ...FIRST, word: 'sesame' });

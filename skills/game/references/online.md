@@ -67,7 +67,7 @@ requestAnimationFrame(function draw() {
 
 - What the players see of the game is `room.match.you`: with `coins` the coins and your own wish. This page does not draw it.
 - **The host** (`room.host === seat`) chooses, always with all five fields: `line.set({ title, seats, listed, late, game: 'lamps' }, 'sesame')`. Never pass the whole `room`: a message above 300 characters throws the player out.
-- **The hall:** `joinHall(name, ...)` hears the open `rooms`, each with its `code`, and the `people`. `call(id, code)` asks one of them in, who hears `call` and joins with that code.
+- **The hall:** `joinHall(name, ...)` hears the open `rooms`, each with its `code`, and the `people`. `call(id, code)` asks one of them in, who hears `call` and joins with that code. The list has 50 rooms, and the second one of an address stands behind the first of all others.
 - **A name** has one alphabet, any, and up to 28 characters. Rude ones, and those that speak for the game (`Admin`), count as none: the hall then ends the line with `no name`, and in a room the name is empty.
 - **The starter around it:** the room holds places, points and time, so keep them out of the saved round. Its pause menu stops only your own picture, and `advance()` and a replay do not move the room. The starter joined to a room was not built here.
 
