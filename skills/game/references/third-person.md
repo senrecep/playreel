@@ -27,7 +27,7 @@ npm run bot && npm run typecheck && npm run play
 
 ## Who may move the camera
 
-The order is: the hand of the player, then sight of the hero, then the picture. One owner for each thing, or they fight and it trembles.
+The order is: the hand of the player, then sight of the hero, then the picture. One owner for each thing, or they fight and it trembles. For a new move, such as a slide or a climb, leave the camera alone at first: a wider view made for a slide only threw the eye forward at its end.
 
 | Rule | Usual failure | It works when |
 |---|---|---|
@@ -52,15 +52,22 @@ The order is: the hand of the player, then sight of the hero, then the picture. 
 - Start the search in his head, which is never in a wall, and not at the point ahead of him that the camera looks at. That point keeps 3 cm more from the wall than the lens needs,
   or the way back begins *in* the wall: the camera fell from 4.6 m to 5 cm in one step. Only a figure steered at random showed it.
 - The ball is smaller than the figure (at most 0.6 of `round`), or he counts as inside at every corner.
-- Closer than 1.1 m he is drawn with dots left out, below 0.5 m not at all. Transparency sorts his limbs wrongly.
+- Closer than 1.1 m he is drawn with dots left out, below 0.5 m not at all. Transparency sorts his limbs wrongly. In a game where his face is seen, move the lens in front of it and `near` further out, both together, or the cloth of hood and collar cuts through. Every pass that reads `near` must follow.
 - In `betweenEyes()` a jump is a cut. Mixed, it would show one picture from inside the wall.
 
-A doorway is the hardest place: over 2 m high and 1.4 m wide goes well here. In a room under 4 m the camera is always near: make rooms larger, or let it `stay` in a corner.
+A doorway is the hardest place: over 2 m high and 1.4 m wide goes well here. In a room under 4 m the camera is always near: make rooms larger, or let it `stay` in a corner. In another game a larger room helped little: one metre more gave one percent. What helped was a
+camera that stands higher and to the side, and a wider lens. Then:
+
+- **The lens asks for the name of the room,** not for the distance to a wall, or it breathes in and out all the time.
+- **Is the door the way in from here?** Nearness alone also opened the lens for somebody with his back to the outer wall. The same holds for everything that starts when one is near: ask for the wall between.
+- **Two changes at once multiply.** At the door the lens narrowed while the eye came closer. Delay one of them.
+- **Measure in the door and half a metre before it.** "The eye is never in stone" was true for every place on the list, and no door was on it.
 
 ## The figure
 
 - **Start, stop and turn are three numbers.** Stopping is faster than starting. In the air only 0.4 of it works.
 - **The same speed over the ground uphill,** so the feet fit the way. `body.way` counts the metres; the legs take their pose from it and not from the time. With a clip use its `ground_speed`: `characters.md`.
+- **A roll, a dodge and a sprint pay what walking pays.** Slope, wind and tiredness go into one number that every move takes. With a speed of its own a roll uphill was 45 to 55 percent faster than a run, and a player found it, not a test. Let a bot press each such key without a pause, on some hundred slopes: it must not arrive first.
 - **Too steep is a rule and a picture.** He slides back from more than 43 degrees and cannot hop from there, or he hops up where he cannot walk.
   `main.ts` paints exactly that ground as bare stone. Build nothing from 30 to 45 degrees.
 - **Stairs** up to 32 cm need no hop. `body.stair` hands the picture the jump, which fades.
@@ -79,7 +86,7 @@ A doorway is the hardest place: over 2 m high and 1.4 m wide goes well here. In 
 
 ## Your own world
 
-`Place` is all that camera and figure know. Hand over your terrain as `ground(x, z)`, the function that builds the mesh. `collide.py` in `playreel:assets` makes boxes from a model.
+`Place` is all that camera and figure know. Hand over your terrain as `ground(x, z)`, the function that builds the mesh. `collide.py` in `playreel:assets` makes boxes from a model. What one walks on must also be drawn in the far model: "Make a heavy model light" in `blender.md` there. Stuck in a wall: "When somebody is stuck" in `levels.md`.
 Boxes cannot be turned, and nothing can hang in `ground`: a cave needs boxes, or a physics engine whose shape cast replaces `sweep()`, `floorAt()` and the push in `walk()` (not tried).
 
 ## Check

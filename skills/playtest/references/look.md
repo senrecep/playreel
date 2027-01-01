@@ -15,6 +15,7 @@ Write these as named scenes (`scenario`) before you build the place, and take al
 | Against the sun | Glare, outline of the hero, glowing dust |
 | The narrowest place | A camera in the wall, a hero who fills the picture, a way that cannot be read |
 | The most crowded moment | Hero, danger and text lost under effects, numbers and bodies |
+| Clear sky and storm | Short cuts that are no longer true. "Out there is always sun" held until a hall was dug there: in a storm it looked right, at noon the cloth in it shone white |
 
 What no scene shows, nobody checks.
 
@@ -85,7 +86,8 @@ node "<this skill>/scripts/seen.mjs" shots/dusk.png shots/dusk_flat.png
 ```
 
 It prints his height in percent of the picture, the brightness contrast to a ring around him (1 is none) and the colour distance to that ring (0 is none). Take it for the pictures above, see the
-weakest one with your own eyes, and only then set a limit for this game with `--min-height`, `--min-ratio` or `--min-colour`: it then exits with 1. A night may be dim on purpose. Glow and film grain change pixels that are not the hero, so switch them off in both.
+weakest one with your own eyes, look at the flat picture too, and only then set a limit for this game with `--min-height`, `--min-ratio` or `--min-colour`: it then exits with 1. A night may be dim on purpose. Glow and film grain change pixels that are not the hero, so switch them off in both.
+The flat colour itself can fool the number: at night it glowed and lit what stood beside it. A door, a goal or a danger is measured in the same way.
 
 ## From what you see to the cause
 
@@ -104,6 +106,7 @@ colours last, because each colour is only right in the light it was chosen in.
 | Ripples stop at a distance, and the ground behind is smooth | One wave size, faded out at 34 m | Three sizes that take over from each other: 0.1 m waves up to 70 to 130 m, 4 times as long from 9 to 420 m, 16 times as long from 90 to 1100 m |
 | Carving looks like corduroy or a wooden board | Lines at even distances | One large motif, a few small ones, and lines that start, fork and end. Look at it from the distance of play |
 | Masonry looks printed | Every block has the same size and place | Courses of 1.8 to 2.4 m, blocks 2.5 to 5 m long, each moved by 1 to 4 cm, brightness 12 percent up or down |
+| A dark bird or animal is a black hole in the sky | Nothing but the sun lights it, and the sun is behind it | A little light of the sky in its material, for it alone |
 | Smears run the wrong way | The vertical motion is upside down in the blur | Check blur with a camera that only looks up |
 | Dust looks like flames | It was coloured in an older, darker light, in round clouds in front of a dark dune | Light it with the same sun as the ground, never brighter than sunny sand. Stretch it along the wind, opacity at most 0.45 |
 | Footprints are neon rings | A low sun hits the steep rim head-on | Flatten the slope for the light only: `slope / (1 + 2.4 * length(slope))`. Break the rim with noise, never a closed ring |

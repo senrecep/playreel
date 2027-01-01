@@ -36,7 +36,7 @@ from `tool-list.md` in `playreel:playreel`. In first person make shards smaller 
 - **Squash** keeps the volume: when the height is `s`, both other axes are `1 / Math.sqrt(s)`.
 - **A big effect has five parts:** it gathers, it warns, it holds for 50 to 110 ms, it bursts, and dust stays behind. The burst
   opens in 30 to 70 ms and dies in 400 to 1200 ms. Never use the same curve for both.
-- **Fire once.** For a cue on a timeline test `previous < cue && cue <= now`. Skip it when the time jumped by more than 0.25 s.
+- **Fire once.** For a cue on a timeline test `previous < cue && cue <= now`. Skip it when the time jumped by more than 0.25 s. In the rules too: a call for help that waited for `time === due` never came.
 - **Gamepad:** `pad.vibrationActuator?.playEffect('dual-rumble', { duration: 180, strongMagnitude: 0.3, weakMagnitude: 0.3 })`.
   For a heavy hit use 250 ms and 0.9.
 
@@ -78,7 +78,7 @@ one trembles. Aim ahead instead, at `goal + speedOfGoal / k`. Then it arrives wi
 
 - The layer has `pointer-events: none`, and only buttons turn it back on. Otherwise the game under it gets no taps.
 - Order by need: staying alive first, then the goal, then feedback. Goal and time go top left, score and the menu button top right, touch
-  controls into the lower corners. A message stands about 18 percent from the top, not in the middle of the action.
+  controls into the lower corners. A message stands about 18 percent from the top, not in the middle of the action. One that is no longer true leaves the queue. A question that waits for an answer is a page of its own.
 - Use `font-variant-numeric: tabular-nums`, or the score jumps sideways. Try the longest value at 390x844.
 - Buttons for fingers are at least 44 CSS pixels wide and high. Respect `env(safe-area-inset-*)` on all four sides.
 - A button must not wait for `click`: the browser may give none to a finger while another one is down. `touch.ts` in the web template takes care of it.

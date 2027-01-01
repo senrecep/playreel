@@ -38,6 +38,7 @@ Ask those that the request leaves open, in one message, and give your own guess 
 - **What is the bar?** One game, film or photo to be measured against. Open it before you plan, and go past its menu: one game loaded most of itself only
   after the start button. Take pictures and write down what makes the difference. In one project it was light, surfaces and the way
   the figure moved, not the number of triangles: the two games drew 0.5 and 1.7 million, the grey version 1.1 million.
+  That a game is played much is no reason to copy a part of it: hours of play count tabs that were left open.
 
 ### The budget
 
@@ -138,7 +139,8 @@ List everything that will be seen or heard, the biggest on the screen first:
 ## 7. The order
 
 Start with the part you are least sure of: the character that has to walk, the rule that has to be fun, the picture you may not find. Write it as a question first,
-such as "is turning at full speed fun without enemies?", and when you stop. A good sign: the person plays another round without being asked. Then build
+such as "is turning at full speed fun without enemies?", and when you stop. A good sign: the person plays another round without being asked. So show a hint only the first time:
+with a hint each time the second try is no wish of his own. Then build
 one finished minute or one finished level, show it, and then make the rest like it.
 
 **Never show a grey version alone.** Boxes without surfaces are the right first step, and people take them for the result. Put a target picture next to it:

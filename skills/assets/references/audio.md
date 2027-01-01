@@ -40,6 +40,8 @@ ffmpeg -nostdin -i hit.wav -af "pan=mono|c0=c0-c1,volumedetect" -f null -      #
 
 In one game a stone room had 3 seconds, and about 1 second replaced it. The three lines ran on made sounds of known length. Whether the step now sounds like stone only a person can say.
 
+Before you look for a new sound, hold the old one against it: record a real step on that ground and compare the two `showspectrumpic` pictures. In one game stone was far off and wood was not, so only one new file came.
+
 ## Sound that follows a number
 
 Engines, wind, wheels and rain change all the time, so they are not files that you start. Make one loop of noise in the browser and let the

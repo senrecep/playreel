@@ -30,6 +30,8 @@ It prints every 5 seconds what is in view, NEW or back again, then the first sig
 - It knows only your list. List every summit, cliff and shoulder one really sees, or a land that lives by its skyline looks empty.
 - It sees the ground only: no trees, colour or light. One line to the middle decides, so list a broad mark as two or three: left, middle, right.
 - A thing counts from 12 pixels in a picture of 1080 lines, a starting value: such a mill was a speck.
+- **Write down what counts as worth a look before you measure.** Afterwards the list stretches until the result looks good.
+- **From a door** ask only what stands in front of it: one place, `sights` with a way of 10 m straight out. `around` looks to all sides and hides an empty view at the door.
 
 **It does not judge.** Known open worlds were timed at 32 to 87 seconds between two things worth a look: a mood and no quota, and a horse needs a new number.
 
@@ -38,12 +40,12 @@ It prints every 5 seconds what is in view, NEW or back again, then the first sig
 | Principle | Do | Usual failure | Check |
 |---|---|---|---|
 | **Content decides the size** | List the places first: what draws one there, what one finds, can it be cut. Then make the land just large enough | A large map first, then filler | Strike out any one place: the game must still begin, make sense and end |
-| **One mark for each region** | One shape seen from nearly everywhere, and different from each side | A round cone: one sees it and still does not know where one is | `sights` with `sides: 180`: its seconds in view. Pictures from four sides |
+| **One mark for each region** | One shape seen from nearly everywhere, and different from each side | A round cone: one sees it and still does not know where one is. Or it stands before a roof or a slope of its own colour: its outline must reach the sky | `sights` with `sides: 180`: its seconds in view. Pictures from four sides |
 | **Land is a curtain** | Three sizes of hill: the largest as mark, the middle across the line of sight to hide a place, the smallest for the feet | Noise: hills all equally high, none hides or leads | NEW is spread over the way |
 | **Hidden, then revealed** | On top of the curtain the next place stands ahead, best with a second beside it | A place behind the edge of the picture, so one passes it | "never seen" in the printout |
 | **Several pulls** | From each place at least two others in view, so whoever is stuck has somewhere else to go. The mark seen from everywhere does not count | One line of places: a corridor, however wide the land is | `around`: count the places with fewer than two others. It leaves out what is `land` |
 | **Rest** | After an arrival some seconds with nothing new, but something to do or hear: a slope to choose, wind, other light | Every gap filled, so nothing stands out. Or a flat, empty walk | Cut an empty stretch in half. If the arrival feels the same, it was padding |
-| **Shapes keep their promise** | One rule for each ability, and nothing near its limit: say walkable below 30 degrees, a wall above 45, nothing between | One slope of 40 degrees holds and the next does not | A histogram of the slopes. Loose sand lies at up to 34 degrees, so show it by its look and by sliding |
+| **Shapes keep their promise** | One rule for each ability, and nothing near its limit: say walkable below 30 degrees, a wall above 45, nothing between | One slope of 40 degrees holds and the next does not | A histogram of the slopes. Count which ways each degree closes before you choose the limit. Loose sand lies at up to 34 degrees, so show it by its look and by sliding |
 | **The world shows the way** | Smoke, light, birds or a path before any marker | Markers first, and nothing to follow without them | Without the interface each place is found by something seen or heard |
 
 ## What it did for one island
@@ -58,7 +60,9 @@ Eleven small places on noise hills, 1.3 km across, a walker of 6 m/s, five beaco
 
 - **The start tells most.** The first plan showed nothing for 17 seconds and a beacon after 55. On the third a mill and a beacon came after 22.
 - **The longest time without anything new got worse while the land got better.** On the third land all had been seen after 220 seconds. Read it together with `around`.
-- **Size and place both count.** The first land with tall beacons gave 2, the third with small ones 11.
+- **Size and place both count.** The first land with tall beacons gave 2, the third with small ones 11. Work the size out from the far end: one height does not do for all. Worked out for another game: over its hills a beam of 30 m shows 4.4 degrees
+  from one place and 1 from the next, and 3 degrees there need 48 m.
+- **"It must be seen from there" begins with the line of sight.** One lamp could not be seen from 300 m because the land was in the way. Brighter would have changed nothing. A halo above the roof did.
 - **Let imitated players choose by sight,** and not by your way: `sizeFrom(height, x, height(x, z) + 3, z, place)` is the size before them. These looked every 2 s and took one unvisited thing in the picture by chance, the larger the likelier (200 pixels at most). They dropped it after 20 s out of sight, and looked round after 8 s of nothing.
 - Not tried: strangers. Next step: `trial.mjs` in `playreel:playtest`, with "Where would you go, and why?".
 

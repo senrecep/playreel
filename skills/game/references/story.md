@@ -63,10 +63,11 @@ if ('data' in loaded) sim.state.place = loaded.data;
 - `load()` falls back to the save before the last one. Tell the player when `from` is `backup`, `broken`, `newer` or `blocked`.
 - `save()` returns false when nothing is kept, for example in a frame that blocks storage. The game must still work.
 - A save that cannot be read is moved to the key with `.broken` at the end before a new one replaces it. A repaired release can read it there.
+- When somebody reports a fault, ask for the save and play on from it before you explain anything. Three complaints of one player had a single cause: his round was already finished, and every test began at the start.
 - `changed()` says that another tab has saved since. Then load instead of saving, or the older tab wins.
 - When the shape changes, raise `version` and add the step: `upgrades: { 1: (d) => ({ ...d, vars: { ...d.vars, coin: 0 } }) }`.
 - Before each release write some tens of rounds with the version that is online, at all sorts of places, and open them in the new one: is the player in the same place, and can he walk away from it? A changed wall
-  may now stand where he stood, and no check of the shape sees that.
+  may now stand where he stood, and no check of the shape sees that. It may also stand before what he put there, such as his tent. Only rounds of a minute with random keys found that, 13,000 that were written place by place did not: take both.
 - The harness asks the browser once to keep the save (`navigator.storage.persist`), and it may refuse. Safari deletes what a page stored after about seven days of use without a visit (its post of 2020, not tested here).
   So a game longer than one sitting needs "Save to a file" and "Load a file" in the menu. The same save on every device needs a server: `cloudflare.md`.
 - Godot, not run here: JSON gives back every number as float, so use `int()`. Never load a player's save as `.tres`, because it can run code.

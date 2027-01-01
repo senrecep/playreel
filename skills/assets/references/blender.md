@@ -63,6 +63,7 @@ A scan or a sculpture has up to millions of triangles. This makes one light mesh
 
 - `--height` is the real height in metres. The origin moves to the middle of the base. `--turn 90` turns the front.
 - `--far` writes `rock_far.glb` for the camera beyond `--change` metres. In three.js: `lod.addLevel(near, 0); lod.addLevel(far, 60);`
+- **Is every surface that one walks on still there in the far model?** The collision comes from the near one. Where the far one lacks a deck, a stair or a bridge, people seem to walk on air, and from afar nobody finds the way. Look at each level from both sides, its shadow too.
 - Open `rock_look.png`: before, near and far, from two sides. Then `rock_change.png`: both outlines as large as they are on a 1440-line screen at
   that distance, with the difference in colour. The script warns above 1 percent. Do not choose the far level by its triangle count alone.
 - `--fov` is the vertical angle of the game camera, 50 without it. `off_cm` says how far the light surface lies from the old one.
@@ -129,6 +130,10 @@ The colour view is `Khronos PBR Neutral`. Change it to `Standard` when flat colo
 Copy `fall.py` for a collapse that must look the same each time. When the player can push things, use live physics in the game instead. Leave
 gaps at the start, or the things fly apart. The `FALL` line must say `"warnings": []`: all at rest, nothing inside anything else. Stay under
 about 30 things, because each one is a draw call. The floor is not in the GLB.
+
+## Look without the card
+
+When the graphics card is busy or absent, Blender on the processor still shows shapes: `shot.py --cpu --still 30` for one model. For a place put its GLB files and the ground of the game into one scene of your own, with Cycles, `scene.cycles.device = 'CPU'`, a small picture and few samples: in one game that took half a minute. That is enough for shape, place and what stands in front of what. Light and materials differ from the game, so judge those there.
 
 ## Other ways
 

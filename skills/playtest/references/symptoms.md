@@ -23,8 +23,13 @@ come from other people's reports and from the source of the libraries.
 | The picture shows another game * | An old server still holds the port |
 | Something exists twice, or a change has only half an effect, and a fresh start is fine | The dev server ran while files changed and gave one module out under two addresses. Start it anew before each test run |
 | A test fails only while the computer is busy | It waits on the clock of the game for something that fades on the real clock, or the other way round. Let both use one: `harness.clock` in the web template |
+| A test fails now and then | Do not run it again and call it passed, and do not only give it more time. Look at the picture of the run that failed: what does it wait for, and who is late, the game or the browser? Wait for the state and not for half a second. Needs the fault a wind or a hill? Then the test sets them up itself, each time |
+| A test fails only against the release build | Often the test: it reads a scene or a hook that the release does not have, or waits for a fixed time. Run each new page test against both builds once |
+| A number is just above its limit | Something came in. Find it before you move the limit: here two things that were wanted had been added beside the lamp, and its shadow was fine |
+| A repair changes nothing | It may still be right: one invisible wall had three causes on one spot. Print what the rule reads there, value by value, before you take the repair back |
 | `http://localhost:5174 is already used` | Another program holds the port. Change both numbers of `port` in `playwright.config.ts` |
 | A long streak across the picture after a restart * | The trail joined the old place to the new one. Reset it |
+| A foot or a hand flies off for a moment when a pose ends | The new pose inherited a value of the old one, such as the last footprint, 22 m uphill after a slide. Keep such values fresh during the pose, or set them anew when it ends |
 
 ## Is there anything in the picture at all?
 
