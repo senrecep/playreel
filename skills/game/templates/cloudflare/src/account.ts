@@ -165,7 +165,7 @@ const ways: Record<string, Way> = {
     const { count, signed } = await check(said, 'webauthn.get', secret, c.url), signature = bytesOf(said.signature);
     if (!await crypto.subtle.verify(KINDS[key.alg], await keyOf(key.alg, key.key), key.alg === -7 ? plain(signature) : signature, signed)) no(400, 'passkey');
     // A counter that stands still: the key was copied. Passkeys in a cloud always send 0.
-    if (!(await DB.prepare('UPDATE passkeys SET count = ?1 WHERE id = ?2 AND (count < ?1 OR (count = 0 AND ?1 = 0))').bind(count, id).run()).meta.changes) no(400, 'passkey');
+    if (!(await DB.prepare('UPDATE passkeys SET count = ? WHERE id = ? AND (count < ? OR (count = 0 AND ? = 0))').bind(count, id, count, count).run()).meta.changes) no(400, 'passkey');
     await enter(c, key.account);
   },
   /** The limits stand here: a key refused later would stay on the device and open nothing. */
@@ -187,8 +187,8 @@ const ways: Record<string, Way> = {
     if (!c.me) await enter(c, account);
   },
   'POST key-remove': async (c) => {   // never the last way in
-    const { id } = fresh(c), { meta } = await c.DB.prepare(`DELETE FROM passkeys WHERE id = ?1 AND account = ?2
-      AND ((SELECT mail FROM accounts WHERE id = ?2) IS NOT NULL OR (SELECT count(*) FROM passkeys WHERE account = ?2) > 1)`).bind(String(c.body.id), id).run();
+    const { id } = fresh(c), { meta } = await c.DB.prepare(`DELETE FROM passkeys WHERE id = ? AND account = ?
+      AND ((SELECT mail FROM accounts WHERE id = ?) IS NOT NULL OR (SELECT count(*) FROM passkeys WHERE account = ?) > 1)`).bind(String(c.body.id), id, id, id).run();
     if (!meta.changes) no(409, 'last');
   },
 
