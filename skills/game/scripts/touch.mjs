@@ -2,7 +2,7 @@
 // Do palms, knees and soles lie on the ground that is drawn? It measures the skin and not the joint: a wrist can be at the right height while the hand hangs 5 cm in the air. Run it in the folder of a three.js game with the hook.
 // node touch.mjs --parts hand_l,hand_r,calf_l,foot_l [start,slope,turn ...] [--keys KeyW,KeyC] [--seconds 4] [--round 1] [--off 0.03] [--fps 30] [--url http://...] [--query off=grain]
 // A part is a bone, and then the skin that hangs mostly on it counts, or a mesh of that name. Without --parts it prints the names there are.
-// For each view, with the --keys held: `deepest` is how far the part sinks into the ground, and `highest` how far it stays above it in the worst --round of so many seconds: every round of a gait puts it down once. In centimetres.
+// For each view, with the --keys held: `deepest` is how far the part sinks into the ground (more than 30 is not seen), and `highest` how far it stays above it in the worst --round of so many seconds: every round of a gait puts it down once. In centimetres.
 // Ends with 1 when one of them is more than --off metres. Write a scenario() for each: standing, going, going fast, turning, a slope up, down and across, hard ground, the edge between two grounds. Then run it with --fps 30, 60 and 144.
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

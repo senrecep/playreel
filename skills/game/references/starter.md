@@ -42,7 +42,8 @@ files.later('castle.glb').then(build); // a light shape stands there until then
 ```
 
 - The bar counts bytes on the disk. A second try begins at the first byte again, and only what is new moves the bar.
-- **The trap: an optional file that breaks at the same place each time.** A bar that waits for all of it never ends. Here each file has three tries, a silence of 10 s ends one, and then the game goes on with `null`. One that the game needs ends the start, and the screen names it.
+- **The trap: an optional file that breaks at the same place each time.** A bar that waits for all of it never ends. Here each file has three tries, a silence of 10 s ends one, and then the game goes on with `null`. So a file that falls silent holds the start for half a minute: what can come later belongs to `later`. One that the game needs ends the start, and the screen names it.
+- A late file that fails is asked for again after 10 s, then 20, then 40, so a broken one does not eat the data of a phone.
 - What comes later joins a scene that is already drawn, so make its shaders before you show it: "Compile before play" in `fast.md`. Play with the later files blocked too: no wall may be missing because its picture is.
 - `node tests/download.ts` runs it against lines that break, fall silent and fail. A phone on a real bad line was not tried.
 

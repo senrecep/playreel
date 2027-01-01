@@ -4,7 +4,7 @@
 // An INVISIBLE WALL: he stops with the key held, or is turned aside from one moment to the next, and that way nothing is drawn within a hand of his body and for 0.9 m between his step and his head, and the ground goes on.
 // WALKS THROUGH: on his way something drawn went through the middle of his body.
 // --at is the way to the place of the player in state(), with x and z in the metres of the picture. Every view has --legs walks of up to --seconds each. Ends with 1 when it found something.
-// Nobody judges this for you: the edge of the world is an invisible wall too, and through a bush or a coin one may walk. Not seen: skinned and batched meshes, what a shader moves, ground steeper than 37 degrees.
+// Nobody judges this for you: the edge of the world is an invisible wall too, and through a bush or a coin one may walk. Not seen: skinned and batched meshes, glass, what a shader moves, what has moved once (a door, a cart), ground steeper than 37 degrees.
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';

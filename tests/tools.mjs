@@ -60,6 +60,7 @@ const tests = {
     const wall = (x) => box('wall', [x, 0, -3], [x + 0.3, 2.5, 3]);
     assert.deepEqual(await game(5.5), ['INVISIBLE WALL 5.5']);
     assert.deepEqual(await game(5.7, wall(6)), [], 'he sees what stops him');
+    assert.deepEqual(await game(5.7, wall(6), box('roof', [3, 2.5, -3], [9, 2.7, 3])), [], 'under a roof too, where he stands on the floor');
     assert.deepEqual(await game(Infinity, wall(6.1)), ['WALKS THROUGH 6.5 wall'], 'he goes through what is drawn');
     assert.deepEqual(await game(Infinity, box('beam', [6, 1.9, -3], [6.3, 2.2, 3]), box('kerb', [8, 0, -3], [8.3, 0.2, 3])), [], 'over his head and under his step there is room');
     assert.deepEqual(await game(Infinity, { ...wall(6), material: { transparent: true, depthWrite: false } }), [], 'light is no wall');
@@ -78,7 +79,7 @@ const tests = {
     assert.deepEqual(contact([0.05, 0.05, 0.05, -0.04], 2), { deepest: 0.04, highest: 0.05 }, 'one round without a touch, and one that sinks in');
     // A hand of three corners on one bone, and a fourth one that hangs on another. The ground rises by a half: what is level touches it with one corner and not with the rest.
     class V { set(x, y, z) { Object.assign(this, { x, y, z }); return this; } applyMatrix4() { return this; } clone() { return new V().set(this.x, this.y, this.z); } }
-    const skin = [0, 0.02, 0, 0.1, 0.07, 0, 0, 0.02, 0.1, 0, -5, 0], slope = { ...FLOOR, name: 'slope', geometry: { ...FLOOR.geometry, index: attribute([0, 1, 2, 1, 3, 2], 1), attributes: { position: attribute([-9, -4.5, -9, 9, 4.5, -9, -9, -4.5, 9, 9, 4.5, 9], 3) } } };
+    const skin = [0, 0.02, 0, 0.1, 0.07, 0, 0, 0.02, 0.1, 0, -0.1, 0], slope = { ...FLOOR, name: 'slope', geometry: { ...FLOOR.geometry, index: attribute([0, 1, 2, 1, 3, 2], 1), attributes: { position: attribute([-9, -4.5, -9, 9, 4.5, -9, -9, -4.5, 9, 9, 4.5, 9], 3) } } };
     const hand = { type: 'SkinnedMesh', isMesh: true, isSkinnedMesh: true, name: 'body', material: {}, position: new V(), matrixWorld: {}, updateWorldMatrix() {}, skeleton: { bones: [{ name: 'hand' }, { name: 'arm' }] }, getVertexPosition: (i, v) => v.set(...skin.slice(i * 3, i * 3 + 3)),
       geometry: { attributes: { position: attribute(skin, 3), skinIndex: attribute([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], 4), skinWeight: attribute([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4) } } };
     await see(sceneOf(slope, hand));
@@ -103,7 +104,7 @@ const tests = {
     assert.equal(best([level], things, 50, { sees: small, free: (x, z) => z > 200 }), null, 'nowhere that is closed');
     assert.deepEqual(beside(way, 20), [way[0], { x: -20, z: 50 }, way[1]]);
     assert.ok(gaps(walk(() => 1, beside(way, 20)), [...things, { name: 'rock', x: 5, z: 50, near: 10 }], 20)[0].seconds > 90, 'the way beside it does not come by the rock');
-    assert.deepEqual(gaps(level, [{ name: 'palm', x: 0, z: 1, near: 45 }], 20).map((g) => g.from), ['palm'], 'what he has passed is over');
+    assert.deepEqual(gaps(level, [{ name: 'palm', x: 0, z: 1, near: 45 }], 20).map((g) => [g.from, Math.round(g.seconds)]), [['palm', 99]], 'what he has passed is over');
     assert.throws(() => go(() => ({ x: 0, z: 0 }), way, { patience: 2 }), /never came to 0, 100/);
   },
   async 'keys and mail addresses are found before the commit, and their value is not printed'() {
