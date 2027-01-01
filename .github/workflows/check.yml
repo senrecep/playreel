@@ -40,6 +40,7 @@ jobs:
             Windows) choco install ffmpeg -y --no-progress ;;
           esac
       - run: node tests/scripts.mjs
+      - run: node tests/tools.mjs
 
   web:
     strategy:
@@ -58,10 +59,14 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run typecheck
       - run: npm run bot
+      - run: node tests/download.ts
       - run: npm run play
       - run: npm run play
         env: { PLAYREEL_BUILD: 1 }
       - run: npm run update
+      - if: matrix.os == 'ubuntu-latest' # the page of the dragged pieces: a finger, the keys, three shapes of screen
+        shell: bash
+        run: cp ../rules/src/{drag,drag-page,hint,hint-light}.ts src/ && cp ../rules/tests/drag.spec.ts tests/ && npx playwright test drag
 
   views:
     strategy:
@@ -82,14 +87,16 @@ jobs:
       - working-directory: .
         run: |
           cp -R skills/game/templates/web game
-          cp skills/game/templates/${{ matrix.view }}/*.ts skills/game/templates/parts/{effects,hud,picture,mirror,wet,rain,soft-rain,sculpt,person,lamps,glide}.ts game/src/
+          cp skills/game/templates/${{ matrix.view }}/*.ts skills/game/templates/parts/{effects,hud,picture,mirror,wet,rain,soft-rain,sculpt,person,lamps,glide,blow-clip,place-sound}.ts game/src/
           cp -R skills/game/templates/first-person game/src/ # only the types are checked
       - run: npm install && npm rm phaser && npm install -E three@0.187.0 && npm install -D -E @types/three@0.187.0
       - run: npx playwright install --with-deps chromium
       - run: npm run typecheck
       - run: npm run play ${{ matrix.play }}
+      - if: matrix.view == 'three' # houses from a kit and the drawn look, only their types
+        run: cp -R . ../kit && cd ../kit && cp ../skills/game/templates/rules/src/kit.ts ../skills/game/templates/kit/houses.ts ../skills/game/templates/parts/drawn.ts src/ && npm run typecheck
       - if: matrix.view == 'three' # the figure with a camera behind it: rules and types. tests/shell.spec.ts belongs to the starter
-        run: cp -R . ../walk && cd ../walk && cp ../skills/game/templates/parts/{follow,walk,stick}.ts src/ && cp -R ../skills/game/templates/third-person/. . && rm tests/shell.spec.ts && npm run bot && npm run typecheck
+        run: cp -R . ../walk && cd ../walk && cp ../skills/game/templates/parts/{follow,walk,stick,free}.ts src/ && cp -R ../skills/game/templates/third-person/. . && rm tests/shell.spec.ts && npm run bot && npm run typecheck
       - if: matrix.view == 'cinematic' # another world for the same view, only its types
         run: cp ../skills/game/templates/landscape/*.ts src/ && npm run typecheck
       - if: matrix.view == 'cinematic' # the race stands on that land, with rules of its own
@@ -115,7 +122,10 @@ jobs:
           cp skills/game/templates/rules/src/*.ts game/src/
           cp skills/game/templates/rules/tests/*.ts game/tests/
           cd game && npm install && npx tsc --noEmit
-          for t in puzzle waves enemies levels sights story progress turns wipe ball; do node "tests/$t.ts"; done
+          for t in puzzle waves enemies levels sights story progress turns wipe ball kit swarm building melee warn melee-boss melee-rewind hear hint verdict drag daily; do node "tests/$t.ts"; done
+      - run: | # the platform game: its rules, its types and the commands of its page
+          cp -R skills/game/templates/web platform && cd platform && npm install
+          sed -n '/^## A platform game to start from/,/^## Keys/p' ../skills/game/references/levels.md | sed -n '/^```bash/,/^```$/p' | sed '1d;$d' | sed 's#<this skill>#../skills/game#' | bash -e
 
   video:
     runs-on: ubuntu-latest

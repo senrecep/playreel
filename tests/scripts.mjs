@@ -942,6 +942,28 @@ save("walker.glb")
       writeFileSync(path, text);
     }
   },
+  async 'a stuck figure gets out at his height, past pockets and steep faces, and never into a wall'() {
+    const { nearestFree } = await import(pathToFileURL(script('game/templates/parts/free.ts'))), { createBody, walk, WALK } = await import(pathToFileURL(script('game/templates/parts/walk.ts')));
+    const box = (x, z, wide, deep, low = 0, high = 3) => ({ a: [x - wide / 2, low, z - deep / 2], b: [x + wide / 2, high, z + deep / 2] }), at = (place, x = 0, z = 0) => nearestFree(place, createBody(x, z, 2, place));
+    const flat = (...boxes) => ({ ground: () => 0, boxes }), far = (b) => Math.hypot(b.x, b.z);
+    assert.deepEqual([far(at(flat())), at(flat()).yaw], [0, 2], 'who is free stays, and looks the same way');
+    const cliff = { ground: (x) => (x > 1.6 ? -20 : 0), boxes: [box(0, 0, 3, 3)] }, up = at(cliff, 1.3);
+    assert.ok(up.y === 0 && up.x < 1.6, `beside the cliff he lands at ${up.x}, ${up.y}`);
+    // A rock between two closed pockets of 1 by 1.5 m.
+    const pockets = flat(box(0, 0, 1, 1.5), ...[-1.1, -0.6, 0.6, 1.7, -1.7].map((x) => box(x, 0, 0.1, 1.7)), box(0, 0.8, 3.5, 0.1), box(0, -0.8, 3.5, 0.1));
+    assert.ok(Math.abs(at(pockets).z) > 1 || Math.abs(at(pockets).x) > 1.9, 'he lands in the next pocket');
+    assert.equal(at(flat(box(0, 0, 40, 40))), undefined, 'no place is no answer');
+    const face = { ground: (x, z) => (z > 4 ? 2.4 : x * 1.2), boxes: [box(2, 0, 3, 3, -9, 9)] }, rest = at(face, 2), was = { ...rest };   // the nearest gap lies on a face that is too steep, a ledge further on
+    for (let i = 0; i < 120; i++) walk(rest, { move: [0, 0], jump: false, held: false }, 0, face, 1 / 60);
+    assert.ok(Math.hypot(rest.x - was.x, rest.z - was.z) < 0.05, `he slides away to ${rest.x}, ${rest.z}`);
+    assert.ok(far(nearestFree(flat(box(0, 0, 1, 1)), createBody(0, 0, 0, flat()), { ...WALK, round: 0.8 })) >= 1.3, 'the numbers of the game count');
+    let seed = 1;
+    const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let heap = 0; heap < 60; heap++) {
+      const place = flat(...Array.from({ length: 40 }, () => box(random() * 8 - 4, random() * 8 - 4, 0.3 + random() * 2, 0.3 + random() * 2))), out = at(place);
+      assert.ok(out && place.boxes.every(({ a, b }) => Math.hypot(out.x - Math.min(b[0], Math.max(a[0], out.x)), out.z - Math.min(b[2], Math.max(a[2], out.z))) >= WALK.round), `heap ${heap}`);
+    }
+  },
   async 'the client of a room leaves a line that went silent, and calls again'() {
     const { joinRoom } = await import(pathToFileURL(script('game/templates/cloudflare/client/online.ts')));
     const lines = [], before = globalThis.WebSocket;
@@ -1010,6 +1032,24 @@ save("walker.glb")
     const free = [few.take().id, few.take().id, few.take().id];
     assert.deepEqual([new Set(free).size, free.includes(first.id)], [3, false], 'nothing in use is given out while others are free');
     assert.equal(few.take(), first, 'a full pool takes back the oldest');
+  },
+  'the accounts of the Cloudflare server hold against the attacks, and the test sees a guard that is gone'() {
+    const server = join(work, 'accounts');
+    cpSync(script('game/templates/cloudflare'), server, { recursive: true, filter: (f) => !/node_modules|\.wrangler/.test(f) });
+    const check = () => run(process.execPath, ['account.test.mjs'], server), good = check();
+    assert.equal(good.status, 0, good.out + good.err);
+    const file = join(server, 'src/account.ts'), text = readFileSync(file, 'utf8');
+    for (const [guard, gone] of [['c.challenge !== challenge ||', ''], ['AND tries < ?', 'AND ? > 0'], ['> LIMITS.fresh', '> Infinity'], ["DB.prepare('DELETE FROM saves WHERE player = ?').bind(id), ", '']]) {
+      assert.ok(text.includes(guard), guard);
+      writeFileSync(file, text.replace(guard, gone));
+      assert.equal(check().status, 1, `without ${guard}`);
+    }
+  },
+  'the rules of playing together, and the names, hold without a server'() {
+    for (const file of ['test-rules.mjs', 'names.test.mjs']) {
+      const r = run(process.execPath, [file], script('game/templates/cloudflare'));
+      assert.equal(r.status, 0, r.out + r.err);
+    }
   },
   'the Cloudflare server keeps saves and refuses impossible moves, without an account'() {
     const server = join(work, 'server');
