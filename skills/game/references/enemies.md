@@ -1,6 +1,6 @@
 # Enemies that fight fair
 
-Read this when enemies see, hide, aim or shoot. Enemies that only chase the player need only
+Read this when enemies see, hide, aim or shoot. Blades, fists and a big foe: `combat.md`. Enemies that only chase the player need only
 "Around walls" at the end.
 
 ```bash
@@ -44,7 +44,11 @@ stepGuards(s.guards, s.player, clear, emit, NOISE[s.player.pace]);
 - Each sound starts the 4 s of the search anew. Then it goes back on patrol.
 - Your `sim.ts` walks it to `known`.
 
-There is one source of sound, the player, and no echo or way round a corner. Light does not give the player away.
+There is one source of sound, the player, and no echo or way round a corner.
+
+**Light and stance:** with `hear.ts` beside it, `giveAway(pace, light, lamp)` is the fifth value and also sets how far the guards see: 10 m in full light, 3.5 m in the dark, 60 percent of it in a crouch, 18 m with a lamp in the hand.
+It changes `GUARD` for all, so it is for one player. `light` is yours: ask the lamps, not the picture.
+Measured on 300 m at night past 14 posts: 1.3 meetings in a crouch, 2.2 walking, 6.5 walking with a lamp. `tests/hear.ts` also prints the seconds between two meetings. Put your own places in.
 
 ## A table, a tree or a plan
 
