@@ -89,6 +89,8 @@ const checks = {
   async 'a save is kept, checked and not overwritten'() {
     const a = await guest(), b = await guest();
     assert.match(a.first.headers.get('set-cookie'), /HttpOnly; Secure; SameSite=Strict/);
+    const from = async (site) => (await fetch(`${base}/api/save`, { headers: { 'sec-fetch-site': site } })).headers.has('set-cookie');
+    assert.deepEqual([await from('same-origin'), await from('cross-site')], [true, false], 'a link on another site takes no cookie away');
     assert.deepEqual(await a.first.json(), { rev: 0, data: null });
     assert.deepEqual(await (await a.put(0, { level: 3, coins: 7, admin: true })).json(), { rev: 1 });
     assert.deepEqual(await (await a.call('GET')).json(), { rev: 1, data: { level: 3, coins: 7 } }, 'unknown fields are dropped');

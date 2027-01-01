@@ -29,7 +29,9 @@ async function save(request: Request, env: Env) {
 
   if (request.method === 'GET') {   // the first call makes a guest, without an account and without a row
     const token = player?.token ?? crypto.getRandomValues(new Uint8Array(32)).toHex();
-    return reply(shown(player && await read()), 200, { 'set-cookie': cookie(token, 400) });
+    // A link on another site comes without the cookie. A new one would take the old one's place, and the save with it.
+    const ours = ['same-origin', null].includes(request.headers.get('sec-fetch-site'));
+    return reply(shown(player && await read()), 200, ours ? { 'set-cookie': cookie(token, 400) } : {});
   }
   if (!player) return reply({ error: 'load the save first' }, 401);
   if (request.method === 'DELETE') {

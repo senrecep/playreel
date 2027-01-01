@@ -34,7 +34,7 @@ Each save has a number, and only who knows the last one may write. When both dev
 |---|---|
 | The tables leak | Sessions, codes and counted addresses are hashes. Mail addresses and saves are not |
 | A code is guessed or read along | 8 digits, 5 tries, 10 minutes, once, only in the browser that asked |
-| Another site acts for the player | `SameSite=Strict`, `Origin` compared |
+| Another site acts for the player | `SameSite=Strict`, `Origin` compared; a link from there sets no new guest cookie over the old one |
 | One person uses up what all share, or the codes of another | A smaller limit per address before each shared one |
 | A passkey answer is bent or sent again | One challenge, one answer; site, presence, signature and counter checked |
 | A forgotten session | 90 days; after 15 minutes no export, no delete, no new passkey |
