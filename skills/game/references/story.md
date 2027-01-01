@@ -43,7 +43,7 @@ A player who runs and turns the mouse misses a scene that a tester, standing sti
 
 ## One line at the right moment
 
-A rule that the player cannot see is told once, when it has hit him for the second time. Not in the first scene, where he has no question yet: "A rule that nobody sees" in `clear.md`.
+A rule that the player cannot see is told once, when it has hit him for the second time. "A rule that nobody sees" in `clear.md`.
 
 ## Saves
 

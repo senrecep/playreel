@@ -118,4 +118,4 @@ for (let seed = 1; seed <= 200; seed++) {
 const wins = (foe: Foe, read: boolean) => Array.from({ length: 500 }, (_, i) => duel(i + 1, (s) => choose(s, foe, read), foe)).filter((s) => s.winner === 0).length / 500;
 const weak = { ...FOE, hp: 30 }, sign = { reads: wins(FOE, true), blind: wins(FOE, false), readsWeak: wins(weak, true), blindWeak: wins(weak, false) };
 console.log(JSON.stringify(sign));
-assert(sign.reads - sign.blind > 0.15, 'to read the sign of the foe must pay. Make its moves differ more, or give it more health');
+assert(sign.reads - sign.blind > 0.15, 'to read the sign of the foe must pay');

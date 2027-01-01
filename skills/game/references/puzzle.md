@@ -60,11 +60,11 @@ cp "$R"/src/{drag,drag-page,hint,hint-light}.ts src/ && cp "$R"/tests/drag*.ts t
 
 To play it, put this into `src/main.ts`: `import { createDrag } from './drag-page.ts'; import { reveal } from './loading.ts'; createDrag(document.body, Date.now()); reveal(false);`
 
-- **One function:** `canPlace` is the rule. `aim` turns the place of the finger into a cell and asks it. The picture draws that `spot`, and letting go uses the same one.
+- **One function:** `canPlace` is the rule. `aim` turns the place of the finger into a cell and asks it. The picture draws that `spot`, and `drop` takes the same one.
 - **The finger hides the piece**, so it floats 2 cells higher. Then the last row needs room below the board: put the tray there.
 - **Pull in:** a place that fits within 0.8 of a cell is taken.
 - **A call, a lost window:** the piece goes back to its slot. It never falls where it was.
-- **Upright and on its side:** the tray stands below or beside, by CSS alone. The rules count in cells, so the phone can be turned in the middle of a round. Tried at 390x844, 744x340 and 1440x900 in Chromium, not on a real phone.
+- **Upright and on its side:** the tray stands below or beside, by CSS alone. The rules count in cells, so the phone can be turned in the middle of a round. Tried in Chromium at 390x844, 744x340 and 1440x900, not on a phone.
 - **With keys:** a number takes a piece, the arrows move it, Space puts it down.
 - No menu, save or replay: for those move the state into `sim.ts`.
 
@@ -111,10 +111,9 @@ Rules and a test, without a page to play. `CARDS` and `RULES` in `turns.ts` are 
 
 ### A foe that shows its next move
 
-`deal([deck, []], seed, FOE)` gives the other side a table of moves in place of cards. `state.next` names what it will do when the turn ends, and `threat(state)` the health that this costs with the guard of now: draw both above its head. After `'end'` the foe acts, and the player is next again.
+`deal([deck, []], seed, FOE)` gives the other side a table of moves in place of cards. A foe of your own goes to `apply` and `threat` too. `state.next` names what it will do when the turn ends, and `threat(state)` the health that this costs with the guard of now: draw both above its head. After `'end'` the foe acts, and the player is next again.
 
-- **To read it must pay.** Two players who choose equally well, one sees the sign and one reckons with the mean: 80 against 49 percent of 500 duels. The same foe with 30 health instead of 100: 100 against 98, so there the sign is only decoration. `tests/turns.ts` holds the difference above 15 points. Run it after each change of `FOE`.
-- Moves that differ much make the sign worth reading: one heavy hit, one light one, one turn of guard.
+- **To read it must pay.** Two players who choose equally well, one sees the sign and one reckons with the mean: 80 against 49 percent of 500 duels. The same foe with 30 health instead of 100: 100 against 98, so there the sign is only decoration. `tests/turns.ts` holds the difference above 15 points.
 - The card that says why the duel was lost: `clear.md`. Not there: several foes, a plan over several turns, a page to play.
 
 ## Against the computer
