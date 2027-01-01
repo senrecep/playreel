@@ -26,16 +26,22 @@ function holds(best: any, day: string): best is Best {
 /** One try at the round of the day. Start the game with `sim.reset(daily.seed)`. `kept` is what `best` gave the last time, read from storage. */
 export function createDaily(day: string, kept?: unknown) {
   const seed = daySeed(day), recorder = createRecorder(seed), old = holds(kept, day) ? kept : undefined, ghost = new Sim(seed), way = old && playBack(ghost, { seed, log: old.round.log });
+  let begun = false; // Else the ghost runs off while this player still reads the title, or beside a round that goes on from a save.
   return {
     seed,
-    /** The state of the best round at this same step, to draw pale. It stands still at its end. */
-    ghost: old && ((): State => ghost.state),
-    /** Together with each step of the real round. */
-    step(input: Input): void { recorder.step(input); way?.next(); ghost.events.length = 0; },
-    /** At the end of the round: what to keep. The old one stays when it was better. */
-    best({ score, time }: State): Best {
+    /** The state of the best round at this same step, to draw pale. It stands still at its end. Nothing before the round begins. */
+    ghost: old && ((): State | undefined => (begun ? ghost.state : undefined)),
+    /** Right before each step of the real round, which is still in the state `s`. */
+    step(input: Input, s: State): void {
+      if (!(begun ||= input.start && s.phase !== 'playing')) return;
+      recorder.step(input);
+      way?.next();
+      ghost.events.length = 0;
+    },
+    /** At the end of the round: what to keep. The old one stays when it was better, or when the new one cannot be played again: after a reload it went on from a save, and its beginning is missing. */
+    best({ score, time }: State): Best | undefined {
       const now = { day, score, time, round: { seed, log: recorder.replay().log.filter((e) => 'steps' in e) } };
-      return old && !beats(now, old) ? old : now;
+      return (old && !beats(now, old)) || !holds(now, day) ? old : now;
     },
   };
 }

@@ -66,16 +66,27 @@ cp "$R"/src/daily.ts src/ && cp "$R"/tests/daily.ts tests/ && node tests/daily.t
 ```
 
 ```ts
-const day = new Date().toISOString().slice(0, 10);   // once, when the round begins: the day of UTC is the same everywhere
-let daily = createDaily(day, kept);                  // `kept`: the last `best`, from createSaves with a key of its own
-sim.reset(daily.seed);
-const readAll = () => { const input = read(); daily.step(input); return input; };   // give this to createHarness in place of `read`
-// in the loop: draw daily.ghost?.() pale. When the round is over: save daily.best(sim.state), then a new createDaily and sim.reset
+// main.ts, in place of `const sim = ...`
+const day = new Date().toISOString().slice(0, 10);   // the day of UTC is the same everywhere
+const saves = createSaves<Best>({ key: `daily:${location.pathname}`, version: 1, upgrades: {}, valid: (b): b is Best => !!b?.round });
+const begin = () => { const kept = saves.load(); return createDaily(day, 'data' in kept ? kept.data : undefined); };
+let daily = begin();
+const sim = new Sim(daily.seed), read = createInput();
+const readAll = () => {   // for createHarness, in place of createInput()
+  const input = read();
+  if (input.start && sim.state.phase !== 'playing') { daily = begin(); sim.reset(daily.seed); }   // the first round, the next one, and "Start again"
+  daily.step(input, sim.state);
+  return input;
+};
+// in the loop: draw daily.ghost?.() pale. At the event that ends the round:
+const best = daily.best(sim.state);
+if (best) saves.save(best);
 ```
 
 - A ghost is no film but a seed and the inputs, played again by the same rules. 46 seconds of a bot that turns all the time took 31 KB, 6 seconds of a calm one 0.4 KB.
 - **After an update** with other rules or numbers the old inputs give another round. So `createDaily` plays the saved one to its end first, and drops it when it does not reach its own score.
-- **"Start again" in the menu** and the restart in `sim.ts` take a new seed. For a round of the day both have to take `daily.seed`.
+- **After a reload** the harness goes on in the middle of a round. That round is not kept, because its beginning is missing, and it has no ghost.
+- "Save replay" of the panel is right only for the first round after loading: it does not know of the new seed.
 - What is better stands in `beats`. A list with others needs a server that plays the inputs again: `cloudflare.md`.
 
-Tested in Node with the rules of the starter. The lines above were not run in a page.
+Tested in Node with the rules of the starter, and these lines once in its page in Chromium: after a wait on the title, after a reload, and on from a save.
