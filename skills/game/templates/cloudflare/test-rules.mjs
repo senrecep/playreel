@@ -1,11 +1,12 @@
 // The rules of playing together, without the server and npm install. Run: node test-rules.mjs
 import assert from 'node:assert/strict';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { shareWorld } from './client/coop.ts';
 import { joinRoom } from './client/online.ts';
 import { createOther, createSelf } from './client/smooth.ts';
 import { GAMES, LAMPS } from './src/games.ts';
 import { addressOf, allow } from './src/limits.ts';
-import { FIRST, lockOf, opens, readPlayer, readSetup, readText, startOf } from './src/lobby.ts';
+import { DOOR, FIRST, lockOf, opens, readPlayer, readSetup, readText, startOf, whoGoes } from './src/lobby.ts';
 import { begin, dueAt, pause, resume, seenBy, step } from './src/match.ts';
 
 const dice = (n) => () => (n = (n * 16807) % 2147483647) / 2147483647;
@@ -21,10 +22,22 @@ const checks = {
     assert.ok(a.hash !== b.hash && !JSON.stringify(a).includes('sesame'));
     assert.deepEqual([await opens(a, 'sesame'), await opens(a, 'Sesame'), await opens(a, null)], [true, false, false]);
     for (const bad of [{ seats: 9 }, { game: 'toString' }, { game: ['coins'] }, { title: '<b>' }, { late: 1 }]) assert.equal(readSetup({ ...FIRST, ...bad }), null);
-    assert.deepEqual([readText('Zoë 2'), readText('a\u202eb'), readText('Sh1t, all in!')], ['Zoë 2', null, null]);
+    for (const good of ['Zoë 2', 'DJ Вася', 'Παρέα', 'Tối nay', 'हिन्दी']) assert.equal(readText(good), good);
+    // Turned, rude, rude in wide letters, a Cyrillic letter in a Latin word, a pile of marks.
+    for (const bad of ['a\u202eb', 'Sh1t, all in!', '\uff46\uff55\uff43\uff4b', 'fu\u0441k you', `z${'\u0301'.repeat(10)}`]) assert.equal(readText(bad), null, bad);
     assert.deepEqual(['Zoë 2', 'admin', 'cock69', null].map(readPlayer), ['Zoë 2', '', '', '']);
     const some = startOf(null, [1, 2], [1, 2, 3], 2, 0), all = startOf(some, [1, 2, 3], [1, 2, 3], 2, 1000);
     assert.deepEqual([some.at, all.at, startOf(all, [1, 2, 3], [1, 2, 3], 2, 2000).at, startOf(all, [1], [1], 2, 3000)], [30_000, 4000, 4000, null]);
+  },
+  'nobody holds the door shut by standing in it'() {
+    const door = [], come = (player, address, at) => { const me = { player, address, at }, go = whoGoes(door, me); for (const w of go) door.splice(door.indexOf(w), 1); door.push(me); return go.map((w) => w.player); };
+    for (let i = 0; i < 100; i++) come(`same`, 'a', i);
+    assert.equal(door.length, 1, 'one line for one person');
+    for (let i = 0; i < 100; i++) come(`a${i}`, 'a', 100 + i);
+    assert.deepEqual([door.length, come('friend', 'b', 200)], [DOOR.home, []], 'a crowd of one address sends away only its own');
+    for (const home of 'cdef') for (let i = 0; i < 9; i++) come(home + i, home, 300 + i);
+    assert.equal(door.length, DOOR.all);
+    assert.deepEqual(come('late', 'g', 1).length, 1, 'there is a place for the next one');
   },
   'a match has an end, and its clock stands while nobody is there'() {
     const here = [1, 2, 3], m = begin('coins', here, 0, dice(7)), left = begin('coins', here, 0), night = 9e6;
@@ -110,6 +123,22 @@ const checks = {
     }
     assert.deepEqual([...two.map((t) => t.world.door), asked], [true, true, 1], 'one lamp was one wish');
     assert.throws(() => two[0].share.hear({ lamp0: true }), /does not know lamp1/);
+  },
+  async 'who stands still sends nothing, until the room has him elsewhere'() {
+    const { WebSocket } = globalThis, sent = [];
+    let line;
+    Object.assign(globalThis, { location: { origin: '' }, WebSocket: class { readyState = 1; constructor() { line = this; } send(text) { sent.push(JSON.parse(text)); } close() {} } });
+    try {
+      const room = joinRoom('room1', { message() {}, lost() {} }), stand = async (x) => { for (let i = 0; i < 20; i++) { room.move(x, 50); await sleep(16); } return sent.splice(0).map((m) => m.x); };
+      assert.deepEqual([await stand(50), await stand(51), await stand(51)], [[50], [51], []]);
+      line.onmessage({ data: '{"t":"back","x":50,"y":50}' });
+      assert.deepEqual(await stand(51), [51]);
+      line.readyState = 3;   // the line is down: it was not said
+      await stand(52);
+      line.readyState = 1;
+      assert.deepEqual(await stand(52), [52]);
+      room.leave();
+    } finally { globalThis.WebSocket = WebSocket; }
   },
   'a hidden tab with one timer a minute keeps its line'() {
     const { WebSocket, setInterval } = globalThis, clock = Date.now;

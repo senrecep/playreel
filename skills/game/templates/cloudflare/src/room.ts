@@ -2,12 +2,12 @@
 import { DurableObject } from 'cloudflare:workers';
 import { GAMES } from './games.ts';
 import { allow, type Book } from './limits.ts';
-import { FIRST, TRIES, isWord, lockOf, opens, readPlayer, readSetup, startOf, type Lock, type Setup, type Start } from './lobby.ts';
+import { FIRST, TRIES, isWord, lockOf, opens, readPlayer, readSetup, startOf, whoGoes, type Lock, type Setup, type Start } from './lobby.ts';
 import { begin, dueAt, pause, resume, runs, seenBy, step, type Game, type Match } from './match.ts';
 import { RULES, canMove, reachNow } from './rules.ts';
 
-/** Kept on the socket while the room sleeps, and stored with its limits when the player goes. Seat 0 waits at the door. */
-interface Seat { player: string; name: string; seat: number; x: number; y: number; left: number; at: number; stored: number; second: number; count: number; minute: number; words: number }
+/** Kept on the socket while the room sleeps, and stored with its limits when the player goes. Seat 0 waits at the door, and only there its address is known. */
+interface Seat { player: string; name: string; seat: number; x: number; y: number; left: number; at: number; stored: number; second: number; count: number; minute: number; words: number; address?: string }
 /** The rest, in one stored row. `gone`: when a seat was left. */
 interface Kept {
   code: string; setup: Setup; lock: Lock | null; host: number; ready: number[]; start: Start | null; match: Match | null;
@@ -44,8 +44,10 @@ export class Room extends DurableObject<Env> {
     const me: Seat = { player, name: readPlayer(url.searchParams.get('name')), seat: 0, ...RULES.start, left: RULES.reach, at: now, stored: now, second: 0, count: 0, minute: 0, words: 0 };
     k.code = url.pathname.split('/').pop()!;
     if (!k.lock || old || k.invited.includes(player)) this.#join(ws, me);   // who was in before needs no password
-    else if (this.ctx.getWebSockets().length > RULES.players + 30) this.#leave(ws, 'full');   // a crowd at the door keeps out no friend
     else {
+      me.address = request.headers.get('x-address')!;
+      const door = this.#all().filter(([, s]) => !s.seat).map(([other, s]) => ({ ...s, other }));
+      for (const { other, player: who } of whoGoes(door, { ...me, other: ws })) this.#leave(other, who === player ? 'opened elsewhere' : 'full');
       ws.serializeAttachment(me);
       ws.send('{"t":"word"}');
     }
@@ -60,7 +62,7 @@ export class Room extends DurableObject<Env> {
     const old = this.#stored(me.player), here = this.#here(now);
     if (!(old && here.includes(old.seat)) && here.length >= k.setup.seats) return this.#leave(ws, 'full');
     if (!old && !k.setup.late && runs(k.match)) return this.#leave(ws, 'begun');
-    me = old ? { ...old, name: me.name, left: reachNow(old.left, now - old.at), at: now, stored: now } : { ...me, seat: ++k.seats };
+    me = old ? { ...old, name: me.name, left: reachNow(old.left, now - old.at), at: now, stored: now } : { ...me, seat: ++k.seats, address: undefined };
     delete k.gone[me.seat];
     ws.serializeAttachment(me);
     this.#store(me);
@@ -88,7 +90,7 @@ export class Room extends DurableObject<Env> {
 
   async #knock(ws: WebSocket, me: Seat, word: unknown, now: number) {
     const k = this.#kept;
-    if (!allow(k.tries, me.player, now, TRIES.own, 60_000) || !allow(k.tries, 'all', now, TRIES.all, 60_000)) return this.#leave(ws, 'too many tries');
+    if (!allow(k.tries, me.player, now, TRIES.own, 60_000) || !allow(k.tries, me.address!, now, TRIES.home, 60_000) || !allow(k.tries, 'all', now, TRIES.all, 60_000)) return this.#leave(ws, 'too many tries');
     this.ctx.storage.kv.put('room', k);
     const open = !k.lock || await opens(k.lock, word);
     if (ws.deserializeAttachment()?.seat !== 0) return;   // gone meanwhile, or in by a second click
@@ -188,9 +190,8 @@ export class Room extends DurableObject<Env> {
   }
 
   /** A socket without an attachment has been sent away. */
-  #seats() {
-    return this.ctx.getWebSockets().map((ws) => [ws, ws.deserializeAttachment()] as [WebSocket, Seat | null]).filter((pair): pair is [WebSocket, Seat] => !!pair[1]?.seat);
-  }
+  #all() { return this.ctx.getWebSockets().map((ws) => [ws, ws.deserializeAttachment()] as [WebSocket, Seat | null]).filter((pair): pair is [WebSocket, Seat] => !!pair[1]); }
+  #seats() { return this.#all().filter(([, s]) => s.seat); }
   /** With those who lost the line a moment ago. */
   #here(now: number) {
     return [...this.#seats().map(([, s]) => s.seat), ...Object.entries(this.#kept.gone).filter(([, at]) => now - at < GRACE_MS).map(([seat]) => +seat)];

@@ -1,10 +1,9 @@
 // One object for all: who is online, open rooms, invitations.
 import { DurableObject } from 'cloudflare:workers';
 import { allow, type Book } from './limits.ts';
-import { readPlayer, type Setup } from './lobby.ts';
+import { readPlayer, type Open } from './lobby.ts';
 
 interface Guest { player: string; address: string; id: string; name: string; minute: number; words: number }
-export type Open = Pick<Setup, 'title' | 'game' | 'seats'> & { people: number; locked: boolean; open: boolean };
 
 const LISTS_MS = 1000;   // a list that changes all the time keeps the hall awake
 const SHOWN = 50, FULL = 500, MAX_WORDS = 30;

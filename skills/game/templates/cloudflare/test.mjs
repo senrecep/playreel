@@ -1,7 +1,7 @@
 // Starts the server on this computer, without an account, and plays against it. Run: npm run check
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { joinRoom } from './client/online.ts';
 import { friend } from './friend.mjs';
-import { FIRST, TRIES } from './src/lobby.ts';
+import { DOOR, FIRST, TRIES } from './src/lobby.ts';
 import { RULES } from './src/rules.ts';
 
 const here = import.meta.dirname, windows = process.platform === 'win32';
@@ -201,6 +201,23 @@ const checks = {
     assert.ok(inside.got.findLast(is('room')).locked, 'only the host opens the lock');
     for (const s of [host, inside]) s.ws.close();
     await bob.until((m) => m.rooms?.length === 0, 'no row for an empty room');
+  },
+  async 'a crowd at the door and its wrong words keep out no friend'() {
+    const host = await enter('crowd', await guest()), door = [];
+    host.say({ t: 'set', ...FIRST, word: 'sesame' });
+    await host.until((m) => m.locked, 'the lock');
+    for (let i = 0; i <= DOOR.home; i++) {   // a new cookie each time, all from one address
+      door.push(await socket('crowd', { cookie: `__Host-player=${randomBytes(32).toString('hex')}`, 'cf-connecting-ip': '203.0.113.1' }));
+      await door[i].until(is('word'), 'the question');
+    }
+    assert.equal((await door[0].until(is('end'), 'the longest wait ends')).why, 'full');
+    for (const s of door.slice(1, 6)) for (let i = 0; i < TRIES.own; i++) s.say({ t: 'word', word: 'wrong' });
+    await door[5].until(is('end'), 'the share of this address is used up');
+    const friend = await socket('crowd', { cookie: (await guest()).cookie });
+    await friend.until(is('word'), 'the question');
+    friend.say({ t: 'word', word: 'sesame' });
+    await friend.until(is('welcome'), 'a friend with the right word');
+    for (const s of [host, friend, ...door]) s.ws.close();
   },
   async 'two small games in one room, and a match outlives a lost line and a fallen server'() {
     const ann = await friend(base, 'friends', 'Ann'), bob = await friend(base, 'friends', 'Bob'), cem = await friend(base, 'friends', 'Cem');

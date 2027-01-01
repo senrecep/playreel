@@ -1,4 +1,4 @@
-// The small games a room can play. **Change this first.** A new one is a new row here and nowhere else.
+// The small games a room can play. **Change this first.** A new one is a new row here. Only the player of friend.mjs needs to be told where to go in it: `goal()` there.
 import type { Game } from './match.ts';
 import { RULES, type Point } from './rules.ts';
 

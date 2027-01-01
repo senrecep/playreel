@@ -50,11 +50,19 @@ Scores and statistics are for you to add when the table above says so.
 `check` starts the server on this computer, without an account, and plays against it. Then `npm run build` in the game,
 `npm run dev` in `server`, and open `http://127.0.0.1:8787`.
 
+**While you work on the game** Vite serves the page, and Vite has no `/api`: it answers with the HTML of the page, and no room opens. Hand those calls on in `vite.config.ts`, beside `plugins`:
+
+```ts
+server: { proxy: { '/api': { target: 'http://127.0.0.1:8787', ws: true } } },
+```
+
+Leave `npm run dev` running in `server` too (it wants one build in `dist` first). `npm run dev` and `npm run play` of the game then reach it, with `window.__GAME__`, which the build on port 8787 does not have.
+
 | File | Holds |
 |---|---|
 | `src/rules.ts` | Speed, world size, what a valid save is. The page and the server read the same file |
 | `src/worker.ts` | Who is asking, saves, the door to a room |
-| `src/games.ts` | The small games a room can play. **Change this first** |
+| `src/games.ts` | The small games a room can play. **Change this first**, and `goal()` in `friend.mjs` with it |
 | `src/match.ts`, `src/lobby.ts`, `src/limits.ts` | Rounds and table, password and ready wait, limits of a person. Plain Node |
 | `src/room.ts`, `src/hall.ts` | One room: who is where, which move is allowed, sleep and clean-up. One hall for all: who is online, open rooms, invitations |
 | `client/online.ts`, `client/smooth.ts`, `client/coop.ts` | For the page: joins and comes back after a lost line, draws what is between two messages, friends in one world |
@@ -71,10 +79,12 @@ For stage 1 keep only `name`, `compatibility_date` and `assets` in `wrangler.jso
 Saves from the page:
 
 ```ts
-const { rev, data } = await (await fetch('/api/save')).json();        // the first call also makes the guest
-const r = await fetch('/api/save', { method: 'PUT', body: JSON.stringify({ rev, data: { level: 3, coins: 7 } }) });
-// 200 gives the next rev. 409 gives the save of the other device: ask the player which one to keep.
+const { who, rev, data } = await (await fetch('/api/save')).json();        // the first call also makes the guest. `who`: the account, if one is signed in
+const r = await fetch('/api/save', { method: 'PUT', body: JSON.stringify({ who, rev, data: { level: 3, coins: 7 } }) });
+// 200 gives the next rev. 409 gives the save of the other device: ask the player which one to keep. 401: signed in or out since, load again.
 ```
+
+With accounts, `follow()` of `client/account.ts` takes the place of these lines: `accounts.md`.
 
 Keep the save in the browser as well and send it when a level ends or once a minute, not with every coin.
 
@@ -159,6 +169,7 @@ The template is not for this case: its rooms and its database are Cloudflare's. 
 - **Run** on 2026-12-24, on Linux with Node 26 and wrangler 4.177.0, on one computer without an account: everything `npm run check` prints, the same page in headless
   Chromium with two players, a room that fell asleep after 14 quiet seconds and kept its place, the same room with an interval that did not
   sleep, a score played again in the Worker, and `deploy --dry-run` with and without the preview database.
+- **Run again** on 2027-01-01, with what came since (the hall, passwords, small games, a server that falls, one account on two devices): `npm run check` with Node 24 and 26, and a page in Chromium through the proxy of Vite.
 - **Seen in one published game,** served as files with a small Worker for statistics: the upload without a key, going back to the last version by one API call,
   and rows in Analytics Engine about a minute after they were sent.
 - **Only read:** prices and limits, everything in `cloudflare-publish.md` after the dry run with this template, own domain, `wrangler rollback`, Tunnel, Access, WAF, Turnstile, Email Sending, R2,

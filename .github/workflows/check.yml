@@ -126,6 +126,11 @@ jobs:
       - run: | # the platform game: its rules, its types and the commands of its page
           cp -R skills/game/templates/web platform && cd platform && npm install
           sed -n '/^## A platform game to start from/,/^## Keys/p' ../skills/game/references/levels.md | sed -n '/^```bash/,/^```$/p' | sed '1d;$d' | sed 's#<this skill>#../skills/game#' | bash -e
+      - run: | # the page of a room and the rest of the client, with the types of a game and none of the server
+          cp -R skills/game/templates/web room && cp -R skills/game/templates/cloudflare room/server && cd room && npm install
+          sed -n '/^## A page to start from/,/^## /p' ../skills/game/references/online.md | sed -n '/^```ts/,/^```$/p' | sed '1d;$d' > src/net.ts
+          echo "import '../server/client/account.ts'; import '../server/client/coop.ts';" > src/rest.ts
+          test -s src/net.ts && npx tsc --noEmit
 
   video:
     runs-on: ubuntu-latest
