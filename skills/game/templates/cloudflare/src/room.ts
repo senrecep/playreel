@@ -1,7 +1,7 @@
 // One object per room. It alone knows where everybody is: a client asks to move, the room decides.
 import { DurableObject } from 'cloudflare:workers';
 import { GAMES } from './games.ts';
-import { allow, type Book } from './limits.ts';
+import { allow, prune, type Book } from './limits.ts';
 import { FIRST, TRIES, isWord, lockOf, opens, readPlayer, readSetup, startOf, whoGoes, type Lock, type Row, type Setup, type Start } from './lobby.ts';
 import { begin, dueAt, pause, resume, runs, seenBy, step, type Game, type Match } from './match.ts';
 import { RULES, canMove, reachNow } from './rules.ts';
@@ -90,7 +90,7 @@ export class Room extends DurableObject<Env> {
   async #knock(ws: WebSocket, me: Seat, word: unknown, now: number) {
     const k = this.#kept;
     if (!allow(k.tries, me.player, now, TRIES.own, 60_000) || !allow(k.tries, me.address!, now, TRIES.home, 60_000) || !allow(k.tries, 'all', now, TRIES.all, 60_000)) return this.#leave(ws, 'too many tries');
-    this.ctx.storage.kv.put('room', k);
+    this.#settle(now);   // it stores the tries, and wakes up to forget them
     const open = !k.lock || await opens(k.lock, word);
     if (ws.deserializeAttachment()?.seat !== 0) return;   // gone meanwhile, or in by a second click
     if (open) this.#join(ws, me);
@@ -170,7 +170,9 @@ export class Room extends DurableObject<Env> {
       Object.assign(k, { ready: [], start: null });
     }
     const due = Math.min(k.start?.at ?? Infinity, dueAt(k.match), ...Object.values(k.gone).map((at) => at + GRACE_MS).filter((at) => at > now));
-    const wake = k.empty ? k.empty + this.#keep() : due < Infinity ? due : now + this.#keep();   // the last: all lines lost without a word
+    prune(k.tries, now, 60_000);
+    const forget = Math.min(...Object.values(k.tries).flat()) + 60_000;   // who tried a word, and from where
+    const wake = Math.min(forget, k.empty ? k.empty + this.#keep() : due < Infinity ? due : now + this.#keep());   // the last: all lines lost without a word
     if (wake !== this.#alarm) void this.ctx.storage.setAlarm(this.#alarm = wake);
     k.seen = now;
     this.#post();

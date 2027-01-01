@@ -52,10 +52,14 @@ export class Hall extends DurableObject<Env> {
     const book = kv.get<Book>('calls') ?? {}, may = (key: string, many: number) => allow(book, key, now, many, 60_000);
     const ok = may(`${me.player}>${to}`, CALLS.same) && may(me.player, CALLS.from) && may(`>${to}`, CALLS.to);
     kv.put('calls', book);   // or a nap of the hall would empty the limits
+    void this.ctx.storage.setAlarm(now + 60_000);
     if (!ok || !(await this.env.ROOM.getByName(code).invite(me.player, to))) return false;
     find()?.[0].send(JSON.stringify({ t: 'call', from: me.name, code }));
     return true;
   }
+
+  /** A minute after the last invitation: who asked whom is nobody's business any more. */
+  alarm() { this.ctx.storage.kv.delete('calls'); }
 
   webSocketClose(ws: WebSocket) { this.#end(ws); }
   webSocketError(ws: WebSocket) { this.#end(ws); }

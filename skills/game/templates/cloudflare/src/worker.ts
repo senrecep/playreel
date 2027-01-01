@@ -1,5 +1,5 @@
 // The API next to the static files. It runs only for addresses that are not a file of the game.
-import { account, signedIn, tidy } from './account.ts';
+import { account, signedIn, tidy, type Bindings } from './account.ts';
 import { feedback } from './feedback.ts';
 import { addressOf } from './limits.ts';
 import { RULES, readSave } from './rules.ts';
@@ -55,7 +55,7 @@ async function save(request: Request, env: Env) {
 }
 
 /** The door to a room or the hall. It tells them who it is, never the page. */
-async function enter(request: Request, env: Env, url: URL, address: string, to: { fetch(request: Request): Promise<Response> }) {
+async function enter(request: Request, env: Env & Bindings, url: URL, address: string, to: { fetch(request: Request): Promise<Response> }) {
   if (request.headers.get('upgrade') !== 'websocket') return reply({ error: 'websocket only' }, 426);
   if (url.searchParams.get('v') !== String(RULES.protocol)) {
     // A page cannot read the status of a refused socket. So open it, say why, and close it.
@@ -69,7 +69,7 @@ async function enter(request: Request, env: Env, url: URL, address: string, to: 
   if (!player) return reply({ error: 'load the save first' }, 401);
   const inside = new Request(request);
   inside.headers.set('x-player', player.id);   // replaces what the client may have sent
-  inside.headers.set('x-address', await hash(address));
+  inside.headers.set('x-address', await hash(`${env.HUMAN_SECRET} ${address}`));   // without accounts there is no secret, and who reads it can try out all addresses
   return to.fetch(inside);
 }
 

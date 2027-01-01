@@ -3,9 +3,13 @@
 /** When each key was let through. Store it. */
 export type Book = Record<string, number[]>;
 
+export function prune(book: Book, now: number, ms: number): void {
+  for (const k in book) if (!(book[k] = book[k].filter((at) => now - at < ms)).length) delete book[k];
+}
+
 /** At most `many` within `ms` for this key. False: too many. */
 export function allow(book: Book, key: string, now: number, many: number, ms: number): boolean {
-  for (const k in book) if (!(book[k] = book[k].filter((at) => now - at < ms)).length) delete book[k];
+  prune(book, now, ms);
   if ((book[key]?.length ?? 0) >= many) return false;
   (book[key] ??= []).push(now);
   return true;

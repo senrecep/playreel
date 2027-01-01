@@ -62,7 +62,7 @@ An `onclick` in the HTML is dead under this rule: give the button a listener in 
 ## The privacy page
 
 It says who answers for the data and how to reach him; what is kept, why and how long (address and keys until delete, sessions 90 days, feedback a year, what was typed to sign in and hashed addresses a day); who carries it (Cloudflare, the mail service);
-how to get and delete it; that a room keeps the place of a player until a day after the last one left; that D1 can bring deleted rows back for 7 to 30 days. **A lawyer has to read it.**
+how to get and delete it; that a room keeps the place of a player, and who was asked in, until a day after the last one left; that who invited whom, and the hashed address of who tries a password, stay a minute, and that of a host while his room is in the hall; that D1 can bring deleted rows back for 7 to 30 days. **A lawyer has to read it.**
 
 ## What was run
 

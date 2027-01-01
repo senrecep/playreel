@@ -16,7 +16,7 @@ const all = readdirSync(join(root, 'skills'), { recursive: true }).map((f) => f.
 const skills = readdirSync(join(root, 'skills')).filter((n) => !n.startsWith('.')), read = (...path) => readFileSync(join(root, 'skills', ...path), 'utf8');
 const plain = (text) => text.replace(/\s+/g, ' ').replace(/[`*]/g, ''); // how a title reads when somebody quotes it
 const run = (command, args, cwd = work) => {
-  const r = spawnSync(command, args, { cwd, encoding: 'utf8', timeout: 120_000, shell: false });
+  const r = spawnSync(command, args, { cwd, encoding: 'utf8', timeout: 240_000, shell: false });
   if (r.error) throw r.error;
   return { status: r.status, out: r.stdout, err: r.stderr };
 };

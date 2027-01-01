@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { joinRoom } from './client/online.ts';
 import { friend } from './friend.mjs';
@@ -48,6 +49,13 @@ const stop = () => {
   if (windows) spawnSync('taskkill', ['/pid', String(server.pid), '/t', '/f']);
   else try { process.kill(-server.pid); } catch { /* it has already ended */ }
 };
+
+/** All that the rooms and the hall have stored. */
+const stored = () => readdirSync(join(work, 'state'), { recursive: true }).filter((f) => /(Room|Hall).*\.sqlite$/.test(f)).map((f) => {
+  const db = new DatabaseSync(join(work, 'state', f), { readOnly: true });
+  try { return db.prepare('SELECT key, value FROM _cf_KV').all().map((row) => `${row.key} ${Buffer.from(row.value).toString('latin1')}`).join('\n'); } catch { return ''; } finally { db.close(); }
+}).join('\n');
+const sha = (text) => createHash('sha256').update(text).digest('hex');
 
 /** A player with their own cookie. */
 async function guest() {
@@ -290,6 +298,24 @@ const checks = {
     const back = await enter('room4', me);
     assert.equal(back.me.x, X + 1, 'the room was deleted although it was empty only for a moment');
     back.ws.close();
+  },
+  async 'a minute later nobody can read who asked whom, or from where a word was tried'() {
+    const a = await guest(), b = await guest(), id = sha(b.cookie.split('=')[1]), ip = '203.0.113.7', address = sha(`secret ${ip}`);
+    const host = await socket('quiet', { cookie: a.cookie, 'cf-connecting-ip': ip }), hall = (who, name) => socket('', { cookie: who.cookie }, `?v=${RULES.protocol}&name=${name}`, 'hall');
+    await host.until(is('welcome'), 'a seat');
+    host.say({ t: 'set', ...FIRST, word: 'sesame' });
+    await host.until((m) => m.locked, 'the lock');
+    const thief = await socket('quiet', { cookie: (await guest()).cookie, 'cf-connecting-ip': ip });
+    await thief.until(is('word'), 'the question');
+    thief.say({ t: 'word', word: 'wrong' });
+    const ann = await hall(a, 'Ann'), bob = await hall(b, 'Bob'), { people } = await ann.until((m) => m.people?.length === 2, 'the list');
+    ann.say({ to: people.find((p) => p.name === 'Bob').id, code: 'quiet' });
+    await bob.until(is('call'), 'the invitation');
+    const kept = () => { const all = stored(); return [all.includes(`>${id}`), all.includes(address), all.includes(sha(ip))]; };
+    await until(() => String(kept()) === 'true,true,false', 'the book and the try, and no address without the secret');
+    await sleep(62_000);
+    assert.deepEqual(kept(), [false, false, false]);
+    for (const s of [host, thief, ann, bob]) s.ws.close();
   },
   async 'too many calls are turned away'() {   // last, because it uses up the minute
     const burst = () => Promise.all(Array.from({ length: 150 }, () => fetch(`${base}/api/save`).then((r) => r.status)));
