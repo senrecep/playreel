@@ -110,10 +110,10 @@ const tests = {
   async 'keys and mail addresses are found before the commit, and their value is not printed'() {
     const { secrets } = await load('game/scripts/secrets.mjs'), key = `gh${'p_'}${'a'.repeat(36)}`, mail = ['someone', 'mail.test'].join('@');
     const found = (line, allow) => secrets(line, allow).map(([, kind]) => kind);
-    for (const line of [key, `-----BEGIN RSA ${'PRIVATE'} KEY-----`, `api_key: "${'x1'.repeat(10)}"`, `eyJ${'a'.repeat(12)}.eyJ${'b'.repeat(12)}.c`, `postgres://me:${['hunter22', 'db.internal'].join('@')}/x`, `redis://:${['hunter22', 'db.internal'].join('@')}`, `AWS_SECRET_ACCESS_${'KEY'}=${'x1'.repeat(20)}`, mail]) assert.ok(found(line).length, line);
-    for (const line of ['three@0.187.0', '@types/node', 'git@github.com:me/it.git', 'you@example.com', 'const password = ask();', 'npm i playwright@1.66.1', 'https://user:${password}@host/', '<img src="hero@2x.png">', 'API_KEY=process.env.API_KEY_2', 'KEY: ${{ secrets.DEPLOY_KEY_2 }}']) assert.deepEqual(found(line), [], line);
+    for (const line of [key, `-----BEGIN RSA ${'PRIVATE'} KEY-----`, `api_key: "${'x1'.repeat(10)}"`, `eyJ${'a'.repeat(12)}.eyJ${'b'.repeat(12)}.c`, `postgres://me:${['hunter22', 'db.internal'].join('@')}/x`, `redis://:${['hunter22', 'db.internal'].join('@')}`, `AWS_SECRET_ACCESS_${'KEY'}=${'x1'.repeat(20)}`, `"vars": { "LEVEL_${'KEY'}": "${'x1'.repeat(10)}" }`, `fetch(url, 're${'_'}${'a1'.repeat(4)}_${'b'.repeat(24)}')`, mail]) assert.ok(found(line).length, line);
+    for (const line of ['three@0.187.0', '@types/node', 'git@github.com:me/it.git', 'you@example.com', 'const password = ask();', 'npm i playwright@1.66.1', 'https://user:${password}@host/', '<img src="hero@2x.png">', 'API_KEY=process.env.API_KEY_2', 'KEY: ${{ secrets.DEPLOY_KEY_2 }}', "const SAVE_KEY = 'my-game-save-v2';"]) assert.deepEqual(found(line), [], line);
     assert.deepEqual(found(mail, [mail]), []);
-    const from = performance.now(); for (const piece of ['x-', 'a.', 'KEY ', 'a://b:']) found(piece.repeat(100_000)); assert.ok(performance.now() - from < 5000, 'one long line of a packed file does not hold the commit up');
+    const from = performance.now(); for (const piece of ['x-', 'a.', 'KEY ', 'KEY="a', 'a://b:']) found(piece.repeat(100_000)); assert.ok(performance.now() - from < 5000, 'one long line of a packed file does not hold the commit up');
     const repo = join(work, 'repo'), script = join(skills, 'game/scripts/secrets.mjs'), git = (...args) => assert.equal(run('git', args, repo).status, 0);
     mkdirSync(repo); git('init', '-q');
     writeFileSync(join(repo, 'good.txt'), 'nothing'); git('add', 'good.txt');
@@ -124,7 +124,7 @@ const tests = {
     assert.equal(run('node', [script], repo).status, 0);
     git('rm', '-q', '--cached', '-f', 'bad.txt'); git('init', '-q', 'other'); git('-C', 'other', '-c', 'user.name=a', '-c', 'user.email=a@example.com', 'commit', '-q', '--allow-empty', '-m', 'x'); git('add', 'other');
     assert.equal(run('node', [script, '--staged'], repo).status, 0, 'a repository inside this one is no file');
-    writeFileSync(join(repo, '.env'), 'A=1'); assert.match(run('node', [script], repo).out, /\.env: a file that holds keys/);
+    for (const name of ['.env', '.dev.vars.preview']) { writeFileSync(join(repo, name), 'A=1'); assert.ok(run('node', [script], repo).out.includes(`${name}: a file that holds keys`), name); }
   },
   'the same rules give one digest, and a changed number is found with its step and its place'() {
     const now = join(work, 'now'), old = join(work, 'old');

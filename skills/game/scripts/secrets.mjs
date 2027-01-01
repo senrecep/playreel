@@ -14,9 +14,11 @@ import { parseArgs } from 'node:util';
 
 const KINDS = {
   'a private key': /-----BEGIN [A-Z ]*PRIVATE KEY/,
-  'a key of a service': /\b(?:AKIA[A-Z\d]{16}|gh[pousr]_\w{36}|github_pat_\w{20}|glpat-[\w-]{20}|npm_\w{36}|sk-[\w-]{20}|[rs]k_live_\w{16}|AIza[\w-]{35}|xox[abprs]-[\w-]{10}|hf_\w{30})/,
+  'a key of a service': /\b(?:AKIA[A-Z\d]{16}|gh[pousr]_\w{36}|github_pat_\w{20}|glpat-[\w-]{20}|npm_\w{36}|sk-[\w-]{20}|[rs]k_live_\w{16}|AIza[\w-]{35}|xox[abprs]-[\w-]{10}|hf_\w{30}|re_[A-Za-z\d]{8}_[A-Za-z\d]{16})/,
   'a signed token': /\beyJ[\w-]{10,}\.eyJ[\w-]{10,}/,
   'a password or a key in quotes': /(?:api[_-]?(?:key|token|secret)|access[_-]?(?:token|key)|client[_-]?secret|secret|password|passwd|account[_-]?id)["']?\s*[:=]\s*["'][\w+/=.-]{16,}["']/i,
+  // Three figures, so that SAVE_KEY = 'my-game-save-v2' is none. The names of the line above are not told twice.
+  'a key in quotes': /(?<!API_|ACCESS_)(?:KEY|TOKEN)["']?\s{0,9}[:=]\s{0,9}["'](?=(?:[^\s"'\d]{0,60}\d){3})[\w+/=.-]{16,}["']/,
   // With a figure in it, so that KEY=process.env.NAME is none.
   'a password or a key without quotes': /\b[A-Z\d_]{0,40}(?:KEY|TOKEN|SECRET|PASSWORD)\s{0,9}[:=]\s{0,9}(?=\S{0,200}\d)[\w+/=-]{16,}\s*$/,
   // Each part has a longest length, or one long line of a packed file takes minutes.
@@ -24,7 +26,7 @@ const KINDS = {
 };
 /** A mail address, and no package with its version, no git@host, no picture@2x and none of the names that exist for examples. */
 const MAIL = /(?<![\w.+/-])(?!git@|noreply@)[\w.+-]+@(?!example\.|users\.noreply\.|\dx\.)(?:[a-z\d-]+\.)+[a-z]{2,}\b/gi;
-const FILES = /(?:^|\/)(?:\.env(?!\.example$|\.sample$)(?:\.[\w-]+)?|id_(?:rsa|ed25519|ecdsa)|credentials\.json|\.dev\.vars|.*\.(?:pem|p12|pfx|keystore))$/;
+const FILES = /(?:^|\/)(?:\.env(?!\.example$|\.sample$)(?:\.[\w-]+)?|id_(?:rsa|ed25519|ecdsa)|credentials\.json|\.dev\.vars(?!\.example$|\.sample$)(?:\.[\w-]+)?|.*\.(?:pem|p12|pfx|keystore))$/;
 
 /** What is wrong with one text, as [line, kind]. */
 export function secrets(text, allow = []) {
