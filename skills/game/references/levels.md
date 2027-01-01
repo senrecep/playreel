@@ -66,7 +66,7 @@ create(): void {
 
 `generate()` learns from a small example which 3x3 pieces fit together. The idea is from WaveFunctionCollapse by mxgmn (MIT). It knows nothing
 about a way through, so always run `longestWay()` and drop what fails: of 100 maps with rooms and corridors 21 were usable, of an island with a closed edge none. Treat everything outside the map as wall,
-because open ground can touch the edge. The same under the ground in 3D: "no room here" does not say "rock here". A hopping walker went through a wall and rose to the sand, and random keys found it in the 13th run.
+because open ground can touch the edge. The same under the ground in 3D: "no room here" does not say "rock here". In one game a hopping walker went through a wall and came out on top of the land. Random keys found it in the 13th run.
 
 A place that is laid out anew from a seed changes only while the player is outside. Its first room is the same each time, because he stands in it or looks into it.
 
@@ -92,8 +92,8 @@ it went through a spot of 40 by 20 cm, and of 150 imitated players 1 got up.
 - **A rule changed for one place is changed everywhere.** Send the same thousands of random walks over the whole map with the old rule and the new one, and compare falls, stops and places nobody leaves. A repair of
   invisible stops at one edge raised the deep falls elsewhere from 271 to 619 in 31,328 walks. Before you change a rule, move it out unchanged and run old and new side by side on random input
   until nothing differs. Afterwards every difference is one you wanted. Then take its parts out one by one: a part that changes no number goes.
-- **Count the map before you set a limit.** Which ways does each degree of slope close? One degree above the limit closed nothing there, one below closed a way. No taste finds that.
-- **Before you forbid, measure the way out.** Crawling up was "the way out" of the steep faces, and the longest took 11 minutes. Then write one rule against all tricks, such as "no speed is won there", and not one for each key.
+- **Count the map before you set a limit.** Which ways does each degree of slope close? In one game a limit one degree higher changed nothing, and one degree lower closed a way. No taste finds that.
+- **Before you forbid, measure the way out.** In one game crawling was "the way out" of steep faces that nobody could walk up any more, and the longest took 11 minutes. Then write one rule against all tricks, such as "no speed is won there", and not one for each key.
 - **The test ends behind the edge, not before it.** What you open reaches as far as the ground that is drawn. A last point short of it does not see the new invisible wall. Ask the same of each name of a place: what is half a metre outside its door?
 - **Turned walls narrow a passage** when they are cut into upright cells. Two rows 1.12 m apart were shut for a walker, at 1.40 m open. Leave that room from the start.
 - **The reviewer writes a random test of his own.** Running the builder's test again repeats its blind spot.
@@ -104,36 +104,19 @@ it went through a spot of 40 by 20 cm, and of 150 imitated players 1 got up.
 Sand that sinks, a door that shuts, a wall that came with an update: sooner or later somebody stands inside something. Four rules, each for what the one before misses:
 
 1. **What he is already inside does not stop him.** Ask for the walls that he would *enter* with this step. That opened four traps of one game at once, and closing narrow places by hand had not. `walk.ts` has it: with his middle in a box he walks out.
-   Let it begin after a second of trying, or it spoils every ordinary bump: at first it broke three other tests.
-2. **Notice it by what he does, not by looking round him.** He pushes and does not get 10 cm away. For a car: some seconds of gas ahead *and* back without getting 3 m on. A test that looked 0.7 m ahead and back missed a car that could roll 0.9 m.
-   To slide along a wall by nothing counts as stuck too.
-3. **Take him to the nearest free place, and ask its height.** Without that the nearest place beside a cliff is its foot. Ask also if he can walk away from it, or he lands in the next pocket of the same wreck.
+   Where you add it to collisions of your own, let it begin after a second of trying, or it spoils every ordinary bump.
+2. **Notice it by what he does, not by looking round him.** He pushes and does not get 10 cm away, and to slide along a wall by nothing is no way either. For a car: some seconds of gas ahead *and* back without getting 3 m on. A test that looked 0.7 m ahead and back missed a car that could roll 0.9 m.
+3. **Take him to the nearest free place, and ask its height.** Without that the nearest place beside a cliff is its foot. Ask also if he can stand there and walk away, or he lands in the next pocket of the same wreck.
 4. **One way out always works,** whatever the rules think: a line in the menu, or a key in a car, "Wake up at the camp". He keeps what he found. It also works underground and in the air.
 
-If the game says "you are stuck", a test must show that it stays silent for somebody who drives to and fro on open ground. The first one did not. A pit that nobody may fall into needs none of this: make its hole solid for walkers, and hop, roll, old round and dropped tent are all settled.
+If the game says "you are stuck", a test must show that it stays silent for somebody who drives to and fro on open ground. The first one did not. A pit that nobody may fall into needs no rescue: make its hole solid for walkers, and no hop, roll or loaded round ends in it.
 
-Rule 3 for the figure of `third-person.md`, as `src/free.ts`:
+Rule 3 is `templates/parts/free.ts`, for the figure of `third-person.md` and its `follow.ts` and `walk.ts`. The rules call it once, when rule 2 says so:
 
 ```ts
-import { floorAt, type Place } from './follow.ts';
-import { createBody, walk, WALK as W, type Body } from './walk.ts';
-
-const held = { jump: false, held: false }, to = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-const room = ({ boxes }: Place, x: number, y: number, z: number) => !boxes.some(({ a, b }) => b[1] > y + W.step && a[1] < y + W.tall && Math.hypot(x - to(x, a[0], b[0]), z - to(z, a[2], b[2])) < W.round);
-/** Does he get 2 m away from there in one second, by the rules of the game? The nearest gap is often the next pocket of the same wreck. */
-const leaves = (place: Place, x: number, y: number, z: number) => [0, 1, 2, 3, 4, 5, 6, 7].some((i) => {
-  const b = { ...createBody(x, z, 0, place), y };
-  for (let k = 0; k < 60; k++) walk(b, { move: [0, 1], ...held }, (i * Math.PI) / 4, place, 1 / 60);
-  return Math.hypot(b.x - x, b.z - z) > 2;
-});
-/** The nearest place at his height that he can walk away from, in rings of 25 cm. Nothing: take him to the last camp. */
-export function nearestFree(place: Place, { x, y, z }: Body, reach = 12): Body | undefined {
-  for (let r = 0; r <= reach; r += 0.25) for (let i = 0, n = Math.max(1, Math.round(r * 25)); i < n; i++) {
-    const u = x + r * Math.sin((i / n) * 2 * Math.PI), v = z + r * Math.cos((i / n) * 2 * Math.PI), floor = floorAt(place, u, v, y + W.step);
-    if (Math.abs(floor - y) <= W.step && room(place, u, floor, v) && leaves(place, u, floor, v)) return { ...createBody(u, v, 0, place), y: floor };
-  }
-}
+state.player = nearestFree(PLACE, state.player, T) ?? createBody(camp.x, camp.z, 0, PLACE);   // T: your numbers, as walk() gets them
 ```
 
-Tried in Node with the `walk.ts` of this plugin: from inside a rock at the edge of a drop of 20 m he stayed up, a closed pocket of 1 by 1.5 m was passed over, and from the middle of 300 random heaps of 40 boxes he always came out, in 33 ms at most. That is two pictures,
-so call it once and not in every step. A closed yard longer than 2 m still counts as free. Not tried in a page.
+- **The trap: it does not know which side he came from.** From the middle of a wall both sides are equally near, so beside a door that is still locked take him to the last place where he stood free.
+- It was quick where a place is near: 43 ms at most out of 300 random heaps of 40 boxes. In a field of closed pockets, where there is none, it took 1.2 s. So never call it in every step.
+- A closed yard longer than 2 m counts as free. Tried in Node only, not in a page.
