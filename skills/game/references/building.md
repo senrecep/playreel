@@ -11,7 +11,7 @@ Rules and a test, no page to play. Put your pieces into `KINDS`, with your goods
 
 | Call | Gives |
 |---|---|
-| `refused(town, kind, x, y, z)` | Why not: outside, taken, nothing holds it, too dear. The shadow under the finger and `place()` both ask it, so the picture promises nothing that the rule refuses |
+| `refused(town, kind, x, y, z)` | Why not: outside (half a cell too, so round the finger first), taken, nothing holds it, too dear. The shadow under the finger and `place()` both ask it, so the picture promises nothing that the rule refuses |
 | `strike(town, x, y, z)` | Takes one piece away and returns what falls with it. For the rules it is gone at once, the view lets it drop |
 | `work(town, dt)` | One step of all workshops, from one store. The oldest takes first |
 | `bottleneck(town, 'tool')` | The workshop of which there are too few. Empty `town.spent`, let a minute pass, then ask |
@@ -21,4 +21,4 @@ Rules and a test, no page to play. Put your pieces into `KINDS`, with your goods
 - **Put goods aside,** `town.saved`. The workshops ate what the bot was saving for: 200 tools took it 890 s, with goods put aside 420. Building all four kinds by turns took 490.
 - **A start that ends at once.** The bot first spent its last planks on a smith and could never build again. Give a way out: a workshop that costs nothing, or goods to find.
 
-Carrying takes no time here, and there are no workers. Not tried: a picture, a finger that drags, thousands of pieces. `held()` looks at all of them for each question.
+Carrying takes no time here, and there are no workers. Not tried: a picture, a finger that drags, thousands of pieces. `held()` looks at all of them for each question. `bottleneck()` knows one workshop for each good: with two that make the same it sees only the first in `KINDS`.

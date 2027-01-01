@@ -46,7 +46,7 @@ export function held(blocks: Block[]): Map<string, number> {
 export type Refused = 'outside' | 'taken' | 'nothing holds it' | 'too dear';
 /** Why this cannot be built here, or nothing when it can. Ask it for the shadow under the finger too. */
 export function refused(town: Town, kind: string, x: number, y: number, z: number): Refused | undefined {
-  if (x < 0 || y < 0 || z < 0 || x >= SITE.width || y >= SITE.height || z >= SITE.depth) return 'outside';
+  if (![x, y, z].every(Number.isInteger) || Math.min(x, y, z) < 0 || x >= SITE.width || y >= SITE.height || z >= SITE.depth) return 'outside'; // Half a cell is none.
   if (town.blocks.some((b) => b.x === x && b.y === y && b.z === z)) return 'taken';
   if (!held([...town.blocks, { kind, x, y, z, left: 0 }]).has(name(x, y, z))) return 'nothing holds it';
   if (list(KINDS[kind].cost).some(([good, n]) => town.stock[good] < n)) return 'too dear';
@@ -74,14 +74,15 @@ export function work({ blocks, stock, saved, spent: all }: Town, dt: number): vo
     const spent = (all[b.kind] ??= { busy: 0, full: 0, lacks: {} });
     if (!b.left) {
       const lack = list(works.takes).filter(([good, n]) => stock[good] < n + (saved[good] ?? 0));
-      if (list(works.gives).some(([good, n]) => stock[good] + n > SITE.room)) { spent.full += dt; continue; }
       if (lack.length) { for (const [good] of lack) spent.lacks[good] = (spent.lacks[good] ?? 0) + dt; continue; }
       for (const [good, n] of list(works.takes)) stock[good] -= n;
       b.left = works.seconds;
     }
+    const ready = b.left <= dt + 1e-9; // Whoever is ready keeps the goods until the store has room.
+    if (ready && list(works.gives).some(([good, n]) => stock[good] + n > SITE.room)) { spent.full += dt; continue; }
     spent.busy += dt;
-    if ((b.left -= dt) > 1e-9) continue;
-    b.left = 0;
+    b.left = ready ? 0 : b.left - dt;
+    if (!ready) continue;
     for (const [good, n] of list(works.gives)) stock[good] += n;
   }
 }

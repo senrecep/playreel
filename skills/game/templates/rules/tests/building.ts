@@ -9,7 +9,7 @@ const names = (blocks: Block[]) => blocks.map((b) => `${b.kind} ${b.x},${b.y},${
 // A bridge by hand: two pillars, five floors. The middle hangs 2 cells out, and that is the most.
 const bridge = rich();
 for (const [kind, x, y] of [['pillar', 0, 0], ['pillar', 0, 1], ['pillar', 4, 0], ['pillar', 4, 1], ['floor', 0, 2], ['floor', 1, 2], ['floor', 2, 2], ['floor', 4, 2], ['floor', 3, 2], ['woodcutter', 3, 3]] as const) assert.equal(place(bridge, kind, x, y, 0), undefined);
-for (const [kind, x, y, z, why] of [['floor', 2, 2, 1, 'nothing holds it'], ['smith', 1, 3, 0, 'nothing holds it'], ['floor', 1, 2, 0, 'taken'], ['floor', 6, 0, 0, 'outside']] as const) assert.equal(refused(bridge, kind, x, y, z), why);
+for (const [kind, x, y, z, why] of [['floor', 2, 2, 1, 'nothing holds it'], ['smith', 1, 3, 0, 'nothing holds it'], ['floor', 1, 2, 0, 'taken'], ['floor', 6, 0, 0, 'outside'], ['floor', 0.5, 0, 1, 'outside'], ['floor', NaN, 0, 1, 'outside']] as const) assert.equal(refused(bridge, kind, x, y, z), why);
 assert.equal(refused(createTown(), 'floor', 0, 0, 0), 'too dear');
 assert.deepEqual(names(strike(bridge, 4, 0, 0)), ['floor 3,2,0', 'floor 4,2,0', 'pillar 4,1,0', 'woodcutter 3,3,0'], 'one blow to the foot of the right pillar');
 
@@ -94,3 +94,5 @@ assert(asks < turns && asks < eaten, 'who asks for the bottleneck is no quicker'
 const half = run({ ...createTown(), blocks: [{ kind: 'quarry', x: 0, y: 0, z: 0, left: 0 }] }, 7);
 assert.deepEqual(run(JSON.parse(JSON.stringify(half)), 600), run(half, 600), 'a save changes the work');
 assert(half.stock.stone === SITE.room && half.spent.quarry.full > 250, 'a full store must stop the work');
+const crowd = run({ ...createTown({ stone: SITE.room - 3 }), blocks: Array.from({ length: 6 }, (_, x) => ({ kind: 'quarry', x, y: 0, z: 0, left: 0 })) }, 30);
+assert.equal(crowd.stock.stone, SITE.room, 'six that are ready at once put more into the store than it holds');
