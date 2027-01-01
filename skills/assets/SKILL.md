@@ -67,6 +67,7 @@ triangles, size in metres and warnings.
 - `scripts/shrink_glb.py -- scan.glb rock.glb 1024 --tris 12000 --height 3.5 --far 1500 --change 60` turns a scan into a light model with a second
   level for the distance. Without `--tris` it only makes the pictures smaller.
 - `scripts/collide.py -- rock.glb rock.collide.json` writes the shapes that stop the player and names solid places that would let him through.
+- `scripts/one_sheet.py`, beside `bake.py`, bakes several small models that stand together onto one sheet, so that they share one material. Take things of like size and read `sheet_used` in the line it prints. Skeletons, glass and lamps are refused.
 - `scripts/shot.py` renders a turn of the object for a video. `scripts/fall.py` lets things fall and saves it as a clip.
 - Without `--python-exit-code 1` Blender exits 0 after a Python error.
 - Give the script flags after `--`. Read `references/blender.md` before you model anything more complex than boxes.

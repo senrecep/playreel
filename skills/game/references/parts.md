@@ -118,3 +118,7 @@ light(player.x, player.y, player.z);   // for each picture
 ## `follow.ts`, `walk.ts`, `stick.ts`, `free.ts`: a figure, the camera behind it, a stick under the thumb
 
 Pure maths that also runs in Node, and a playable example around it: `third-person.md`. `stick.ts` alone helps in every game for phones. `free.ts` finds the nearest free place for a figure that is stuck: "When somebody is stuck" in `levels.md`.
+
+## `blow-clip.ts`, `place-sound.ts`: a blow over walking legs, a sound from a place
+
+See "The picture" and "Where a sound comes from" in `combat.md`.

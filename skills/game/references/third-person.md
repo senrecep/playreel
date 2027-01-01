@@ -100,4 +100,4 @@ Boxes cannot be turned, and nothing can hang in `ground`: a cave needs boxes, or
 Change `WAY` in `tests/bot.ts` with your place. Then look: `sheet.mjs` of `playreel:playtest` on the burst through the doorway, and on one along a wall. Only the pictures showed the camera in his neck.
 Count how often a player turns the camera right after it turned by itself: each time the help was wrong.
 
-**Not tried:** a real phone, a real gamepad (the test hands the page a made-up one), Safari, Firefox, turned walls, moving platforms, swimming, climbing, a target that the camera locks on to. All numbers are starting values from taste. Speed was not measured.
+**Not tried:** a real phone, a real gamepad (the test hands the page a made-up one), Safari, turned walls, moving platforms, swimming, climbing, a target that the camera locks on to. All numbers are starting values from taste. Speed was not measured. In Firefox 162 with WebGPU two views drew what Chromium draws.

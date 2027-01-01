@@ -77,7 +77,7 @@ If you write a brief, put them in it, so that one yes covers both. Otherwise go 
 1. **Rules first.** Write `sim.ts` for the smallest version that can be won and lost. Draw circles and boxes. The rows marked Rules and Camera
    in `references/feel.md` belong here, before anybody judges the core.
 2. **Bot.** Teach `tests/bot.ts` to play it. Run `npm run bot` and read the wins, the losses and the length.
-   Fix the balance in `tuning.ts`. Then let the bot decide from the state of 18 steps ago, a reaction time of 300 ms.
+   Fix the balance in `tuning.ts`. Then let the bot decide from the state of 18 steps ago, a reaction time of 300 ms. Give it only what the player has: a key is down or up and never half.
    If both live equally long, the difficulty is only decoration. If the fast one dies at the first danger, the start is unfair.
    `happened` counts how often each entry of `EVENTS` in `sim.ts` came. The bot fails for one that never does, because players would not see it either.
 3. **Play it in the page.** Run `npm run play`, then open the pictures in `shots/`, the burst as a contact sheet (`playreel:playtest`).
@@ -120,7 +120,7 @@ When two rules collide: safety and saves, controls, readability, steady rhythm, 
 | Writing Phaser code. Phaser 3 habits break here | `references/phaser.md` |
 | Writing three.js code, physics or models | `references/three.md` |
 | It should look like a film: low sun, haze, speed | `references/cinematic.md` |
-| It should look like a photograph, or a 3D game needs a frame budget. What a view costs: `scripts/measure.mjs` | `references/photoreal.md` |
+| It should look like a photograph, or a 3D game needs a frame budget. What a view costs: `scripts/measure.mjs`, and what it is made of: `--list 20` | `references/photoreal.md` |
 | "Make it realistic", or it looks like plastic: the rule for every technique, and eighteen with cost and usual failure | `references/techniques.md`, and their code: `references/techniques-code.md` |
 | Any word for a picture or its speed, from normal map to suspension: where it is explained | `references/words.md` |
 | One technique or part for a game that was not made with these templates | `references/existing-game.md` |
@@ -132,27 +132,37 @@ When two rules collide: safety and saves, controls, readability, steady rhythm, 
 | A hall by torchlight, many lamps with shadows, a walking crowd or army, fire that gives light | `references/dungeon.md` |
 | "It is slow", it stutters, it takes long to open, the laptop gets hot: what to measure, and twelve words from frustum culling to procedural generation | `references/fast.md` |
 | A scene that no template holds. One of `templates/parts/` alone: a 2D camera with a dead zone, many lamps with few lights, a person made by code, rain rings, wet lens, planar or traced mirror, motion blur, a falling body, a cape or a flag, a clip of the game | `references/parts.md` |
+| Many different houses from a few pieces, a street, a town. Dark outlines, a drawn look, large pixels | `references/kit.md` |
 | Open land to walk or ride through: where places, hills and rest go, what is in view on a way, far from zero | `references/open-world.md` |
 | Rain (`templates/parts/rain.ts`), snow, fog, night, another hour of the day | `references/weather.md` |
 | A figure that walks and hops, a camera behind it, a thumb stick, a gamepad | `references/third-person.md` |
 | Through the eyes of the player: a walk, aiming, a shooting range | `references/first-person.md` |
 | Hands and a gun in view, recoil, the sound of a shot | `references/gun-in-view.md` |
-| Enemies that see, hear and shoot, weapon numbers, enemy AI that grows: a table of states, a behaviour tree or GOAP | `references/enemies.md` |
+| Enemies that see, hear and shoot, what light and stance give away, weapon numbers, enemy AI that grows: a table of states, a behaviour tree or GOAP | `references/enemies.md` |
 | Enemies that find their way around walls | "Around walls" in `references/enemies.md` |
-| Waves, tower defence, arena survival, money | `references/waves.md` |
-| Something stays after a round: money, levels, a shop, tasks, the next goal | `references/progress.md` |
+| Swords, fists, parry and dodge, one big foe in an arena, areas that warn before they hurt, a sound that tells its place | `references/combat.md` |
+| Waves, tower defence, arena survival, money. One against hundreds | `references/waves.md` |
+| Building on a grid, what falls when its support is gone, workshops and the one that is too few | `references/building.md` |
+| Something stays after a round: money, levels, a shop, tasks, the next goal. The same round for everybody today, and a ghost of the best one | `references/progress.md` |
 | Puzzle with levels, sliding tiles, match-3 | `references/puzzle.md` |
-| Cards, a deck, turns with energy | "Cards and turns" in `references/puzzle.md` |
+| Cards, a deck, turns with energy, a foe that shows its next move | "Cards and turns" in `references/puzzle.md` |
+| Pieces dragged with a finger onto a grid | "Drag and drop" in `references/puzzle.md` |
 | Chess, checkers or another board game against the computer | "Against the computer" in `references/puzzle.md` |
 | A surface that is cleaned, scraped, painted or shovelled free | `references/wipe.md` |
 | A ball or anything thrown: where it will come down | `references/ball.md` |
-| Platforms, keys and doors, tile maps. A way the player must find, a climb, open ground in 3D | `references/levels.md` |
+| A platform game to start from (`templates/platform2d/`), keys and doors, tile maps. A way the player must find, a climb, open ground in 3D | `references/levels.md` |
+| The player gets stuck in a wall or a hole | "When somebody is stuck" in `references/levels.md` |
 | Story with choices, and saves for any game | `references/story.md` |
 | People, dwarfs or animals in the game | `characters.md` in `playreel:assets` |
 | The player steers with their body in front of a camera | `references/body-control.md` |
 | The game works but feels flat, or it should be good on a phone | `references/feel.md` |
+| "What now?", "why did I lose?": hints only for who is stuck, a light on one thing, the card at the end, colours with a meaning | `references/clear.md` |
 | Menu, settings, sound channels, saved round, loading screen, words in another language | `references/starter.md` |
+| Many or large files: what loads first, what comes later, a bar that outlives a broken one | "Files that come later" in `references/starter.md` |
+| The game has grown: invisible walls, soles that do not touch, long ways with nothing to see, a rewrite, keys in the repository | "Checks for a game that has grown" in `references/starter.md` |
 | Building, sharing, updates, playing from another device, a claude.ai artifact, itch.io, desktop or phone | `references/ship.md` |
 | A public link without a server of your own, saves on every device, scores, playing together | `references/cloudflare.md` |
+| Two or more at the same time: a lobby, a password, rounds, invitations, friends in one world | `references/online.md` |
+| Accounts by passkey or mail code, a save that goes along, feedback that is sent, a content rule, a privacy page, rude names | `references/accounts.md` |
 | The moment before it goes online there: the steps, and traps with files, trust, saves and personal data | `references/cloudflare-publish.md` |
 | None of these covers it: smoke, thousands of particles, paths over several floors, another engine or package | `more-tools.md` in `playreel:playreel` |

@@ -88,6 +88,11 @@ A game is also rules. For these, Claude starts from tested parts and puts your n
 | "Add coins, a shop and tasks." | [One table](skills/game/references/progress.md) for prices, levels and tasks, and a forecast of what a player can afford after how many minutes |
 | "The enemies are stupid." | [Enemies that see, hear, search and attack](skills/game/references/enemies.md), decided by a table that you can read |
 | "Waves of enemies, and towers against them." | [A forecast](skills/game/references/waves.md) that finds the wave nobody can survive, and the stretch that bores, before anybody plays |
+| "A platform game, like the old ones." | [A game that runs](skills/game/references/levels.md), with a script that proves that every level has a way to the door |
+| "A street where no two houses are the same." | [Seven pieces on one grid](skills/game/references/kit.md), and a test that finds an open seam of one millimetre |
+| "A sword fight, and a giant at the end." | [Blows that each have an answer](skills/game/references/combat.md), one big foe in an arena, and bots that show whether pressing one key wins |
+| "Two friends should play together." | [A server with rooms](skills/game/references/online.md), a lobby, rounds and invitations, and a friend played by script. It ran on one computer and is not yet published |
+| "Players ask why they lost." | [A card with the one cause](skills/game/references/clear.md), and hints that come only to who is stuck |
 
 Not sure what your idea needs? [Nineteen kinds of games](skills/game/references/genres.md), from racing to horror, each with two questions to answer first and the page to start from. It also says for which kinds playreel has no rules yet.
 
@@ -127,7 +132,7 @@ You need Node 22.19 or newer. Claude tells you what else is missing, and asks be
 ## What it cannot do
 
 - Claude cannot hear sound and cannot tell whether a game is fun. You judge both.
-- **No real phone, Safari or Firefox was tried.** The scenes above are for a desktop with a good card. On the RTX 4060 at 2560x1440 the lake, the street and the dungeon take the card 8 to 13 ms a frame.
+- **No real phone and no Safari was tried, and in Firefox only two of the templates.** The scenes above are for a desktop with a good card. On the RTX 4060 at 2560x1440 the lake, the street and the dungeon take the card 8 to 13 ms a frame.
   Where the muddy track passes standing water it takes 17 to 19 ms, too slow for 60 frames per second. The game then lowers its resolution.
 - One session is enough for a small game or a short video. A story, many levels or a large cast take many. We did not measure how much of your Claude usage that takes.
 - A picture close to a photograph is a project of its own. For one desert game it took [three waves of nine agents](skills/game/references/photoreal.md), and faults were still left.

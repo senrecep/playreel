@@ -101,7 +101,7 @@ clip('Idle_A').play();
 The same clip twice in a row, such as two rolls: `clipAction(clip)` gives the same action again, and `reset()` throws the body from its end to its start in one picture. Take a second one,
 `mixer.clipAction(clip.clone())`, and fade from one to the other by turns. Tried with a clip of one second that moves 1 m: 0.93 m in one picture with one action, 0.15 with two and a fade of 0.1 s.
 
-**A clip for the arms only,** over legs that walk: keep the tracks of the bones above the hips. The turn of the hips is lost with the rest, and the blow goes to the side, so put it on the first bone that carries no legs.
+**A clip for the arms only,** over legs that walk: keep the tracks of the bones above the hips. The turn of the hips is lost with the rest, and the blow goes to the side, so put it on the first bone that carries no legs: `blow-clip.ts`, "The picture" in `combat.md` of `playreel:game`.
 Aiming is no job for a clip: legs and back come from it, and the hands go last to where the player looks, with `reach()`. To fall and to get up are often two clips: turn the second to where the first one left the body, or it spins on the floor.
 
 **The rules say when a blow lands, the clip follows.** Note the second in which the clip touches. Play what comes before it faster or slower, so that both moments meet, and the rest at a speed of its own: then one clip serves a quick knife and a heavy spear.

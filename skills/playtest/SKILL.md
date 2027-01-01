@@ -82,7 +82,7 @@ If it names SwiftShader or llvmpipe, do not report a frame rate. To ask for the 
 To find out why it is slow, use `chrome-devtools-mcp`. The line to start it is in `tool-list.md` in `playreel:playreel`. Without Google
 Chrome, `preflight.mjs web` there prints the line for Chromium.
 
-Before strangers play it, read `references/devices.md`: slow machines, old browsers, phones, two fingers, heat.
+Before strangers play it, read `references/devices.md`: slow machines, old browsers, Firefox and WebKit, phones, turning the phone, two fingers, heat.
 
 ## 4. The look loop
 

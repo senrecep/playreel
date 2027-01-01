@@ -29,6 +29,9 @@ Games:
 - "It stops for a moment at the first shot. Find out why."
 - "The camera of my 2D game shakes with every small step."
 - "I have forty lamps and it is slow."
+- "Players do not know what to do next. Help only the one who is stuck."
+- "My player gets stuck in walls. Find the places."
+- "Let my players sign in with a passkey, and take the save along."
 
 Videos and films:
 
@@ -83,8 +86,8 @@ The slow town also loaded 295.8 MB, because it came as a model and PNG pictures.
 - **Each downloaded asset goes into a ledger** with its source and licence. A check fails when something is missing or cannot be sold.
 - **The set can grow.** When no template or page covers your idea, Claude looks into [a checked list of about 70 tools and skill packs](../skills/playreel/references/tool-list.md),
   then searches further. It tells you licence, size and risks before it adds one.
-- **No server and no key are needed.** Godot, Blender and ffmpeg run from the command line. To publish a game with saves and rooms on Cloudflare you need a free
-  account, and you approve each publish: [the Cloudflare page](../skills/game/references/cloudflare.md) comes with a server that was tested on one computer, not yet published.
+- **No server and no key are needed.** Godot, Blender and ffmpeg run from the command line. To publish a game with saves, rooms and accounts on Cloudflare you need a free
+  account there, and you approve each publish: [the Cloudflare page](../skills/game/references/cloudflare.md) comes with a server that was tested on one computer, not yet published.
 
 [The stack page](../skills/playreel/references/stack.md) lists every tool with its version, why it was chosen, and whether it was run or only read about.
 For a large game there is [a way to work with several agents](../skills/playreel/references/big-build.md), with the times it took once.
@@ -99,7 +102,7 @@ For a large game there is [a way to work with several agents](../skills/playreel
   scene on the RTX 4060. Each scene page says how far its numbers can be trusted.
 - [Filming a running game](../skills/video/references/film-a-game.md) was tried with the 2D template in a visible Chromium, not with the 3D templates.
 - The checks for films and pictures have tests on made files. No real judges have judged blind yet.
-- The phone part of the templates was tested in Chromium with artificial fingers, not on a real phone. Safari and Firefox were not tried.
+- The phone part of the templates was tested in Chromium with artificial fingers, not on a real phone. Safari was not tried. In Firefox 162 on Linux the 2D template and the third-person example drew what Chromium draws; the tests were not run there.
 - A film from Blender renders for minutes to hours. Claude measures one frame and tells you the time first. A graphics card shortens it. Apple's
   and one from NVIDIA were tried, not those of AMD and Intel.
 - The cinematic template gives you low sun, haze, long shadows and motion blur without a single downloaded file.

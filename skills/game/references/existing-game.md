@@ -87,7 +87,7 @@ What went wrong, or was known from the other pages and would have:
 | `cloth.ts` | Both | |
 | `ragdoll.ts` | Both | Rapier: `parts.md` |
 | `pool.ts`, `occlusion.ts`, `engine.ts`, `record.ts`, `follow.ts`, `glide.ts`, `lamps.ts`, `stick.ts`. `walk.ts` needs `follow.ts`, `free.ts` both | None | |
-| `mirror.ts`, `wet.ts`, `levels.ts`, `bake-light.ts`, `sculpt.ts` | `WebGPURenderer` | |
+| `mirror.ts`, `wet.ts`, `levels.ts`, `bake-light.ts`, `sculpt.ts`, `drawn.ts` | `WebGPURenderer` | |
 | `person.ts` | `WebGPURenderer` | `sculpt.ts` |
 | `picture.ts`. `impostor.ts` needs it | `WebGPURenderer` | `settings.ts` |
 | `soft-rain.ts` | `WebGPURenderer` | `rain.ts`, and a scene that is drawn after the smoothing |
