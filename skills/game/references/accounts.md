@@ -44,7 +44,7 @@ Not guarded: who talks a player out of his code may be in, ten addresses use up 
 
 ## Names and levels
 
-`src/names.ts`: for a name that strangers read. The hall and the rooms ask it, for titles too. It was tried on real surnames as well as on bad names: a filter that knows only the bad ones refuses a Hancock. Put the surnames of your players into `names.test.mjs`.
+`src/names.ts`: for a name that strangers read. `readName` is for the name of an account, in Latin letters. The hall and the rooms hold the names of guests and the titles against the same lists, in any alphabet. It was tried on real surnames as well as on bad names: a filter that knows only the bad ones refuses a Hancock. Put the surnames of your players into `names.test.mjs`.
 `src/card.ts`: a level without an account. The server counts the points and signs them with a secret `LEVEL_KEY`, the browser keeps the card. Only for what never goes down: an old card stays true. The template itself counts no points, so nothing calls it yet.
 
 ## Content rule

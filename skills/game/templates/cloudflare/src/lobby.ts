@@ -1,6 +1,6 @@
 // Before a match: who may come in, when it begins.
 import { GAMES, type GameId } from './games.ts';
-import { isRude, readName } from './names.ts';
+import { isOurs, isRude } from './names.ts';
 import { RULES } from './rules.ts';
 
 /** `listed`: shown in the hall. `late`: strangers may come after the start. */
@@ -9,14 +9,14 @@ export interface Setup { title: string; seats: number; game: GameId; listed: boo
 export type Open = Pick<Setup, 'title' | 'game' | 'seats'> & { people: number; locked: boolean; open: boolean };
 export const FIRST: Setup = { title: '', seats: RULES.players, game: 'coins', listed: false, late: true };
 
-/** A word of two alphabets looks like another word, and a pile of marks runs over its neighbours. */
-const FALSE = /(?=[\p{L}\p{M}]*\p{Script=Latin})[\p{L}\p{M}]*[\p{Script=Cyrillic}\p{Script=Greek}]|\p{M}{4}/u;
+/** A word of two alphabets looks like another word, a pile of marks runs over its neighbours, and some letters are not seen at all. */
+const FALSE = /(?=[\p{L}\p{M}]*\p{Script=Latin})[\p{L}\p{M}]*[\p{Script=Cyrillic}\p{Script=Greek}]|\p{M}{4}|\p{DI}/u;
 /** Titles. It stops code, turned writing and rude words. */
 export const readText = (v: unknown) => typeof v === 'string' && /^[\p{L}\p{M}\p{N} .,!?'-]{0,28}$/u.test(v) && !FALSE.test(v) && !isRude(v) ? v.trim() : null;
-/** Empty: no name, or one that others need not read. */
+/** Any one alphabet: the name of a guest need not be the only one. Empty: no name, or one that others need not read. */
 export function readPlayer(v: string | null): string {
-  const { name, wrong } = readName(v ?? '');
-  return wrong ? '' : name;
+  const name = readText(v?.normalize('NFKC').trim().replace(/ +/g, ' ').replaceAll('’', "'")) ?? '';
+  return /[\p{L}\p{N}]/u.test(name) && !isOurs(name) ? name : '';
 }
 
 export function readSetup(v: any): Setup | null {

@@ -25,7 +25,9 @@ const checks = {
     for (const good of ['Zoë 2', 'DJ Вася', 'Παρέα', 'Tối nay', 'हिन्दी']) assert.equal(readText(good), good);
     // Turned, rude, rude in wide letters, a Cyrillic letter in a Latin word, a pile of marks.
     for (const bad of ['a\u202eb', 'Sh1t, all in!', '\uff46\uff55\uff43\uff4b', 'fu\u0441k you', `z${'\u0301'.repeat(10)}`]) assert.equal(readText(bad), null, bad);
-    assert.deepEqual(['Zoë 2', 'admin', 'cock69', null].map(readPlayer), ['Zoë 2', '', '', '']);
+    for (const good of ['Zoë 2', 'J', 'Maximilian Schneider', 'Əli', 'Вася', 'Αλέξης', '李雷', 'さくら', 'محمد', 'हिन्दी']) assert.equal(readPlayer(good), good);
+    // As if from the game, in small capitals, with a Cyrillic letter, a letter that is not seen.
+    for (const bad of ['admin', 'The Official Game Support', '\u1d00\u1d05\u1d0d\u026a\u0274', '\u0410dmin', 'cock69', '<b>', '...', '\u3164', 'x'.repeat(29), '', null]) assert.equal(readPlayer(bad), '', bad);
     const some = startOf(null, [1, 2], [1, 2, 3], 2, 0), all = startOf(some, [1, 2, 3], [1, 2, 3], 2, 1000);
     assert.deepEqual([some.at, all.at, startOf(all, [1, 2, 3], [1, 2, 3], 2, 2000).at, startOf(all, [1], [1], 2, 3000)], [30_000, 4000, 4000, null]);
   },
