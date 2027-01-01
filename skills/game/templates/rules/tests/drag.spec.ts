@@ -24,13 +24,13 @@ test('a finger drags a piece, and it goes where the shadow was', async ({ browse
   const n = (await look(page)).tray[0], [, h] = sizeOf(PIECES[n]);
   const carry = async (x: number, y: number) => { await touch('touchStart', await slot(page, 0)); await touch('touchMove', await over(page, n, x, y, 2)); return (await look(page)).spot; };
   expect((await carry(0, 0)).fits).toBe(true);
-  await touch('touchCancel'); // a call comes in
+  await touch('touchCancel');
   expect((await look(page)).put).toBe(0);
   expect((await carry(0.3, -4)).fits).toBe(false);
   await expect(page.locator('#carry')).toHaveClass(/no/);
   await touch('touchEnd');
   expect((await look(page)).put).toBe(0);
-  expect(await carry(0.3, 8.2 - h)).toEqual({ x: 0, y: 8 - h, fits: true }); // the last row can be reached too
+  expect(await carry(0.3, 8.2 - h)).toEqual({ x: 0, y: 8 - h, fits: true });
   await expect(page.locator('#board .way')).toHaveCount(PIECES[n].length);
   await page.screenshot({ path: 'shots/drag-phone.png' });
   await touch('touchEnd');
@@ -63,6 +63,8 @@ test('who stands still sees a piece and then its place, and can put it there wit
   expect((await look(page)).put).toBe(1);
   await page.clock.runFor(300);
   await expect(light).toHaveCount(0);
+  await page.evaluate(async () => { (await import('/src/hint-light.ts' as string)).pointAt(() => ({ x: 0, y: 0, width: 390, height: 844 }), () => 'All of it'); });
+  await expect(light.getByRole('status')).toBeInViewport({ ratio: 1 }); // a thing as large as the screen
 });
 
 test('every shape of the screen holds all of it, also when it is turned in the middle of a round', async ({ page }) => {
@@ -70,8 +72,8 @@ test('every shape of the screen holds all of it, also when it is turned in the m
   for (const [name, width, height] of [['phone', 390, 844], ['sideways', 744, 340], ['desktop', 1440, 900]] as const) {
     await page.setViewportSize({ width, height });
     for (const part of await page.locator('#board, #tray button, #drag > [role=status]').all()) await expect(part).toBeInViewport({ ratio: 1 });
-    expect((await page.locator('#board').boundingBox())!.width / 8).toBeGreaterThan(36); // a cell for a finger
-    for (const cell of await page.locator('#tray i').all()) expect((await cell.boundingBox())!.width).toBeGreaterThan(18); // the pieces to take are seen
+    expect((await page.locator('#board').boundingBox())!.width / 8).toBeGreaterThan(36);
+    for (const cell of await page.locator('#tray i').all()) expect((await cell.boundingBox())!.width).toBeGreaterThan(18);
     await page.screenshot({ path: `shots/shape-${name}.png` });
     const { tray, put } = await look(page), n = tray.findIndex((t: number | null) => t !== null), from = await slot(page, n), to = await over(page, tray[n], put * 3, 0);
     await page.mouse.move(from.x, from.y);
@@ -80,4 +82,18 @@ test('every shape of the screen holds all of it, also when it is turned in the m
     await page.mouse.up();
     expect((await look(page)).put).toBe(put + 1);
   }
+});
+
+test('a hand takes over from the keys, and the right button takes nothing', async ({ page }) => {
+  await open(page);
+  await page.keyboard.press('Digit1');
+  const at = await slot(page, 1);
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  expect((await look(page)).held.slot).toBe(1);
+  await page.evaluate(() => dispatchEvent(new Event('blur'))); // the window is lost, and the piece goes back
+  expect((await look(page)).held).toBe(undefined);
+  await page.mouse.up();
+  await page.mouse.down({ button: 'right' });
+  expect((await look(page)).held).toBe(undefined);
 });

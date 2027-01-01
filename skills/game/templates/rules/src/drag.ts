@@ -1,4 +1,4 @@
-// Dragging pieces onto a grid. What the picture shows under the finger and what the rule does on letting go come from the same function.
+// Dragging pieces onto a grid. What the picture shows and what the rule does on letting go come from the same function.
 
 /** Cells, from the upper left corner. */
 export type Piece = readonly (readonly [x: number, y: number])[];
@@ -13,7 +13,7 @@ export const sizeOf = (p: Piece): [number, number] => [Math.max(...p.map(([x]) =
 export const canPlace = (b: Board, p: Piece, x: number, y: number): boolean =>
   p.every(([dx, dy]) => x + dx >= 0 && x + dx < b.width && y + dy >= 0 && y + dy < b.height && !b.cells[(y + dy) * b.width + x + dx]);
 
-/** Where the piece goes when it is let go now. `x` and `y` are its upper left corner in cells, between two cells too. A place that fits within `reach` pulls it in: a finger is not exact. */
+/** Where the piece goes when it is let go now. `x` and `y` are its upper left corner in cells, between two cells too. A place that fits within `reach` pulls it in. */
 export function aim(b: Board, p: Piece, x: number, y: number, reach = 0.8): Spot {
   const cx = Math.round(x), cy = Math.round(y);
   let best: Spot = { x: cx, y: cy, fits: false }, near = reach;
@@ -24,7 +24,6 @@ export function aim(b: Board, p: Piece, x: number, y: number, reach = 0.8): Spot
   return best;
 }
 
-/** Every place where it fits. */
 export const places = (b: Board, p: Piece): Spot[] =>
   b.cells.map((_, i) => ({ x: i % b.width, y: Math.floor(i / b.width), fits: true })).filter(({ x, y }) => canPlace(b, p, x, y));
 
@@ -56,9 +55,9 @@ export function newGame(random: () => number, size = 8): Game {
   deal(g, random);
   return g;
 }
-/** Lets go of the piece of a slot. False: it goes back, and nothing has changed. */
-export function drop(g: Game, slot: number, { x, y }: { x: number; y: number }, random: () => number): boolean {
-  const n = g.tray[slot], lines = n === null ? undefined : place(g.board, PIECES[n], x, y, 1 + (n % 3));
+/** Lets go of the piece of a slot, at the spot that the picture showed. False: it goes back, and nothing has changed. */
+export function drop(g: Game, slot: number, { x, y, fits }: Spot, random: () => number): boolean {
+  const n = g.tray[slot], lines = n === null || !fits ? undefined : place(g.board, PIECES[n], x, y, 1 + (n % 3));
   if (lines === undefined) return false;
   g.tray[slot] = null;
   g.put++;
@@ -68,6 +67,6 @@ export function drop(g: Game, slot: number, { x, y }: { x: number; y: number }, 
   return true;
 }
 /** A place that works, for the hint. */
-export function anyPlace(g: Game): { slot: number; x: number; y: number } | undefined {
-  for (const [slot, n] of g.tray.entries()) for (const { x, y } of n === null ? [] : places(g.board, PIECES[n])) return { slot, x, y };
+export function anyPlace(g: Game): Spot & { slot: number } | undefined {
+  for (const [slot, n] of g.tray.entries()) for (const spot of n === null ? [] : places(g.board, PIECES[n])) return { slot, ...spot };
 }

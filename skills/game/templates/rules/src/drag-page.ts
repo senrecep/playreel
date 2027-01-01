@@ -12,6 +12,8 @@ const css = `
   #drag { --c: min(11.5vw, (100dvh - 250px) / 8); --way: #4cc9f0; --danger: #ef476f; position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; color: #fff; font: 600 20px system-ui, sans-serif;
     user-select: none; -webkit-user-select: none; touch-action: none }
   #drag * { touch-action: none }
+  #drag i { pointer-events: none }
+  #drag > [role=status] { max-width: 92vw; text-align: center }
   #drag .grid { display: grid; gap: 2px }
   #drag .grid i { width: calc(var(--c) - 2px); height: calc(var(--c) - 2px); border-radius: 4px; box-sizing: border-box }
   #drag #tray { display: flex; gap: 8px }
@@ -20,7 +22,7 @@ const css = `
   #carry { position: fixed; left: 0; top: 0; pointer-events: none; opacity: .85 }
   #drag i.way { box-shadow: inset 0 0 0 4px var(--way) }
   #carry.no i { background-image: linear-gradient(45deg, #0000 44%, var(--danger) 44% 56%, #0000 56%), linear-gradient(-45deg, #0000 44%, var(--danger) 44% 56%, #0000 56%) }
-  @media (orientation: landscape) { #drag { --c: min((100dvh - 24px) / 8, 6.5vw); grid-template-columns: auto auto; align-items: center } #drag #board { grid-row: span 2 } #drag button { width: 13vw; height: 13vw } }`;
+  @media (orientation: landscape) { #drag { --c: min((100dvh - 24px) / 8, 6.5vw); grid-template-columns: auto auto; align-items: center } #drag #board { grid-row: span 2 } #drag > [role=status] { max-width: 41vw } #drag button { width: 13vw; height: 13vw } }`;
 const COLOURS = ['#252d40', '#7c8db0', '#8d7fb5', '#6f9aa3'];
 
 export function createDrag(root: HTMLElement, seed: number) {
@@ -68,7 +70,11 @@ export function createDrag(root: HTMLElement, seed: number) {
   const again = () => { g = newGame(random); draw(); };
 
   buttons.forEach((button, slot) => {
-    button.addEventListener('pointerdown', (e) => { if (take(slot, e.pointerId)) { button.setPointerCapture(e.pointerId); follow(e); } });
+    button.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      if (held?.finger === undefined) held = undefined; // a hand takes over from the keys
+      if (take(slot, e.pointerId)) { button.setPointerCapture(e.pointerId); follow(e); }
+    });
     for (const type of ['pointermove', 'pointerup', 'pointercancel'] as const) button.addEventListener(type, (e) => {
       if (held?.finger !== e.pointerId) return;
       if (type !== 'pointercancel') follow(e);
