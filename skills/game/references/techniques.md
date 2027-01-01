@@ -64,6 +64,9 @@ The last two columns are what each step added to the one above it.
 | **Volumetric light** `godrays` from `GodraysNode.js` | The air is empty | The same share everywhere is a grey sheet | Bright towards the sun, clear away from it. Shafts need a small opening and a dark wall behind them. This scene showed none | 0.7 | 69 |
 | **Emissive bloom** `bloom` from `BloomNode.js`, and a real light | A lamp is an orange sticker | Added instead of mixed in: 8.4 % of the picture was nearly white, mixed in 0.05 % | The lamp glows, a white wall does not, and the bricks around it are lit | 0.3 | 11 |
 
+**A shadow from outside the picture** (gobo): the leaves of a tree or the bars of a window fall across an empty floor, and nobody sees the tree. Put a flat cut-out between sun and ground, inside the shadow camera, with `castShadow = true`. Where it could come into view,
+give it `colorWrite: false, depthWrite: false`: with `WebGLRenderer`, and with `WebGPURenderer` on WebGL 2, the card itself changed 0 pixels and its shadow stayed. WebGPU itself and a card with holes were not tried.
+
 Two equal runs differed in 0.01 %. From ambient occlusion on, some frames took up to 1.2 ms longer, and nobody found out why.
 
 **WebGL 2:** all twelve also ran with `forceWebGL: true`, without an error, and the pictures were the same. Volumetric light may cost much more there: the frame went from 9 to 31 ms when it came in, once, with the card at a low clock.
