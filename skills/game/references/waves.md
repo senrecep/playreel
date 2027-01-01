@@ -58,3 +58,13 @@ console.log(JSON.stringify(Object.fromEntries([...lost].map(([wave, games]) => [
   All enemies then follow the same distances downhill, without a path search for each.
 - Fast forward runs more steps per frame, never longer steps.
 - Arena without towers: use the time an enemy needs to reach the player in place of the time in range.
+
+## One against hundreds
+
+Copy `swarm.ts` from the same two folders: the player only moves, the weapon fires by itself, and what the dead leave makes it stronger. Rules and a test, no page to play.
+
+- **Ask the grid, not everybody.** `makeGrid()` sorts all into cells once a step, `near()` visits those in reach. The test holds both against asking all pairs. Pushing 4000 apart took 1 to 1.5 ms in Node, without the grid 43 to 50; 1000 took 0.3 to 0.7 and 3 to 18 (a busy machine).
+- **Work out every push first, then move.** Otherwise the order of the list shapes the crowd.
+- **Two bots set the numbers:** the one that runs wins 6 of 10 rounds of three minutes, the one that stands still none. A hand 300 ms late wins 7: this is about where to go, not about quick fingers.
+- **It tips over.** `tougher` at 0.15 instead of 0.11 left 3 wins, at 0.2 none. Change one number of `SWARM` at a time.
+- Not tried on a screen. Draw the foes as instances, and read the warning about thousands of bodies in `steps.ts`.

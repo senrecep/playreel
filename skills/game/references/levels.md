@@ -28,6 +28,25 @@ reads the list of keys better than people do, so this shows what nobody discover
 - Starting values: 70 percent of the reach on the way that everybody must take, up to 95 percent for extras. `finish(rows, 0.7)` checks it.
 - `finish()` does not see walls and ceilings in the way of a jump. Let the bot play each level as well.
 
+## A platform game to start from
+
+`templates/platform2d/` goes over the web template: run, jump, coins, spikes, flags to come back to, a door. Body and proof share `move()` from `levels.ts`, so a jump is as long in the game as in the proof.
+
+```bash
+T="<this skill>/templates"   # in a game that began as templates/web
+cp "$T"/rules/src/{search,levels}.ts "$T"/parts/glide.ts src/ && cp -R "$T"/platform2d/. .
+perl -0pi -e "s/Catch the gold, dodge the rocks/Run and jump to the white door/; s/Hit!/No lives left/; s/  actions: \{/  score: (coins: number, lives: number) => \`Coins \\\$\{coins\}   Lives \\\$\{lives\}\`,\n  actions: { jump: 'Jump, longer for higher',/; s/Hold a side of the screen. A tap starts/Left thumb runs, right thumb jumps/" src/text.ts
+perl -0pi -e "s/  test\('a second finger works.*?(?=  test\('two fingers)//s" tests/shell.spec.ts   # it steers the old game; "two thumbs" in play.spec.ts stands in for it
+npx tsc --noEmit && node tests/bot.ts
+```
+
+Change the letters in `src/level.ts` and run the bot: it checks the way to the door at 70 percent of the reach, each coin at 95, and plays 300 rounds.
+
+- **Forgiving hands** are `late`, `early` and `cut` in `tuning.ts`: a jump just after the edge, a press just before landing, a short press for a low jump.
+- **A player can land where the search never looks.** The bot jumped off an upper platform straight into a hole that nobody could see from there. Look at what lies below each high place.
+- **Spikes are a hole for the search**, so a level that needs a jump onto a safe spot between them still has to be found.
+- Jump and flag are silent: add their tones to `sound.ts`. No enemies, no slopes, no platforms that move. Not tried on a real phone.
+
 ## Keys, doors and pace
 
 - `rooms()` searches over room, keys and opened doors together. A search over rooms alone accepts a key behind its own door.
