@@ -1,13 +1,13 @@
-// What a fight on a server needs besides melee.ts: only wishes come in, and a blow is judged by the picture that the striker saw.
+// What a fight on a server needs besides melee.ts.
 import type { Fighter, Spot, Wish } from './melee.ts';
 
 export const ROOM = {
   rewind: 0.25, // Seconds a blow looks back at most. More helps a slow line, and hits who is behind a wall by now.
   silent: 0.5,  // After so many seconds without a message he lets go of all keys.
-  truce: 5,     // For who has just come in: makeFighter(..., { truce: ROOM.truce }).
+  truce: 5,     // For who has just come in.
 };
 export type Past = { time: number; at: Record<string, Spot> }[];
-/** In each step, before stepMelee. */
+/** Each step, before stepMelee. */
 export function remember(past: Past, time: number, all: Fighter[]): void {
   past.push({ time, at: Object.fromEntries(all.map(({ id, x, y }) => [id, { x, y }])) });
   while (past[0].time < time - ROOM.rewind - 0.1) past.shift();
@@ -19,9 +19,9 @@ export const rewound = (past: Past, time: number, delay: (id: string) => number)
 };
 
 export type Inbox = Record<string, { wish: Wish; time: number }>;
-/** A message from outside can be anything. Returns false when it is no wish, and then nothing has changed. */
+/** A message from outside can be anything, but `id` is the room's own. Returns false when it is no wish, and then nothing has changed. */
 export function put(inbox: Inbox, id: string, data: any, time: number): boolean {
-  if (![data?.x, data?.y, data?.face].every((n) => Number.isFinite(n) && Math.abs(n) < 100) || typeof data.guard !== 'boolean' || typeof data.act !== 'string') return false;
+  if (![data?.x, data?.y, data?.face].every(Number.isFinite) || typeof data.guard !== 'boolean' || typeof data.act !== 'string') return false;
   const { face, guard, act } = data, long = Math.max(1, Math.hypot(data.x, data.y));
   inbox[id] = { wish: { x: data.x / long, y: data.y / long, face, guard, act: act || inbox[id]?.wish.act || '' }, time };
   return true;
