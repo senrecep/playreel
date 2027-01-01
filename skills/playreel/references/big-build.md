@@ -62,13 +62,13 @@ The review was the most useful step. The builders had not seen their own faults,
 - **An old test can lose its meaning.** "Has the first wave come?" was answered by people who now stood there from the start. Read what the bot did, not only that it passed.
 - **One question, one function.** Where two branches ask the same thing with two filters, keep one.
 - Entries of the journal get their number at the join. Two branches of one day had used the same.
-- **Long lines** conflict although different words changed. Merge by word, then run types and tests. Tried on one line that both sides had changed in different places:
+- **Long lines** conflict although different words changed. Merge by word, then run types and tests. Tried with GNU `sed` on one line that both sides had changed in different places:
 
 ```bash
 f=src/list.ts; t=$(mktemp -d)   # in the middle of a merge that stopped at this file
 for n in 1 2 3; do git show :$n:$f | sed 's/$/\x01/; s/ /\n/g' > $t/$n; done   # one word a line
 git merge-file -p $t/2 $t/1 $t/3 > $t/all; echo "$? conflicts left"
-tr '\n' ' ' < $t/all | sed 's/\x01 /\n/g' > $f   # with 0 left. Else repair $t/all first
+tr '\n' ' ' < $t/all | sed 's/\x01 \?/\n/g' > $f   # with 0 left. Else repair $t/all first
 ```
 
 ## What to give each agent
