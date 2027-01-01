@@ -6,6 +6,7 @@ import {
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
+import { watchCard } from './card.ts';
 import { createSize, shutter } from './picture.ts';
 import { use } from './settings.ts';
 import { wetLens } from './wet.ts';
@@ -22,6 +23,7 @@ export const off = new Set((new URLSearchParams(location.search).get('off') ?? '
 export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: THREE.PerspectiveCamera, clock: any) {
   const renderer = new THREE.WebGPURenderer({ antialias: false, forceWebGL: off.has('webgpu') });
   await renderer.init();
+  watchCard(renderer);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
   // Depth and normals first. Two shadows are read from them: the soft one in corners, and the thin one where a thing touches another.

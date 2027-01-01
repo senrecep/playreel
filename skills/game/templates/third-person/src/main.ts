@@ -4,6 +4,7 @@ import { color, float, mix, normalWorld, positionWorld, rangeFogFactor, smoothst
 import { createEffects } from './effects.ts';
 import { createFigure } from './figure.ts';
 import { solid } from './follow.ts';
+import { watchCard } from './card.ts';
 import { createHarness, hidden, testMode } from './harness.ts';
 import { auditHud, showHud } from './hud.ts';
 import { createInput } from './input.ts';
@@ -15,6 +16,7 @@ import { playEvent, playMusic } from './sound.ts';
 
 const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: (new URLSearchParams(location.search).get('off') ?? '').split(',').includes('webgpu') });
 await renderer.init();
+watchCard(renderer);
 // WebGL tells the page about a lost graphics card by itself, WebGPU does not. index.html shows the message.
 const lost = renderer.onDeviceLost;
 renderer.onDeviceLost = (info) => { lost.call(renderer, info); dispatchEvent(new Event('webglcontextlost')); };

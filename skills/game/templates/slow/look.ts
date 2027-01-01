@@ -2,6 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { densityFogFactor, float, fog, mix, pass, positionWorldDirection, screenUV, vec3, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { watchCard } from './card.ts';
 import { createSize } from './picture.ts';
 import { flag, number, webgl } from './words.ts';
 
@@ -10,6 +11,7 @@ export const LOOK = { exposure: 1.05, moon: 0.9, sky: 0.9, haze: 0.0021, bloom: 
 export async function createLook(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
   const renderer = new THREE.WebGPURenderer({ antialias: false, forceWebGL: webgl, powerPreference: 'high-performance' });
   await renderer.init();
+  watchCard(renderer);
   renderer.shadowMap.enabled = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = LOOK.exposure;

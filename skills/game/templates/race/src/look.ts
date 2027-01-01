@@ -10,6 +10,7 @@ import { SunLightNode } from 'three/addons/lights/SunLightNode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
+import { watchCard } from './card.ts';
 import { tracedMirror } from './mirror.ts';
 import { createSize, shutter } from './picture.ts';
 import { use } from './settings.ts';
@@ -40,6 +41,7 @@ export const lens: { grade?: (image: any) => any } = {};
 export async function createLook(scene: THREE.Scene, air: THREE.Scene, camera: THREE.PerspectiveCamera) {
   const renderer = new THREE.WebGPURenderer({ antialias: false, forceWebGL: off.has('webgpu') });
   await renderer.init();
+  watchCard(renderer);
   renderer.shadowMap.enabled = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
 

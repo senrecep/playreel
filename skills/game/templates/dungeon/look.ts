@@ -8,6 +8,7 @@ import {
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
+import { watchCard } from './card.ts';
 import { createSize } from './picture.ts';
 
 export const LOOK = {
@@ -25,6 +26,7 @@ export interface Lamps { glow(p: any): any; along(from: any, way: any, far: any)
 export async function createLook(scene: THREE.Scene, camera: THREE.PerspectiveCamera, rough: THREE.Texture, lamps: Lamps) {
   const renderer = new THREE.WebGPURenderer({ antialias: false, forceWebGL: off.has('webgpu') });
   await renderer.init();
+  watchCard(renderer);
   renderer.shadowMap.enabled = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   scene.background = new THREE.Color(0x000000);

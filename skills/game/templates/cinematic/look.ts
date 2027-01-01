@@ -11,6 +11,7 @@ import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { film } from 'three/addons/tsl/display/FilmNode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
+import { watchCard } from './card.ts';
 import { createSize, shutter } from './picture.ts';
 
 export const LOOK = {
@@ -33,6 +34,7 @@ export const lens: { grade?: (image: any) => any } = {};
 export async function createLook(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
   const renderer = new THREE.WebGPURenderer({ antialias: false, forceWebGL: off.has('webgpu') });
   await renderer.init();
+  watchCard(renderer);
   renderer.shadowMap.enabled = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
