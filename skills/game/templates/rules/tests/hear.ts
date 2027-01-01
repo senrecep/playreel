@@ -1,4 +1,4 @@
-// Measures how often somebody on his way is found. Run: node tests/hear.ts
+// How often somebody on his way is found. Run: node tests/hear.ts
 import assert from 'node:assert/strict';
 import { makeGuard, stepGuards } from '../src/enemies.ts';
 import { giveAway, type Pace } from '../src/hear.ts';
@@ -22,3 +22,7 @@ const way = (...how: [Pace, number, boolean]) => {
 };
 const crouch = way('crouch', 1.2, false), walks = way('walk', 2.5, false), lamp = way('walk', 2.5, true);
 assert(crouch < walks && walks < lamp);
+// Steps behind his back, 12 m away.
+const g = makeGuard(0, 0, 0, 0, makeRng(1));
+for (let i = 0; i < 60; i++) stepGuards([g], { x: -12, y: 0 }, () => true, () => {}, giveAway('run', 0, false));
+assert.equal(g.mode, 'search');

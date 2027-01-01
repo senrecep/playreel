@@ -1,7 +1,7 @@
 // What gives the player away: steps, light and stance. For stepGuards in enemies.ts.
 import { GUARD } from './enemies.ts';
 
-/** Metres, starting values. `dark` and `crouch` are shares of `seen`. A lamp in the hand is seen from `lamp`, whatever the rest says. */
+/** Metres, starting values. `dark` and `crouch` are shares of `seen`. */
 export const AWAY = { heard: { still: 0, crouch: 2, walk: 6, run: 14 }, seen: 10, dark: 0.35, crouch: 0.6, lamp: 18, lose: 1.4 };
 export type Pace = keyof typeof AWAY.heard;
 /** `light` on his body, 0 to 1. */
