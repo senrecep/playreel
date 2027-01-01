@@ -64,6 +64,9 @@ writeFileSync('shots/walk.json', JSON.stringify({ fps: 60, height: 1.8, points }
 **Anything that hangs on a distance** jumps in play and looks right in every picture: the reach of a shadow, the strength of a lamp, how far the camera stands. Write its value down as a point too, `[value, 0]`, in every picture
 while real keys walk past the place where it changes, with its usual size as `height`. Tried with made numbers: a shadow that reached 90 m and 60 for one picture was named, a slow drift was not.
 
+**One start is luck.** Begin the move at a row of places a few centimetres apart. A roll off an edge lifted the foot by 7 cm from one distance, and by 5 to 19 from thirteen. And let the test turn and place the figure as a player can:
+a test that turned the view in one picture once found a jump of 4.6 m, its own.
+
 ## From a video page
 
 Open the page with Playwright. The timeline of a HyperFrames page can go to any moment:
@@ -98,6 +101,8 @@ A still frame hides a movement that is counted twice.
 | `ratio` is not 1 | 10 percent off. `--ratio` | Below 1 the body is too fast for the clip and drags the foot along, above 1 it is too slow. Change the playing speed, or take another clip: a run is not a fast walk |
 | The loop does not close | The same 1 percent | Move the end of the clip, or let its end run over into its beginning |
 | Speed jumps where the loop starts again | As in the first row | The place fits and the speed does not. Cut the clip at another moment |
+
+**Is this jump bad?** Record the nearest thing that players already know, with the same keys: the camera in the old room, the run over the same crest. A move of the camera looked like a fault of a new slide until the run there gave the same number.
 
 A foot stops at once when it lands, so the start and the end of `planted` may jump. The outermost change of speed in the file is not judged:
 record a few frames more on both sides. An ease that begins at full speed, such as `power3.out`, counts as a jump. For a title that is meant, so
