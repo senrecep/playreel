@@ -32,11 +32,11 @@ The numbers are in `GUARD`, at the top of the file. They are starting values, an
 
 ## Hearing
 
-`stepGuards()` takes a fifth value, if you give one: how many metres the player is heard in this step, 0 for silence. Starting values: 14 running,
+`stepGuards()` takes a fifth value, if you give one: how many metres the player is heard in this step, 0 for silence. Copy `hear.ts` too: it gives 14 running,
 6 walking, 2 crouching. A shot is one step with a large number.
 
 ```ts
-stepGuards(s.guards, s.player, clear, emit, NOISE[s.player.pace]);
+stepGuards(s.guards, s.player, clear, emit, giveAway(pace, light, lamp));
 ```
 
 - A wall between the two halves the range.
@@ -46,9 +46,9 @@ stepGuards(s.guards, s.player, clear, emit, NOISE[s.player.pace]);
 
 There is one source of sound, the player, and no echo or way round a corner.
 
-**Light and stance:** with `hear.ts` beside it, `giveAway(pace, light, lamp)` is the fifth value and also sets how far the guards see: 10 m in full light, 3.5 m in the dark, 60 percent of it in a crouch, 18 m with a lamp in the hand.
-It changes `GUARD` for all, so it is for one player. `light` is yours: ask the lamps, not the picture.
-Measured on 300 m at night past 14 posts: 1.3 meetings in a crouch, 2.2 walking, 6.5 walking with a lamp. `tests/hear.ts` also prints the seconds between two meetings. Put your own places in.
+**Light and stance:** `giveAway()` also sets how far the guards see: 10 m in full light, 3.5 m in the dark, 60 percent of it in a crouch, 18 m with a lamp in the hand.
+It changes `GUARD` for all, so it is for one player. `light`, 0 to 1, is yours: ask the lamps, not the picture.
+On 300 m at night past 14 posts: 1.3 meetings in a crouch, 2.2 walking, 6.5 walking with a lamp. `tests/hear.ts` also prints the seconds between two: put your own places in.
 
 ## A table, a tree or a plan
 
