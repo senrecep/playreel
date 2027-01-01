@@ -29,7 +29,8 @@ for (const plan of [...PLANS, ...some]) {
   assert.deepEqual(open(pieces), [], `${plan.name}: a seam is open`);
   const shell = volume(pieces.filter((p) => ['wall', 'window', 'door', 'roof'].includes(p.kind)));
   assert(shell > bays * 0.95 && shell < bays * 1.1, `${plan.name}: ${shell} cubic metres, and the bays have ${bays}`);
-  assert.equal(pieces.filter((p) => p.kind === 'door').length, 1, `${plan.name}: one door`);
+  const doors = pieces.filter((p) => p.kind === 'door');
+  assert(doors.length === 1 && !pieces.some((p) => p.x === doors[0].x && p.z > doors[0].z), `${plan.name}: one door, and it opens to the street`);
   // The roof edge runs round without a gap: every 10 cm along it, outside and inside of the wall, something stands there.
   const rim = pieces.filter((p) => p.kind === 'edge' || p.kind === 'cap'), here = (x: number, y: number, z: number) => rim.some((p) => {
     const far = [Math.abs(x - p.x), Math.abs(z - p.z)], [along, across] = p.turn % 2 ? far.reverse() : far;

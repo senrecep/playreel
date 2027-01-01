@@ -17,7 +17,7 @@ export function createHouses(scene: THREE.Scene, seed = 1, gap = 2, plans = PLAN
     mesh.name = plan.name;
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.position.set(x, 0, -plan.rows.length * BAY);
-    x += plan.rows[0].length * BAY + gap;
+    x += Math.max(...plan.rows.map((row) => row.length)) * BAY + gap;
     scene.add(mesh);
     return { mesh, plain, loud };
   });

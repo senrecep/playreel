@@ -71,12 +71,12 @@ export function assemble({ rows, windows }: Plan, random: () => number): Piece[]
       for (let f = beside; f < top; f++) {
         const piece: Piece = { kind: random() < windows ? 'window' : 'wall', y: f * FLOOR, ...at };
         pieces.push(piece);
-        if (!f && !turn) ways.push(piece);
+        if (!f && !turn && !rows.slice(z + 1).some((_, i) => floors(x, z + 1 + i))) ways.push(piece);
       }
       if (beside < top) pieces.push({ kind: 'edge', y: top * FLOOR, ...at });
     });
   }
-  ways[Math.floor(random() * ways.length)].kind = 'door'; // To the south, where the street is.
+  ways[Math.floor(random() * ways.length)].kind = 'door'; // To the south, where the street is, with nothing of the house before it: a yard with walls all round is no way in.
   for (let z = 0; z <= rows.length; z++) for (let x = 0; x <= wide; x++) { // Each crossing of the grid, with the four bays around it.
     const around = [floors(x - 1, z - 1), floors(x, z - 1), floors(x, z), floors(x - 1, z)], at = { x: x * BAY, z: z * BAY, turn: 0 };
     for (let f = 0; f < Math.max(...around); f++) {
