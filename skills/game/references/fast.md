@@ -55,8 +55,10 @@ Each row has all the words above it. Street first, tunnel second. **%** is the s
 
 From 7 pictures a second to more than 150. With the processor slowed six times: from about 1 to between 15 and 29, still not smooth.
 
-**Alone, on the slow town:** batching took the processor from 134 to 12 ms, occlusion culling to 55, frustum culling to 70. A small thing counts by its parts: each is a draw, and with shadows about three. Join the parts of one material, also in a model from a file. A car can be one body for each material while it stands, and fall into its parts when somebody gets in. Levels, cards, baking and pooling did nothing for it that stood out from the noise.
+**Alone, on the slow town:** batching took the processor from 134 to 12 ms, occlusion culling to 55, frustum culling to 70. Levels, cards, baking and pooling did nothing for it that stood out from the noise.
 So begin with batching when `cpuMs` is the problem.
+
+**A small thing counts by its parts:** each is a draw, and with shadows about three. Join the parts of one material, also in a model from a file. A car can be one body for each material while it stands, and fall into its parts when somebody gets in.
 
 **What it cost.** Batching took the card 1.2 ms more in the street, probably because things are no longer drawn from near to far. Baking changed a third of the tunnel and made it a tenth darker: the shine of the lamps on tiles and road is gone, because a shine follows the eye.
 Cars, sparks and the walls at both ends work out the six nearest lamps. The trim sheet changed 4 % of the street: other windows are lit.

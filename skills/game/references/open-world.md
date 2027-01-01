@@ -60,8 +60,8 @@ Eleven small places on noise hills, 1.3 km across, a walker of 6 m/s, five beaco
 
 - **The start tells most.** The first plan showed nothing for 17 seconds and a beacon after 55. On the third a mill and a beacon came after 22.
 - **The longest time without anything new got worse while the land got better.** On the third land all had been seen after 220 seconds. Read it together with `around`.
-- **Size and place both count.** The first land with tall beacons gave 2, the third with small ones 11. Work the size out from the far end: one height does not do for all. Over the dunes of another game a beam of 30 m showed 4.4 degrees at the first place
-  and 1 at the next, which would have needed 48 m.
+- **Size and place both count.** The first land with tall beacons gave 2, the third with small ones 11. Work the size out from the far end: one height does not do for all. Worked out for another game: over its hills a beam of 30 m shows 4.4 degrees
+  from one place and 1 from the next, and 3 degrees there need 48 m.
 - **"It must be seen from there" begins with the line of sight.** One lamp could not be seen from 300 m because the land was in the way. Brighter would have changed nothing. A halo above the roof did.
 - **Let imitated players choose by sight,** and not by your way: `sizeFrom(height, x, height(x, z) + 3, z, place)` is the size before them. These looked every 2 s and took one unvisited thing in the picture by chance, the larger the likelier (200 pixels at most). They dropped it after 20 s out of sight, and looked round after 8 s of nothing.
 - Not tried: strangers. Next step: `trial.mjs` in `playreel:playtest`, with "Where would you go, and why?".

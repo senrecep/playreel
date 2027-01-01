@@ -102,7 +102,7 @@ The same clip twice in a row, such as two rolls: `clipAction(clip)` gives the sa
 `mixer.clipAction(clip.clone())`, and fade from one to the other by turns. Tried with a clip of one second that moves 1 m: 0.93 m in one picture with one action, 0.15 with two and a fade of 0.1 s.
 
 **A clip for the arms only,** over legs that walk: keep the tracks of the bones above the hips. The turn of the hips is lost with the rest, and the blow goes to the side, so put it on the first bone that carries no legs.
-What aims is no matter for a clip: legs and back come from it, and the hands go last to where the player looks, with `reach()`. To fall and to get up are often two clips: turn the second to where the first one left the body, or it spins on the floor.
+Aiming is no job for a clip: legs and back come from it, and the hands go last to where the player looks, with `reach()`. To fall and to get up are often two clips: turn the second to where the first one left the body, or it spins on the floor.
 
 **The rules say when a blow lands, the clip follows.** Note the second in which the clip touches. Play what comes before it faster or slower, so that both moments meet, and the rest at a speed of its own: then one clip serves a quick knife and a heavy spear.
 
@@ -147,7 +147,7 @@ A lever that moves while the hands are half a metre away looks broken at once, a
 - Give each thing a **use point**: where the feet stand, which way the body looks, and where each hand holds.
 - On the key the rules first walk the figure there and turn it. Only then the clip starts. Stop after 2 to 3 s when something is in the way, and let any key of movement cancel it.
 - Pull the hands to the grips with `reach()` from `templates/first-person/viewmodel.ts` in `playreel:game`, and let the thing follow the hand, not a clock of its own. First bend spine and shoulders, then pull the hand: the other way round the hand leaves its place again.
-- Reach and wall are two questions. A short reach that was to stop people from using a thing through the wall also made it useless inside.
+- Reach and wall are two questions. A short reach that was to stop people from using a thing through the wall also made it useless inside. Ask for the wall by itself.
 - A pose that fits one thing does not fit the next. Bending over a low basin became a squat behind a high one, and a seat from flat ground hung 40 cm over a slope. Look at each new place, from the side too. Before you move a foot that hangs in the air, see what the hand holds: a stone under the foot may be the better repair.
 - Test every thing from eight directions, standing and running: at the moment of the grip each hand is within 5 cm of its place. The limit is a starting value.
 

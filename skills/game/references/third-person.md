@@ -27,7 +27,7 @@ npm run bot && npm run typecheck && npm run play
 
 ## Who may move the camera
 
-The order is: the hand of the player, then sight of the hero, then the picture. One owner for each thing, or they fight and it trembles. For a new move, such as a slide or a climb, leave the camera alone at first: a wider view made for one only threw the eye forward at its end.
+The order is: the hand of the player, then sight of the hero, then the picture. One owner for each thing, or they fight and it trembles. For a new move, such as a slide or a climb, leave the camera alone at first: a wider view made for a slide only threw the eye forward at its end.
 
 | Rule | Usual failure | It works when |
 |---|---|---|
@@ -86,7 +86,7 @@ camera that stands higher and to the side, and a wider lens. Then:
 
 ## Your own world
 
-`Place` is all that camera and figure know. Hand over your terrain as `ground(x, z)`, the function that builds the mesh. `collide.py` in `playreel:assets` makes boxes from a model. What one walks on must also be drawn in the far model: "Make a heavy model light" in `blender.md` there. Stuck in a wall: `levels.md`.
+`Place` is all that camera and figure know. Hand over your terrain as `ground(x, z)`, the function that builds the mesh. `collide.py` in `playreel:assets` makes boxes from a model. What one walks on must also be drawn in the far model: "Make a heavy model light" in `blender.md` there. Stuck in a wall: "When somebody is stuck" in `levels.md`.
 Boxes cannot be turned, and nothing can hang in `ground`: a cave needs boxes, or a physics engine whose shape cast replaces `sweep()`, `floorAt()` and the push in `walk()` (not tried).
 
 ## Check

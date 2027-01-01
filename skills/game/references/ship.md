@@ -93,7 +93,7 @@ Publishing is visible to others. Ask first, and let the person press the button 
   the browser". `butler push dist user/game:html5` uploads later versions.
 - **Your own site:** any static host works. Without a server, or when the game needs saves on every device, scores or rooms, read `cloudflare.md`.
   A `Content-Security-Policy` stops text that gets into the page from running as code. Set it with the first release and play the whole game under it, not with `-Report-Only`: that stayed quiet in one game, because what workers report does not reach the console of the page, and under the real rule it did not start.
-  WebAssembly needs `'wasm-unsafe-eval'`, workers made by a loader `worker-src blob:`. The KTX2 decoder of three 0.187.0 writes functions as text and asks for `'unsafe-eval'`, which opens the door again: change those two places in the build instead, or take WebP.
+  In `script-src` WebAssembly needs `'wasm-unsafe-eval'`, and the script that stands in `index.html` itself needs its hash. Workers made by a loader need `worker-src blob:`. The KTX2 decoder of three 0.187.0 writes functions as text and asks for `'unsafe-eval'`, which opens the door again: change those two places in the build instead, or take WebP. Not tried with this template.
 - **Desktop:** wrap it with Electron, or with Tauri for a light 2D game. If desktop is the main target, use
   `playreel:godot` from the start.
 - **Phone:** try the browser first. `devices.md` in `playreel:playtest` lists what to check. Capacitor turns it into an app.
