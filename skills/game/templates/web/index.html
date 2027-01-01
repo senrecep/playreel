@@ -11,6 +11,7 @@
     <!-- <meta property="og:image" content="https://example.com/og.png" /> 1200x630 -->
     <link rel="icon" href="data:," />
     <script>
+      addEventListener('click', (e) => { if (e.target.closest?.('#load button')) location.reload(); });   // no onclick: a content rule stops those
       // Here and not in the game, which may already fail while its first modules load.
       {
         let first = '';
@@ -58,7 +59,7 @@
       <div class="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="10"><i></i></div>
       <p role="alert"></p>
       <small></small>
-      <button type="button" onclick="location.reload()">Try again</button>
+      <button type="button">Try again</button>
     </div>
     <div id="game"></div>
     <script type="module" src="/src/main.ts"></script>
