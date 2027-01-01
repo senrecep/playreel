@@ -88,6 +88,8 @@ It opens a window, saves a picture of each view, and prints the time of the card
   numbers of one side lie above all of the other. By chance that happens to equal builds in about 3 of 100 lines. Tried with the plain 3D starter: half the pixels were found, 0.51 against 1.02 ms, and the same
   build against itself gave no difference. Serve both with `npx vite preview --bypass-lock --outDir ... --port ...`, built with `--mode playtest`.
 - Open the picture before you believe the time. A view with a missing part is fast.
+- `measure.mjs ruin --list 20` names what the picture is made of, with draws and triangles for each pass. Ask it before you look for waste in the code: "Count before you search the code" in `fast.md`.
+- Other programs: the script waits up to a minute until they leave the processor alone, and writes what is left into `cpu before %`. Above 15 it says so.
 - The time of the card is the number to trust. The test window showed 27 pictures a second even with an empty page, and nobody found out why.
 - A card that saves power needs up to three times as long for the same picture. The script keeps it busy with WebGPU. With WebGL 2 it cannot, so read the MHz column.
 - Clock and load come from `nvidia-smi`. Without it those columns stay empty. The script ran on Linux only.
@@ -98,6 +100,7 @@ near models. Keep shadows, footprints and light through cloth. This order was pl
 
 ## Finished means
 
+- Soles, palms and knees of the hero were measured on a slope too, with `scripts/touch.mjs`: "Checks for a game that has grown" in `starter.md`.
 - Every place was seen in all the pictures of `look.md` in `playreel:playtest`, and each view is within its budget.
 - Somebody who did not build it compared the pictures with the target, and again after the repair.
 - The person has the list of what is still weak, and of what nobody checked: other machines, the real frame rate, how the sound feels.

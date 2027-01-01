@@ -19,12 +19,13 @@ node "<this skill>/scripts/measure.mjs" start --size 1792x1008    # half the pix
 
 | What you see | What it is | Take |
 |---|---|---|
-| `cpuMs` high, `draws` in the thousands | The processor hands out too many draws | 1, 2, 3 |
+| `cpuMs` high, `draws` in the thousands | The processor hands out too many draws. `--list 20` names them | 1, 2, 3 |
 | `cpuMs` high, `draws` low | The code of the game itself: physics, finding ways, everybody asks everybody. 2,500 things that did cost 156 ms here, with 2 draws | None of the twelve. Record a performance trace, find the function, then a grid of neighbours or fewer steps a second |
 | `gpuMs` falls by half with half the pixels | Too many pixels, too much work in each, or many see-through layers, each paid again | Fewer pixels, fewer real lights (6). Switch smoke, dust, grass and rain off and measure: then fewer and larger ones, a shorter life, or half the size |
 | `gpuMs` stays the same with half the pixels | Too many triangles, or the shadow map | 4, 5, shadows only when needed |
 | Both low on average, `longestMs` high again and again | Garbage. In a trace: "Major GC". Compare `garbage kB/picture`: in a minute a faster game makes more, because it draws more | 7 |
 | One long pause when something new comes into view | A shader is made, or a picture goes to the card | Compile before play |
+| `longestMs` low, `cardStoodMs` high | The card stood while the page counted on: a shader, or a picture on its way | Compile before play, and load in steps |
 | One long pause when a lamp goes on, or as you walk past lamps | The number of lights changed, and three.js makes the shaders of all materials again | Fixed number of lights |
 | One long pause at the first key | The sound starts there: `new AudioContext`, or the buffer of a hall. In one large game 54 to 64 ms and half a second later 36 to 46, then one normal picture each | Make both behind the loading screen, as `sound.ts` does, and only `resume()` at the key |
 | All low, but it takes long to open | Bytes, or work at the start | 8 to 12. A trace tells which |
@@ -33,7 +34,12 @@ node "<this skill>/scripts/measure.mjs" start --size 1792x1008    # half the pix
 **The average hides a pause.** 60 pictures a second are also 59 quick ones and one that stood still when the sword came down. Two checks look for that one:
 
 - `tests/budget.spec.ts` plays each first time in `FIRST` and fails for every shader made after the loading screen. It counts and measures no time, so it says the same on every machine. The win has to be played, so "can be won" in `play.spec.ts` asks the same there. Add a `scenario()` just before each shot, explosion, enemy and lamp.
-- `measure.mjs shot --run 3 --keys Space --longest 50` holds the keys, plays on in real time and fails when one picture stood longer than 50 ms. Only on a real card, and without other programs.
+- `measure.mjs shot --run 3 --keys Space --longest 50` holds the keys, plays on in real time and fails when one picture stood longer than 50 ms, on the page or on the card. Only on a real card, and without other programs.
+  Before each visit it waits up to a minute for a quiet processor and writes the rest into `cpu before %`. In one large game other programs changed the time until play by 10 s.
+
+**Count before you search the code.** `measure.mjs start --list 20` names each thing of one picture, with its pass, its draws and its triangles. In one large game a figure that was put into the scene to warm its shaders,
+and that nobody hid again, cost 155 draws and was seen by nobody. Look for a name with more draws than it has parts, and for things that are in the shadow pass although their shadow never shows. Give your meshes names.
+Triangles are no time: switching off 272,000 of them gave 0.04 ms of the card there. It reads three.js only, and what lies in a `BundleGroup` is not counted again after its first picture.
 
 A window that lies behind another gets fewer pictures from the browser. An empty page ran at 22 a second here, and that looked like a slow game. The script measures an empty page first: read that line.
 
@@ -100,7 +106,8 @@ The slow town comes as files. Everything that has to load, in MB, and with gzip:
 | **Fixed number of lights** | `parts/lamps.ts`: a few lights are made once and walk to the nearest lamps, dark before they leave. three.js writes the number of lights into every shader, so never add, remove or hide one: move it, or set its strength to 0. The walk past 40 lamps, shaders made in 6 s: 238 when each lamp was hidden from 7 m on, 88 when the eight nearest were shown, 0 with `lamps.ts`. The longest picture was 679 ms with hidden lamps and 43 with `lamps.ts`, on a screen that gave one every 36 ms |
 | **Overdraw**, smoke over smoke, fire, water | Each see-through layer paints the same pixel again. Lit sheets of glass over the plain 3D view, 2560 × 1440, RTX 4060: none 1.0 ms, 20 that fill the picture 13.0, 60 of them 39.6, 60 that cover about a third of it 15.1. So fewer and denser puffs, small ones near the camera, an unlit material, and none where nothing can be seen. The triangles tell nothing: 60 sheets have 120 |
 | **A cap on pictures** | `if (harness.skip(now)) return;` first in the loop brings "Pictures per second" into the menu: all, 60 or 30. It leaves out every second or third, always the same. Heat was not measured |
-| **Loading in steps** | First what the player sees in the first ten seconds, the rest while they play. Not built here |
+| **Loading in steps** | First what the player sees in the first ten seconds, the rest while they play: `download.ts`, "Files that come later" in `starter.md` |
+| **One sheet for several models** | Twelve small things from a shop are twelve pictures and twelve draws at least. `one_sheet.py` in `playreel:assets` bakes them into one material, and a `BatchedMesh` can then draw them together. Put things of like size on one sheet. Tried with two boxes: the colours were the same to the eye. No frame time was measured |
 
 ## Start
 

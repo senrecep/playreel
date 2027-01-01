@@ -301,6 +301,26 @@ test.describe('on a phone', () => {
     await touch.up(1);
   });
 
+  test('the phone is turned while the game loads and again in play', async ({ page }) => {
+    const sizes = { lying: { width: 744, height: 340 }, upright: { width: 390, height: 844 } };
+    await page.route(/\/src\/main\.ts/, async (route) => { await page.setViewportSize(sizes.lying); await route.continue(); });
+    const opens = open(page);
+    if (build) await page.setViewportSize(sizes.lying); // the game is inside the page, so nothing can hold it
+    const errors = await opens;
+    await start(page);
+    for (const way of ['lying', 'upright', 'lying'] as const) {
+      await page.setViewportSize(sizes[way]);
+      // It touches two sides of the screen at least, hangs over none, and its pixels are square.
+      await expect.poll(() => page.evaluate(() => {
+        const canvas = document.querySelector<HTMLCanvasElement>('#game canvas')!, b = canvas.getBoundingClientRect(), fills = Math.max(b.width / innerWidth, b.height / innerHeight);
+        return { fills: Math.round(fills * 50) / 50, square: Math.abs(canvas.width / canvas.height / (b.width / b.height) - 1) < 0.02, hangs: Math.min(b.left, b.top, innerWidth - b.right, innerHeight - b.bottom) < -1 };
+      }), { message: way }).toEqual({ fills: 1, square: true, hangs: false });
+      await advance(page, 100);
+      expect(await page.evaluate(() => window.__GAME__!.audit()), way).toEqual([]);
+    }
+    expect(errors).toEqual([]);
+  });
+
   test('two fingers zoom nowhere', async ({ page }) => {
     await open(page);
     // Fingers made by a script zoom nothing in Chromium, so this reads what the browser would allow.
@@ -363,10 +383,29 @@ test('the loading bar goes on where no picture is drawn', async ({ page }) => {
   const waits = page.evaluate(async () => {
     window.requestAnimationFrame = () => 0; // As in a tab in the background.
     const { progress } = await import('/src/loading.ts' as string);
-    await progress(0.5);
-    return document.querySelector('#load .bar')!.getAttribute('aria-valuenow');
+    await progress(0.5, '3 s');
+    return [document.querySelector('#load .bar')!.getAttribute('aria-valuenow'), document.querySelector('#load .bar + span')!.textContent];
   });
-  expect(await waits).toBe('55');
+  expect(await waits).toEqual(['55', '3 s']);
+});
+
+test('a part that the graphics card refuses is told once, and WebGL 2 is one press away', async ({ page }) => {
+  test.skip(build, 'the module is not in a 2D game');
+  await open(page);
+  const refuse = () => page.evaluate(async () => {
+    const { refused, watchCard } = await import('/src/card.ts' as string), card = (window as any).card ??= { own: 0, onError() { card.own++; } };
+    if (!card.own) { history.replaceState(null, '', '?test=1&off=rain'); watchCard(card); }
+    for (let i = 0; i < 3; i++) card.onError({ api: 'WebGPU', type: 'GPUValidationError', message: 'no such format' });
+    return [card.own, refused];
+  });
+  expect(await refuse()).toEqual([3, ['GPUValidationError: no such format']]); // three.js still writes each one to the console
+  const notice = page.locator('#card');
+  await expect(notice).toContainText('cannot draw');
+  await notice.getByRole('button', { name: 'Go on' }).click();
+  await refuse();
+  await expect(notice).toBeHidden();
+  await notice.getByRole('button', { name: 'another way', includeHidden: true }).evaluate((b: HTMLButtonElement) => b.click());
+  await expect(page).toHaveURL(/off=rain%2Cwebgpu/);
 });
 
 test('says so when the game cannot start, and why', async ({ page }) => {
