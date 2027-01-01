@@ -104,7 +104,7 @@ The same clip twice in a row, such as two rolls: `clipAction(clip)` gives the sa
 **A clip for the arms only,** over legs that walk: keep the tracks of the bones above the hips. The turn of the hips is lost with the rest, and the blow goes to the side, so put it on the first bone that carries no legs: `blow-clip.ts`, "The picture" in `combat.md` of `playreel:game`.
 Aiming is no job for a clip: legs and back come from it, and the hands go last to where the player looks, with `reach()`. To fall and to get up are often two clips: turn the second to where the first one left the body, or it spins on the floor.
 
-**The rules say when a blow lands, the clip follows.** Note the second in which the clip touches. Play what comes before it faster or slower, so that both moments meet, and the rest at a speed of its own: then one clip serves a quick knife and a heavy spear.
+**The rules say when a blow lands, the clip follows.** Note the second in which the clip touches. Play what comes before it faster or slower, so that both moments meet, and the rest at a speed of its own: then one clip serves a quick knife and a heavy spear. `landing()` in `melee.ts` works the second out: "The picture" in `combat.md` of `playreel:game`.
 
 `GLTFLoader` turns the spaces in bone names into underscores: `Bip01 R Hand` becomes `Bip01_R_Hand`. glTF bodies look along +Z.
 
