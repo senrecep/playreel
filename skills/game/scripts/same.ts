@@ -1,5 +1,6 @@
 // Are the rules the same as before? Plays the old and the new src/sim.ts with the same random keys and compares a digest of every step. For a rewrite, a faster rule, or a part behind a switch that is off.
-//   git worktree add ../old HEAD      before the change, or a copy of the folder
+//   cp "<this skill>/scripts/same.ts" tests/      and write `press` and BETWEEN anew for your rules: as they stand they fit the starter
+//   git worktree add ../old HEAD                 before the change, or a copy of the folder
 //   node tests/same.ts ../old [rounds]
 // It proves only what the rounds go through. So everything that is rare is put between the keys on purpose, in BETWEEN, and the events that never came are named.
 import { createHash } from 'node:crypto';
