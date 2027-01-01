@@ -41,6 +41,33 @@ else if (input.move) {
 - Order levels by moves and states, then play them. The three examples need 3, 8 and 16 moves, and 5, 102 and 3,002 states.
 - To make levels, play backwards from the solved board, or generate many and keep what the solver accepts. Store the seed.
 
+## Hints
+
+`nextMove(level, state)` in `hint-puzzle.ts` searches from where the player stands now. It gives the next move, or `'back'` when no way leads on: then the hint is to undo.
+In 60 games that began with random moves the hints always led to the end. A search took up to 0.1 s, so ask once when the hint comes, not in each picture. When to show it: `clear.md`.
+
+```bash
+cp "$R"/src/{search,puzzle,puzzle-levels,hint,hint-puzzle}.ts src/ && cp "$R"/tests/hint.ts tests/ && node tests/hint.ts
+```
+
+## Drag and drop
+
+For pieces on a grid, a bag, towers. `drag.ts` holds the rules of a small game, `drag-page.ts` its page in plain HTML.
+
+```bash
+cp "$R"/src/{drag,drag-page,hint,hint-light}.ts src/ && cp "$R"/tests/drag*.ts tests/ && node tests/drag.ts && npx playwright test drag
+```
+
+To play it, put this into `src/main.ts`: `import { createDrag } from './drag-page.ts'; import { reveal } from './loading.ts'; createDrag(document.body, Date.now()); reveal(false);`
+
+- **One function:** `canPlace` is the rule. `aim` turns the place of the finger into a cell and asks it. The picture draws that `spot`, and `drop` takes the same one.
+- **The finger hides the piece**, so it floats 2 cells higher. Then the last row needs room below the board: put the tray there.
+- **Pull in:** a place that fits within 0.8 of a cell is taken.
+- **A call, a lost window:** the piece goes back to its slot. It never falls where it was.
+- **Upright and on its side:** the tray stands below or beside, by CSS alone. The rules count in cells, so the phone can be turned in the middle of a round. Tried in Chromium at 390x844, 744x340 and 1440x900, not on a phone.
+- **With keys:** a number takes a piece, the arrows move it, Space puts it down.
+- No menu, save or replay: for those move the state into `sim.ts`.
+
 ## Other kinds
 
 - Match-3: fill without a ready match, then try each swap of neighbours. On 8x8, 10,000 fills with 5 colours always had a move, on average 19.
@@ -67,12 +94,12 @@ For a duel with a deck, a hand and energy, or any game in which two sides act on
 
 ```bash
 R="<this skill>/templates/rules"
-cp "$R"/src/{search,puzzle,turns}.ts src/ && cp "$R"/tests/turns.ts tests/ && node tests/turns.ts
+cp "$R"/src/{search,puzzle,turns,verdict-duel,verdict}.ts src/ && cp "$R"/tests/{turns,duellist}.ts tests/ && node tests/turns.ts
 ```
 
 Rules and a test, without a page to play. `CARDS` and `RULES` in `turns.ts` are the example. `apply(state, move)` works as above: a move is the place of a card in the hand, or `'end'`. `moves(state)` lists what is allowed, for the buttons and for a bot.
 
-- **Before and instead:** `foresee(state, move)` says what a card will change (health, guard, energy, cards drawn) and `why(state, move)` gives the code for why not: `over`, `card`, `plays`, `energy`. There is nothing to foresee for `'end'`, which would show the other hand. Add fields by name only: a diff of two states gives away the deck.
+- **Before and instead:** `foresee(state, move)` says what a card will change (health, guard, energy, cards drawn) and `why(state, move)` gives the code for why not: `over`, `card`, `plays`, `energy`. There is nothing to foresee for `'end'`, which would show the other hand. What a foe will do stands in `next`, see below. Add fields by name only: a diff of two states gives away the deck.
 - **Order:** the effects of a card run from left to right and stop when somebody is beaten. The view shows `events` one by one in that order.
 - **It must end.** Two shields could go on for ever, so after turn 30 each turn costs health, one more every time. Two free cards that draw each other could too, so a side plays at most 10 cards in a turn.
 - **A card that draws** goes to the used cards after its effects. Before them, it could draw itself.
@@ -81,6 +108,13 @@ Rules and a test, without a page to play. `CARDS` and `RULES` in `turns.ts` are 
 - **What a card is worth:** the test gives both sides random decks of 12, plays random moves and prints how often a deck won, counted once for each copy of a card. 10,000 duels gave 0.44 (`study`) to 0.57 (`smash`), at most 175 moves each, in 5 seconds.
   Random players waste cards that need a plan, so read a low number as a question. Then let your own bot play in place of `pick`.
 - **Who begins** won 58 percent. With 6 guard for the other side on its first turn it is 53.
+
+### A foe that shows its next move
+
+`deal([deck, []], seed, FOE)` gives the other side a table of moves in place of cards. A foe of your own goes to `apply` and `threat` too. `state.next` names what it will do when the turn ends, and `threat(state)` the health that this costs with the guard of now: draw both above its head. After `'end'` the foe acts, and the player is next again.
+
+- **To read it must pay.** Two players who choose equally well, one sees the sign and one reckons with the mean: 80 against 49 percent of 500 duels. The same foe with 30 health instead of 100: 100 against 98, so there the sign is only decoration. `tests/turns.ts` holds the difference above 15 points.
+- The card that says why the duel was lost: `clear.md`. Not there: several foes, a plan over several turns, a page to play.
 
 ## Against the computer
 

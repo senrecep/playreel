@@ -1,7 +1,8 @@
 // Plays 10,000 random duels and says what each card is worth. In a card game this replaces tests/bot.ts. Run: node tests/turns.ts
 import assert from 'node:assert/strict';
 import { makeRng, type Rng } from '../src/rng.ts';
-import { apply, CARDS, deal, foresee, moves, RULES, why, type Cards, type Move, type State } from '../src/turns.ts';
+import { apply, CARDS, deal, FOE, foresee, moves, RULES, threat, why, type Cards, type Foe, type Move, type State } from '../src/turns.ts';
+import { choose, duel } from './duellist.ts';
 
 const LIMIT = 1000, SIZE = 12; // moves in one game, cards in one deck
 const pick = <T>(list: T[], random: Rng) => list[Math.floor(random() * list.length)];
@@ -99,3 +100,22 @@ const free: Cards = { a: { cost: 0, effects: [{ do: 'draw', by: 1 }] } };
 let loop = table(['a', 'a']), plays = 0;
 for (; moves(loop, free).length > 1; plays++) loop = apply(loop, 0, free)!.state;
 assert.deepEqual([plays, why(loop, 0, free), foresee(loop, 0, free)], [RULES.plays, 'plays', undefined]);
+
+// Against a foe: what it shows is what it does, its number is the health that is lost, and who reads it wins clearly more often.
+for (let seed = 1; seed <= 200; seed++) {
+  let s = deal([[...names, ...names], []], seed, FOE);
+  const lucky = makeRng(seed);
+  while (s.winner === undefined) {
+    const move = pick(moves(s), lucky), { state: after, events } = apply(s, move)!, hits = events.slice(events.findIndex((e) => e.type === 'foe'));
+    if (move === 'end' && s.turn < RULES.weary - 2) {
+      assert(s.next && hits[0].card === s.next, `seed ${seed}: it showed ${s.next} and did ${hits[0].card}`);
+      assert.equal(s.sides[0].hp - after.sides[0].hp, threat(s), `seed ${seed}: the number beside the sign`);
+    }
+    if (move !== 'end') assert.equal(after.next, s.next, 'it does not change its mind');
+    s = after;
+  }
+}
+const wins = (foe: Foe, read: boolean) => Array.from({ length: 500 }, (_, i) => duel(i + 1, (s) => choose(s, foe, read), foe)).filter((s) => s.winner === 0).length / 500;
+const weak = { ...FOE, hp: 30 }, sign = { reads: wins(FOE, true), blind: wins(FOE, false), readsWeak: wins(weak, true), blindWeak: wins(weak, false) };
+console.log(JSON.stringify(sign));
+assert(sign.reads - sign.blind > 0.15, 'to read the sign of the foe must pay');

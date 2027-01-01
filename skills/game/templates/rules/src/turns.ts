@@ -14,6 +14,17 @@ export const CARDS: Cards = {
   parry: { cost: 1, effects: [{ do: 'guard', by: 3 }, { do: 'hit', by: 3 }] },
   breath: { cost: 0, effects: [{ do: 'energy', by: 1 }] },
 };
+/** A foe without cards. It plays one of these moves in each turn, and the player sees beforehand which one: `State.next`. */
+export interface Foe { hp: number; moves: Record<string, Effect[]> }
+/** To read its sign must pay. Against a weak foe it does not: see the end of tests/turns.ts before you change a number. */
+export const FOE: Foe = {
+  hp: 100,
+  moves: {
+    lunge: [{ do: 'hit', by: 16 }],
+    jab: [{ do: 'hit', by: 6 }],
+    brace: [{ do: 'guard', by: 12 }],
+  },
+};
 export const RULES = {
   hp: 30, energy: 3, hand: 5,
   /** More cards the hand cannot hold. They stay in the deck. */
@@ -28,11 +39,11 @@ export const RULES = {
 
 export interface Side { hp: number; guard: number; energy: number; deck: string[]; hand: string[]; used: string[] }
 /** Everything that changes. `rng` belongs to it, or a player can undo and shuffle again. */
-export interface State { sides: [Side, Side]; who: 0 | 1; turn: number; plays: number; winner?: 0 | 1; rng: number }
+export interface State { sides: [Side, Side]; who: 0 | 1; turn: number; plays: number; winner?: 0 | 1; rng: number; /** What the foe will do when this turn ends. Only against a `Foe`. */ next?: string }
 /** The place of a card in the hand, or the end of the turn. */
 export type Move = number | 'end';
 /** In the order in which they happened, for the view to show one by one. */
-export interface TurnEvent { type: 'play' | Effect['do'] | 'shuffle' | 'turn' | 'weary' | 'won'; side: 0 | 1; by?: number; card?: string }
+export interface TurnEvent { type: 'play' | 'foe' | Effect['do'] | 'shuffle' | 'turn' | 'weary' | 'won'; side: 0 | 1; by?: number; card?: string }
 
 function shuffle(cards: string[], s: State): string[] {
   for (let i = cards.length - 1; i > 0; i--) {
@@ -75,10 +86,14 @@ function beginTurn(s: State, events: TurnEvent[]): void {
   if (s.winner === undefined) take(s, RULES.hand, events);
 }
 
-export function deal(decks: [string[], string[]], seed: number): State {
+const plan = (s: State, foe: Foe) => Object.keys(foe.moves)[Math.floor(roll(s) * Object.keys(foe.moves).length)];
+
+/** With a `foe` side 1 plays from its table. Give it an empty deck. */
+export function deal(decks: [string[], string[]], seed: number, foe?: Foe): State {
   const side = (): Side => ({ hp: RULES.hp, guard: 0, energy: 0, deck: [], hand: [], used: [] });
   const s: State = { sides: [side(), side()], who: 0, turn: 0, plays: 0, rng: seed };
   decks.forEach((deck, i) => { s.sides[i].deck = shuffle([...deck], s); });
+  if (foe) { s.sides[1].hp = foe.hp; s.next = plan(s, foe); }
   beginTurn(s, []);
   return s;
 }
@@ -96,21 +111,9 @@ const allowed = (s: State, move: Move, cards: Cards) => !why(s, move, cards);
 /** For the buttons, for a bot and for the computer. */
 export const moves = (s: State, cards = CARDS): Move[] => [...s.sides[s.who].hand.keys(), 'end' as const].filter((m) => allowed(s, m, cards));
 
-/** The only place that knows the rules. Returns nothing when the move is not possible. */
-export function apply(before: State, move: Move, cards = CARDS): { state: State; events: TurnEvent[] } | undefined {
-  if (!allowed(before, move, cards)) return;
-  const s = structuredClone(before), me = s.sides[s.who], other = s.who ? 0 : 1, events: TurnEvent[] = [];
-  if (move === 'end') {
-    me.used.push(...me.hand.splice(0));
-    s.who = other;
-    beginTurn(s, events);
-    return { state: s, events };
-  }
-  const [card] = me.hand.splice(move, 1);
-  me.energy -= cards[card].cost;
-  s.plays++;
-  events.push({ type: 'play', side: s.who, card });
-  for (const e of cards[card].effects) {
+function run(s: State, effects: Effect[], events: TurnEvent[]): void {
+  const me = s.sides[s.who], other = s.who ? 0 : 1;
+  for (const e of effects) {
     if (e.do === 'draw') { take(s, e.by, events); continue; } // it tells of each card
     events.push({ type: e.do, side: e.do === 'hit' ? other : s.who, by: e.by });
     if (e.do === 'hit') {
@@ -120,6 +123,28 @@ export function apply(before: State, move: Move, cards = CARDS): { state: State;
       if (s.winner !== undefined) break; // what comes after the last hit does not happen
     } else me[e.do] += e.by;
   }
+}
+
+/** The only place that knows the rules. Returns nothing when the move is not possible. Against a foe its move follows at once after 'end', and the player is next again. */
+export function apply(before: State, move: Move, cards = CARDS, foe = FOE): { state: State; events: TurnEvent[] } | undefined {
+  if (!allowed(before, move, cards)) return;
+  const s = structuredClone(before), me = s.sides[s.who], events: TurnEvent[] = [];
+  if (move === 'end') {
+    me.used.push(...me.hand.splice(0));
+    s.who = s.who ? 0 : 1;
+    beginTurn(s, events);
+    if (s.next && s.winner === undefined) {
+      events.push({ type: 'foe', side: 1, card: s.next });
+      run(s, foe.moves[s.next], events);
+      if (s.winner === undefined) { s.next = plan(s, foe); s.who = 0; beginTurn(s, events); }
+    }
+    return { state: s, events };
+  }
+  const [card] = me.hand.splice(move, 1);
+  me.energy -= cards[card].cost;
+  s.plays++;
+  events.push({ type: 'play', side: s.who, card });
+  run(s, cards[card].effects, events);
   me.used.push(card); // only now, or a card that draws could draw itself
   return { state: s, events };
 }
@@ -135,3 +160,7 @@ export function foresee(before: State, move: Move, cards = CARDS) {
   });
   return { sides, draws: done.events.filter((e) => e.type === 'draw').length };
 }
+
+/** The health that the announced move takes from the player with the guard he has now. The number beside the sign of the foe. */
+export const threat = (s: State, foe = FOE): number =>
+  s.next ? Math.max(0, foe.moves[s.next].reduce((sum, e) => sum + (e.do === 'hit' ? e.by : 0), 0) - s.sides[0].guard) : 0;
