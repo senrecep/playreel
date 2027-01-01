@@ -57,7 +57,7 @@ const rule = `/*\n  Content-Security-Policy-Report-Only: default-src 'self' blob
   + `frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'\n`;
 ```
 
-An `onclick` in the HTML is dead under this rule: give the button a listener in that script. Play it all and read the console. Then take `-Report-Only` away and **play again**.
+An `onclick` in the HTML is dead under this rule: give the button a listener in that script. Play it all and read the console. Then take `-Report-Only` away and **play again**: what workers report does not reach that console. Workers and KTX2: `ship.md`.
 
 ## The privacy page
 
