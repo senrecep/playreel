@@ -1,7 +1,8 @@
-// The page of drag.ts with a real finger, a mouse and the keys. Needs the dev server: npx playwright test drag
+// The page of drag.ts with a real finger, a mouse and the keys. Runs on the dev server only: npx playwright test drag
 import { expect, test, type Page } from '@playwright/test';
 import { PIECES, sizeOf } from '../src/drag.ts';
 
+test.skip(!!process.env.PLAYREEL_BUILD, 'a build has no page of its own for it');
 const PHONE = { width: 390, height: 844 };
 async function open(page: Page): Promise<void> {
   await page.route('**/drag', (route) => route.fulfill({ contentType: 'text/html', body: `<!doctype html><meta name="viewport" content="width=device-width"><body style="margin:0;background:#1a2030">
